@@ -3,10 +3,13 @@ app/seguranca/setores.py): o aviso, 4 KPIs, a Matriz BCG e o que fazer em cada q
 estoque real contra o ideal, a saúde do estoque, os críticos (comprar já) e o excesso e os
 parados (o dinheiro preso).
 
-É o retrato de hoje: sem mês nem comparação. Filtros: Seção (do cadastro; filtra tudo, e o
-real contra ideal vem aberto nela), Classe BCG (a matriz e as duas listas) e "O que mostrar"
-(`lista`: tudo, excesso ou parados; só a lista do dinheiro preso, com a chave no cabeçalho
-dela). A montagem é a função pura `montar_conteudo`, que a demo também usa.
+É o retrato de hoje: sem mês nem comparação. Filtros (mockup M3.2.0: tiram o que está de
+fora, em vez de apagar): Seção (do cadastro; a tela inteira fica só com ela, e o real contra
+ideal lista todas as seções, aberto nela), Classe BCG (a matriz passa a mostrar os produtos
+da classe, sem abrir; a saúde e as duas listas ficam só com a classe; os KPIs e o "O que
+fazer" não mudam) e "O que mostrar" (`lista`: tudo, excesso ou parados; só a lista do
+dinheiro preso, com a chave no cabeçalho dela). A montagem é a função pura
+`montar_conteudo`, que a demo também usa.
 
 REGRAS PROVISÓRIAS (propostas em 25/11/2026 e aceitas pelo usuário até ele ajustar; ver
 TODO.md):
@@ -26,8 +29,16 @@ TODO.md):
   **sem estoque hoje** e com venda conta como giro acima de qualquer outro (vende e não tem:
   Estrela ou Vaca leiteira), fica na borda direita da matriz, com a dica "sem estoque hoje",
   e está abaixo do mínimo.
-- **Medianas (cortes):** mediana simples do giro e da margem dos principais produtos. Os
-  filtros não mudam as medianas nem tiram pontos: só apagam os de fora.
+- **Medianas (cortes):** mediana simples do giro e da margem de todos os principais
+  produtos. Os filtros não mudam as medianas (o quadrante de um produto é o mesmo em toda a
+  tela), só tiram da matriz o que está de fora. A borda direita sai dos pontos mostrados.
+- **Classe de um produto** (filtro Classe BCG): o quadrante, nos principais; fora dos
+  principais, Abacaxi (vale para a saúde, a lista do dinheiro preso e os rodapés das duas
+  listas, que só contam os de fora dos principais sem filtro ou com Abacaxi).
+- **Quilos** (`quantidade` do real contra ideal e `sub` do estoque nas listas): o saldo de
+  hoje, quando o cadastro diz que o produto é vendido a peso (papel `unidade` do d_bitem,
+  padrão `en_unidade`, valor "KG"); num item com mais de um produto, só se todos forem.
+  Sem a coluna no cadastro, nada sai em kg.
 - **Quadrante:** giro ≥ mediana e margem ≥ mediana, Estrela; giro ≥ e margem <, Vaca
   leiteira; giro < e margem ≥, Interrogação; os dois abaixo, Abacaxi (empate vai para cima
   ou para a direita).
@@ -134,7 +145,11 @@ COLUNAS_ITEM: Mapping[str, str] = {
     "familia": "en_grupo",
     "secao": "en_secao",
     "custo": "en_custounitario",
+    # a unidade de venda ("KG", "UN"); a PJ ainda não tem a coluna
+    "unidade": "en_unidade",
 }
+# valores da unidade de venda (pelo slug) que dizem "vendido a peso"
+UNIDADES_KG = frozenset({"kg", "kgs", "quilo", "quilos", "kilo", "kilos"})
 
 MESES_JANELA = 12
 CURVA_A = Decimal("0.8")
@@ -142,7 +157,10 @@ MAX_PRINCIPAIS = 40
 DIAS_IDEAIS_PADRAO = Decimal(30)
 PARAMETRO_DIAS_IDEAIS = "estoque.dias_ideais"
 ALERTA_ABACAXI = Decimal(20)
+# quantos pontos ganham o nome escrito: famílias (e produtos de uma família aberta) e, com o
+# filtro Classe BCG, os produtos da classe
 ROTULADOS = 5
+ROTULADOS_CLASSE = 8
 SEM_FAMILIA = "Sem família"
 INFINITO = Decimal("Infinity")
 # venda por dia = custo de 12 meses ÷ DIAS_VENDA
@@ -218,6 +236,9 @@ class Produto:
     dias_ideais: Decimal = DIAS_IDEAIS_PADRAO
     # a última venda nos dados (as vendas do mart, até a data da carga); None = nenhuma
     ultima_venda: date | None = None
+    # o saldo de hoje em kg, se o produto é vendido a peso; None = em unidade (ou sem a
+    # unidade no cadastro)
+    quilos: Decimal | None = None
 
     @property
     def venda_dia(self) -> Decimal:
@@ -393,86 +414,110 @@ def _x(giro: Decimal | None, borda: Decimal) -> Decimal:
     return q(borda if giro is None else giro, 2)
 
 
-def _maiores(pontos: list[PontoBcg]) -> list[PontoBcg]:
-    """Os ROTULADOS maiores ganham o nome escrito ao lado."""
-    ordem = sorted(range(len(pontos)), key=lambda i: -pontos[i].tamanho)[:ROTULADOS]
+def _maiores(pontos: list[PontoBcg], n: int = ROTULADOS) -> list[PontoBcg]:
+    """Os `n` maiores ganham o nome escrito ao lado."""
+    ordem = sorted(range(len(pontos)), key=lambda i: -pontos[i].tamanho)[:n]
     return [p.model_copy(update={"rotular": i in ordem}) for i, p in enumerate(pontos)]
 
 
-def cartao_bcg(
-    lista: Sequence[Produto],
-    m: Medianas,
-    na_secao: Mapping[str, bool],
-    classe: IdQuadranteBcg | None,
-) -> CartaoBcg:
-    """Primeiro nível, as famílias; cada uma leva os produtos dela para abrir."""
-    grupos = familias(lista)
-    giros = [g for g in (*(p.giro for p in lista), *(f.giro for f in grupos)) if g is not None]
-    # a borda direita, para quem está sem estoque
-    borda = max([*giros, m.giro]) * Decimal("1.1") if giros or m.giro else Decimal(1)
-    sem_estoque = sum(1 for p in lista if p.giro is None)
+def _por_faturado(ps: Iterable[Produto]) -> list[Produto]:
+    return sorted(ps, key=lambda p: (-p.faturado, p.codigo))
 
-    pontos: list[PontoBcg] = []
-    for fam in grupos:
-        produtos: list[PontoBcg] = []
-        for p in sorted(fam.produtos, key=lambda p: (-p.faturado, p.codigo)):
-            quad = quadrante(p.giro, p.margem, m)
-            produtos.append(
-                PontoBcg(
-                    id=p.codigo,
-                    nome=p.nome,
-                    quadrante=quad,
-                    x=_x(p.giro, borda),
-                    y=q(p.margem, 1),
-                    tamanho=q(p.faturado, 0),
-                    apagado=not na_secao[p.codigo] or (classe is not None and quad != classe),
-                    rotular=False,
-                    dica=_dica(
-                        _secao_rotulo([p.secao]),
-                        ItemValor(rotulo="Família", valor=fam.nome),
-                        quad,
-                        p.giro,
-                        p.margem,
-                        p.faturado,
-                        p.estoque,
-                    ),
-                    produtos=None,
-                    trilha=None,
-                    subtitulo_aberto=None,
-                )
-            )
-        quad = quadrante(fam.giro, fam.margem, m)
-        n = len(fam.produtos)
-        pontos.append(
-            PontoBcg(
-                id=f"familia-{slug(fam.nome) or 'sem-nome'}",
-                nome=fam.nome,
-                quadrante=quad,
-                x=_x(fam.giro, borda),
-                y=q(fam.margem, 1),
-                tamanho=q(fam.faturado, 0),
-                apagado=not any(na_secao[p.codigo] for p in fam.produtos)
-                or (classe is not None and quad != classe),
-                rotular=False,
-                dica=_dica(
-                    _secao_rotulo(p.secao for p in fam.produtos),
-                    ItemValor(rotulo="Produtos", valor=qtd(Decimal(n))),
-                    quad,
-                    fam.giro,
-                    fam.margem,
-                    fam.faturado,
-                    fam.estoque,
-                ),
-                produtos=_maiores(produtos),
-                trilha=f"{fam.nome} · {_plural(n, 'produto', 'produtos')}",
-                subtitulo_aberto=(
-                    f"Produtos da família {fam.nome}, 12 meses. Os cortes continuam nas "
-                    "medianas do recorte."
-                ),
-            )
+
+def _ponto_produto(p: Produto, m: Medianas, borda: Decimal) -> PontoBcg:
+    quad = quadrante(p.giro, p.margem, m)
+    return PontoBcg(
+        id=p.codigo,
+        nome=p.nome,
+        quadrante=quad,
+        x=_x(p.giro, borda),
+        y=q(p.margem, 1),
+        tamanho=q(p.faturado, 0),
+        apagado=False,
+        rotular=False,
+        dica=_dica(
+            _secao_rotulo([p.secao]),
+            ItemValor(rotulo="Família", valor=p.familia),
+            quad,
+            p.giro,
+            p.margem,
+            p.faturado,
+            p.estoque,
+        ),
+        produtos=None,
+        trilha=None,
+        subtitulo_aberto=None,
+    )
+
+
+def _ponto_familia(fam: Familia, m: Medianas, borda: Decimal) -> PontoBcg:
+    n = len(fam.produtos)
+    quad = quadrante(fam.giro, fam.margem, m)
+    return PontoBcg(
+        id=f"familia-{slug(fam.nome) or 'sem-nome'}",
+        nome=fam.nome,
+        quadrante=quad,
+        x=_x(fam.giro, borda),
+        y=q(fam.margem, 1),
+        tamanho=q(fam.faturado, 0),
+        apagado=False,
+        rotular=False,
+        dica=_dica(
+            _secao_rotulo(p.secao for p in fam.produtos),
+            ItemValor(rotulo="Produtos", valor=qtd(Decimal(n))),
+            quad,
+            fam.giro,
+            fam.margem,
+            fam.faturado,
+            fam.estoque,
+        ),
+        produtos=_maiores([_ponto_produto(p, m, borda) for p in _por_faturado(fam.produtos)]),
+        trilha=f"{fam.nome} · {_plural(n, 'produto', 'produtos')}",
+        subtitulo_aberto=(
+            f"Produtos da família {fam.nome}, 12 meses. Os cortes continuam nas medianas do "
+            "recorte."
+        ),
+    )
+
+
+def cartao_bcg(lista: Sequence[Produto], m: Medianas, classe: IdQuadranteBcg | None) -> CartaoBcg:
+    """`lista`: os principais da seção escolhida (todos, sem ela); `m`: as medianas de todos
+    os principais. Sem a classe, o primeiro nível são as famílias, cada uma com os produtos
+    dela para abrir; com a classe, os produtos dela, do maior faturamento para o menor, sem
+    abrir."""
+    grupos = familias(lista)
+    if classe is None:
+        mostrados = list(lista)
+        giros = [*(p.giro for p in lista), *(f.giro for f in grupos)]
+    else:
+        mostrados = _por_faturado(p for p in lista if quadrante(p.giro, p.margem, m) == classe)
+        giros = [p.giro for p in mostrados]
+    finitos = [g for g in giros if g is not None]
+    # a borda direita, para quem está sem estoque
+    borda = max([*finitos, m.giro]) * Decimal("1.1") if finitos or m.giro else Decimal(1)
+
+    if classe is None:
+        pontos = _maiores([_ponto_familia(f, m, borda) for f in grupos])
+        trilha = (
+            f"{_plural(len(grupos), 'família', 'famílias')} · "
+            f"{_plural(len(lista), 'principal produto', 'principais produtos')} · "
+            "clique numa bolha para abrir"
+        )
+        subtitulo = (
+            "Famílias dos principais produtos (curva A do faturamento de 12 meses). Os cortes "
+            "são as medianas dos produtos."
+        )
+    else:
+        nome = ROTULOS[classe]
+        pontos = _maiores([_ponto_produto(p, m, borda) for p in mostrados], ROTULADOS_CLASSE)
+        trilha = f"{_plural(len(mostrados), 'produto', 'produtos')} {nome}"
+        subtitulo = (
+            f"Só os produtos {nome}, 12 meses. Para voltar às famílias, toque de novo no "
+            "quadrante escolhido."
         )
 
     nota = None
+    sem_estoque = sum(1 for p in mostrados if p.giro is None)
     if sem_estoque:
         nota = (
             f"{_plural(sem_estoque, 'produto', 'produtos')} sem estoque hoje "
@@ -483,35 +528,24 @@ def cartao_bcg(
         tipo="bcg",
         largura=8,
         titulo="Matriz BCG: giro contra margem",
-        subtitulo=(
-            "Famílias dos principais produtos (curva A do faturamento de 12 meses). Os cortes "
-            "são as medianas dos produtos."
-        ),
+        subtitulo=subtitulo,
         nota=nota,
         eixo_x=EixoDispersao(unidade="vezes", casas=1, rotulo="Giro de venda (vezes por mês)"),
         eixo_y=EixoDispersao(unidade="pct", casas=0, rotulo="Margem bruta"),
         corte_x=CorteBcg(valor=q(m.giro, 2), rotulo=f"mediana {_vezes(m.giro)}"),
         corte_y=CorteBcg(valor=q(m.margem, 1), rotulo=f"mediana {_pct(m.margem)}"),
         quadrantes=[QuadranteBcg(id=k, rotulo=ROTULOS[k]) for k in QUADRANTES],
-        pontos=_maiores(pontos),
-        trilha=(
-            f"{_plural(len(grupos), 'família', 'famílias')} · "
-            f"{_plural(len(lista), 'principal produto', 'principais produtos')} · "
-            "clique numa bolha para abrir"
-        ),
+        pontos=pontos,
+        trilha=trilha,
         rotulo_voltar="Todas as famílias",
     )
 
 
 def cartao_acoes(
-    lista: Sequence[Produto],
-    m: Medianas,
-    na_secao: Mapping[str, bool],
-    classe: IdQuadranteBcg | None,
+    da_secao: Sequence[Produto], m: Medianas, classe: IdQuadranteBcg | None
 ) -> CartaoAcoesBcg:
-    """Um item por quadrante, com os principais da seção escolhida (o filtro Classe não
-    muda os números)."""
-    da_secao = [p for p in lista if na_secao[p.codigo]]
+    """Um item por quadrante, com os principais da seção escolhida (`da_secao`; o filtro
+    Classe só marca o item, não muda os números)."""
     por_quad: dict[IdQuadranteBcg, list[Produto]] = {k: [] for k in QUADRANTES}
     for p in da_secao:
         por_quad[quadrante(p.giro, p.margem, m)].append(p)
@@ -571,13 +605,13 @@ def montar_bcg(
 
     `secoes`: os valores de en_secao do filtro (None = todas); `classe`: o quadrante do
     filtro (None = todos)."""
-    lista = principais(produtos)
-    if not lista:
+    todos = principais(produtos)
+    if not todos:
         return None
-    m = medianas(lista)
+    m = medianas(todos)
     escolhidas = None if secoes is None else set(secoes)
-    na_secao = {p.codigo: escolhidas is None or p.secao in escolhidas for p in lista}
-    return cartao_bcg(lista, m, na_secao, classe), cartao_acoes(lista, m, na_secao, classe)
+    lista = [p for p in todos if escolhidas is None or p.secao in escolhidas]
+    return cartao_bcg(lista, m, classe), cartao_acoes(lista, m, classe)
 
 
 # ---------- real contra ideal, saúde e as listas ----------
@@ -665,17 +699,33 @@ def _soma(ps: Iterable[Produto], campo: str) -> Decimal:
     return sum((getattr(p, campo) for p in ps), Decimal(0))
 
 
+def _kg(v: Decimal) -> str:
+    """13640,4 → "13.640 kg"."""
+    return f"{numero(v, 0)} kg"
+
+
+def quantidade_kg(ps: Iterable[Produto]) -> str | None:
+    """O estoque de hoje em kg ("13.640 kg") quando todos os produtos são vendidos a peso;
+    None se algum é vendido em unidade (ou não há produto)."""
+    quilos = [p.quilos for p in ps]
+    if not quilos or any(k is None for k in quilos):
+        return None
+    return _kg(sum((k for k in quilos if k is not None), Decimal(0)))
+
+
 def _item(
     id_: str,
     nome: str,
     sub: str,
-    real: Decimal,
-    ideal: Decimal,
+    produtos: Sequence[Produto],
     itens: list[ItemRealIdeal] | None,
     *,
     outros: bool | None = None,
     subtitulo_aberto: str | None = None,
 ) -> ItemRealIdeal:
+    """Uma linha do real contra ideal com as somas dos `produtos`."""
+    real = _soma(produtos, "estoque")
+    ideal = _soma(produtos, "ideal")
     status, diferenca = comparar(real, ideal)
     return ItemRealIdeal(
         id=id_,
@@ -683,6 +733,7 @@ def _item(
         sub=sub,
         real=q(real),
         ideal=q(ideal),
+        quantidade=quantidade_kg(produtos),
         diferenca=diferenca,
         status=status,
         outros=outros,
@@ -727,10 +778,7 @@ def cartao_real_ideal(
         familias_da_secao: list[ItemRealIdeal] = []
         for fam in familias(principais_da_secao):
             produtos_fam = _por_desvio(
-                [
-                    _item(p.codigo, p.nome, _sub_produto(p), p.estoque, p.ideal, None)
-                    for p in fam.produtos
-                ]
+                [_item(p.codigo, p.nome, _sub_produto(p), [p], None) for p in fam.produtos]
             )
             n = len(fam.produtos)
             familias_da_secao.append(
@@ -738,8 +786,7 @@ def cartao_real_ideal(
                     f"familia-{slug(fam.nome) or 'sem-nome'}",
                     fam.nome,
                     _plural(n, "produto", "produtos"),
-                    _soma(fam.produtos, "estoque"),
-                    _soma(fam.produtos, "ideal"),
+                    fam.produtos,
                     produtos_fam,
                     subtitulo_aberto=(
                         f"Produtos da família {fam.nome}, do maior desvio para o menor."
@@ -754,8 +801,7 @@ def cartao_real_ideal(
                     f"{sid}-outros",
                     "Outros produtos da seção",
                     "fora dos principais",
-                    _soma(fora, "estoque"),
-                    _soma(fora, "ideal"),
+                    fora,
                     None,
                     outros=True,
                 )
@@ -765,8 +811,7 @@ def cartao_real_ideal(
                 sid,
                 nome,
                 f"ideal de {_dias_texto(ps[0].dias_ideais)} dias",
-                _soma(ps, "estoque"),
-                _soma(ps, "ideal"),
+                ps,
                 filhos,
                 subtitulo_aberto=(
                     f"Famílias da seção {nome}, do maior desvio para o menor. Clique para "
@@ -933,8 +978,8 @@ def aviso(data: date, hoje: date) -> Aviso:
             Trecho(texto=f"Retrato do estoque {quando}, a custo. "),
             Trecho(
                 texto=(
-                    "O DW ainda não guarda o estoque dia a dia, então tudo aqui se compara "
-                    "com o ideal da empresa."
+                    "O sistema ainda não guarda o estoque dia a dia, então tudo aqui se compara "
+                    "com o ideal da empresa, e não com o mês passado."
                 )
             ),
         ],
@@ -992,7 +1037,7 @@ def tabela_criticos(
                 celulas=[
                     _celula_produto(p, True),
                     _quadrante_celula(codigos[p.codigo]),
-                    Celula(valor=brl(p.estoque), ordem=_cru(p.estoque)),
+                    Celula(valor=brl(p.estoque), sub=quantidade_kg([p]), ordem=_cru(p.estoque)),
                     Celula(valor=brl(p.minimo), ordem=_cru(p.minimo)),
                     Celula(
                         valor=Valor(valor=q(cobertura, 1), unidade="dias", casas=1),
@@ -1013,7 +1058,14 @@ def tabela_criticos(
                 ]
             )
         )
-    fora = [p for p in recorte if p.codigo not in codigos and faixa(p, data) in (ZERADO, ABAIXO)]
+    # os de fora dos principais contam como Abacaxi
+    fora = [
+        p
+        for p in recorte
+        if p.codigo not in codigos
+        and faixa(p, data) in (ZERADO, ABAIXO)
+        and classe in (None, ABACAXI)
+    ]
     rodape: list[Trecho] | None = None
     if fora:
         zerados = sum(1 for p in fora if p.estoque <= 0)
@@ -1110,6 +1162,10 @@ def tabela_preso(
                     Celula(
                         valor=brl(preso),
                         negrito=True,
+                        # os quilos presos, na mesma proporção do valor
+                        sub=None
+                        if p.quilos is None or p.estoque <= 0
+                        else _kg(p.quilos * preso / p.estoque),
                         barra=BarraCelula(
                             proporcao=float(q(preso / maior, 3)) if maior > 0 else 0.0,
                             estilo="atencao-escura" if e_parado else "atencao",
@@ -1128,7 +1184,7 @@ def tabela_preso(
         n = len(linhas_brutas)
         total = sum((x[0] for x in linhas_brutas), Decimal(0))
         fim = " presos."
-        if lista != "parados":
+        if lista != "parados" and classe in (None, ABACAXI):
             fora = [p for p in recorte if p.codigo not in codigos and faixa(p, data) == EXCESSO]
             if fora:
                 fim += (
@@ -1204,9 +1260,11 @@ def montar_conteudo(
         m = medianas(lista_principais)
         codigos = {p.codigo: quadrante(p.giro, p.margem, m) for p in lista_principais}
     aberta = pedidos.get("secao") if escolhidas is not None else None
+    # a saúde fica só com a classe (fora dos principais, Abacaxi)
+    da_classe = [p for p in recorte if classe is None or codigos.get(p.codigo, ABACAXI) == classe]
     cartoes += [
         cartao_real_ideal(todos, lista_principais, aberta),
-        cartao_saude(recorte, data),
+        cartao_saude(da_classe, data),
         tabela_criticos(recorte, codigos, classe, data),
         tabela_preso(recorte, codigos, classe, lista, data),
     ]
@@ -1231,7 +1289,13 @@ CAMPOS_ITEM: Mapping[str, tuple[str, Tipo]] = {
     "familia": ("familia", "texto"),
     "secao": ("secao", "texto"),
     "custo": ("custo", "numero"),
+    "unidade": ("unidade", "texto"),
 }
+
+
+def vendido_a_peso(unidade: str | None) -> bool:
+    """ "KG", "Kg.", "quilo" → True; "UN", "CX" ou sem unidade → False."""
+    return unidade is not None and slug(unidade) in UNIDADES_KG
 
 
 def dias_ideais(valor: Any) -> tuple[Decimal, Mapping[str, Decimal]]:
@@ -1313,7 +1377,7 @@ def ler_produtos(ctx: ContextoConsolidado, data: date) -> tuple[list[Produto], l
         consultas["itens"] = (
             sql.SQL(
                 """
-                select distinct on (codigo) codigo, nome, familia, secao, custo
+                select distinct on (codigo) codigo, nome, familia, secao, custo, unidade
                   from ({itens}) i
                  where codigo is not null
                  order by codigo, nome is null, familia is null
@@ -1336,6 +1400,7 @@ def ler_produtos(ctx: ContextoConsolidado, data: date) -> tuple[list[Produto], l
         e = saldo.get(codigo, {})
         custo_unit = e.get("custo_unitario") or item.get("custo") or Decimal(0)
         secao = item.get("secao")
+        saldo_hoje = e.get("saldo") or Decimal(0)
         produtos.append(
             Produto(
                 codigo=codigo,
@@ -1344,9 +1409,10 @@ def ler_produtos(ctx: ContextoConsolidado, data: date) -> tuple[list[Produto], l
                 secao=secao,
                 faturado=v.get("valor") or Decimal(0),
                 custo_vendas=v.get("custo") or Decimal(0),
-                estoque=(e.get("saldo") or Decimal(0)) * max(custo_unit, Decimal(0)),
+                estoque=saldo_hoje * max(custo_unit, Decimal(0)),
                 dias_ideais=por_secao.get(slug(secao), padrao) if secao else padrao,
                 ultima_venda=v.get("ultima"),
+                quilos=saldo_hoje if vendido_a_peso(item.get("unidade")) else None,
             )
         )
     secoes = [r["secao"] for r in cadastro.values() if r.get("secao")]

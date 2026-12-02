@@ -192,16 +192,73 @@ def test_cartao_bcg_familias_com_os_produtos_e_os_cortes() -> None:
     assert [i.rotulo for i in nobres.dica][1] == "Produtos"
 
 
-def test_filtros_apagam_sem_mudar_as_medianas_nem_tirar_pontos() -> None:
+def _todos_os_pontos(bcg: CartaoBcg) -> list[Any]:
+    return [*bcg.pontos, *(p for f in bcg.pontos for p in (f.produtos or []))]
+
+
+def test_secao_tira_as_familias_de_fora_sem_mudar_as_medianas() -> None:
     todos, _ = _bcg(CARTEIRA)
     aves, _ = _bcg(CARTEIRA, secoes=("AVES",))
     assert (aves.corte_x, aves.corte_y) == (todos.corte_x, todos.corte_y)
-    assert [p.apagado for p in aves.pontos] == [True, False]
-    estrelas, _ = _bcg(CARTEIRA, classe=ESTRELA)
-    assert len(estrelas.pontos) == 2
-    nobres = estrelas.pontos[0]
-    assert nobres.produtos is not None
-    assert [p.apagado for p in nobres.produtos] == [False, True]
+    assert [p.nome for p in aves.pontos] == ["Aves"]
+    assert aves.trilha == "1 família · 2 principais produtos · clique numa bolha para abrir"
+    assert aves.subtitulo == todos.subtitulo
+    # o quadrante de cada produto é o mesmo de sem filtro
+    assert aves.pontos[0].produtos is not None
+    assert [p.quadrante for p in aves.pontos[0].produtos] == [VACA, ABACAXI]
+    assert not any(p.apagado for p in _todos_os_pontos(aves))
+    assert aves.nota is None
+
+
+def test_classe_mostra_os_produtos_dela_sem_abrir() -> None:
+    # principais: a, b, f, c e d (o "e" fica fora da curva A); medianas 8× e 40%
+    lista = [
+        _p("a", 300, 40, 8, familia="Nobres"),  # estrela
+        _p("b", 290, 30, 2, familia="Nobres"),  # abacaxi
+        _p("f", 285, 50, 9, familia="Moídas"),  # estrela
+        _p("c", 280, 20, 6, familia="Aves", secao="AVES"),  # abacaxi
+        _p("d", 270, 45, None, familia="Aves", secao="AVES"),  # estrela, sem estoque
+        _p("e", 260, 35, 1, familia="Aves", secao="AVES"),
+    ]
+    estrelas, acoes = _bcg(lista, classe=ESTRELA)
+    # do maior faturamento para o menor, de todas as famílias
+    assert [p.id for p in estrelas.pontos] == ["a", "f", "d"]
+    assert all(p.quadrante == ESTRELA for p in estrelas.pontos)
+    assert all(
+        p.produtos is None and p.trilha is None and p.subtitulo_aberto is None
+        for p in estrelas.pontos
+    )
+    assert all(p.rotular and not p.apagado for p in estrelas.pontos)
+    assert estrelas.trilha == "3 produtos Estrela"
+    assert estrelas.subtitulo == (
+        "Só os produtos Estrela, 12 meses. Para voltar às famílias, toque de novo no "
+        "quadrante escolhido."
+    )
+    # a nota só com um produto sem estoque entre os mostrados
+    assert estrelas.nota == "1 produto sem estoque hoje fica na borda direita, como giro alto."
+    abacaxis, _ = _bcg(lista, classe=ABACAXI)
+    assert ([p.id for p in abacaxis.pontos], abacaxis.trilha) == (["b", "c"], "2 produtos Abacaxi")
+    assert abacaxis.nota is None
+    vacas, _ = _bcg(lista, classe=VACA)
+    assert (vacas.pontos, vacas.trilha) == ([], "0 produtos Vaca leiteira")
+    # o "O que fazer" só marca a classe
+    assert [i.selecionado for i in acoes.itens] == [True, False, False, False]
+
+
+def test_classe_rotula_so_os_8_maiores() -> None:
+    lista = [_p(f"{i:02}", 100 - i, 40, 6, familia=f"F{i % 3}") for i in range(12)]
+    lista += [_p(f"x{i}", 10, 10, 1) for i in range(12)]
+    estrelas, _ = _bcg(lista, classe=ESTRELA)
+    assert len(estrelas.pontos) > 8
+    assert [p.rotular for p in estrelas.pontos].count(True) == 8
+    assert all(p.rotular for p in estrelas.pontos[:8])
+
+
+def test_classe_com_secao() -> None:
+    abacaxis, _ = _bcg(CARTEIRA, secoes=("BOVINOS",), classe=ABACAXI)
+    assert (abacaxis.pontos, abacaxis.trilha) == ([], "0 produtos Abacaxi")
+    vacas, _ = _bcg(CARTEIRA, secoes=("AVES",), classe=VACA)
+    assert [p.id for p in vacas.pontos] == ["3"]
 
 
 def test_sem_estoque_fica_na_borda_direita_com_nota() -> None:
@@ -212,6 +269,9 @@ def test_sem_estoque_fica_na_borda_direita_com_nota() -> None:
     assert produto.x > maior
     assert produto.dica[3].valor == "sem estoque hoje"
     assert bcg.nota == "1 produto sem estoque hoje fica na borda direita, como giro alto."
+    # a seção sem o produto sem estoque: sem a nota
+    aves, _ = _bcg(lista, secoes=("AVES",))
+    assert aves.nota is None
 
 
 def test_acoes_respeitam_a_secao_e_ignoram_a_classe() -> None:

@@ -1,0 +1,6186 @@
+{
+  "tela": "carteira",
+  "versaoContrato": "1.0",
+  "cliente": {
+    "nome": "Cliente Demo",
+    "sigla": "CD",
+    "logoUrl": null
+  },
+  "dadosAte": "2026-10-12",
+  "atualizadoEm": "2026-10-13T12:02:00Z",
+  "filtros": [
+    {
+      "id": "retencao",
+      "rotulo": "Retenção",
+      "opcoes": [
+        {
+          "id": "safra",
+          "rotulo": "Safra"
+        },
+        {
+          "id": "ativos",
+          "rotulo": "Ativos"
+        }
+      ],
+      "padrao": "safra",
+      "cartao": "retencao"
+    }
+  ],
+  "escopo": {
+    "setores": [
+      "distribuidora"
+    ],
+    "rotulo": "Este painel soma só a Distribuidora"
+  },
+  "aviso": {
+    "tom": "info",
+    "texto": [
+      {
+        "texto": "Análises cliente a cliente: dependem de cada venda identificar o cliente. Vendas dos últimos 12 meses até 12/10; o vendedor de cada cliente vem do cadastro (o da última venda, quando o cadastro está vazio)."
+      }
+    ]
+  },
+  "destaques": [],
+  "kpis": [
+    {
+      "rotulo": "Clientes ativos",
+      "valor": {
+        "valor": 1437,
+        "unidade": "qtd",
+        "casas": 0
+      },
+      "contexto": "compraram nos últimos 90 dias · 1.462 em 30/09",
+      "status": "atencao"
+    },
+    {
+      "rotulo": "Valiosos em risco",
+      "valor": {
+        "valor": 227,
+        "unidade": "qtd",
+        "casas": 0
+      },
+      "contexto": "R$ 9,7 mi em 12 meses: Em risco e Não posso perdê-los",
+      "status": "critico"
+    },
+    {
+      "rotulo": "Campeões",
+      "valor": {
+        "valor": 168,
+        "unidade": "qtd",
+        "casas": 0
+      },
+      "contexto": "8% dos clientes, 39% da receita de 12 meses",
+      "status": "saudavel"
+    },
+    {
+      "rotulo": "Hibernando ou perdidos",
+      "valor": {
+        "valor": 893,
+        "unidade": "qtd",
+        "casas": 0
+      },
+      "contexto": "41% dos clientes, 3% da receita",
+      "status": "atencao"
+    }
+  ],
+  "apoios": [],
+  "cartoes": [
+    {
+      "id": "matriz-rfv",
+      "tipo": "rfv",
+      "largura": 12,
+      "titulo": "Matriz RFV e o que fazer",
+      "subtitulo": "Recência da última compra contra frequência e valor, últimos 12 meses. Clique num quadro ou num segmento para filtrar a lista de clientes.",
+      "explicacao": "Cada cliente ganha uma nota de 1 a 5 em recência (dias desde a última compra), frequência (pedidos diferentes em 12 meses) e valor (quanto comprou em 12 meses), pela posição entre todos os clientes: os 20% melhores levam 5. As linhas juntam frequência e valor; as colunas são a recência. Cada combinação cai num segmento, e cada segmento tem uma ação.",
+      "eixos": {
+        "linhas": "Frequência e valor",
+        "colunas": "Recência",
+        "inicio": "compraram há mais tempo",
+        "fim": "compraram há pouco"
+      },
+      "segmentos": [
+        {
+          "id": "camp",
+          "nome": "Campeões",
+          "clientes": {
+            "valor": 168,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 31200000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 39,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "Proteger: atendimento prioritário e estoque garantido",
+          "estilo": "saudavel-forte"
+        },
+        {
+          "id": "leal",
+          "nome": "Leais",
+          "clientes": {
+            "valor": 245,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 18600000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 23,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "Ampliar o mix com as linhas que ainda não compram",
+          "estilo": "saudavel"
+        },
+        {
+          "id": "pot",
+          "nome": "Potenciais",
+          "clientes": {
+            "valor": 262,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 9800000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 12,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "Aumentar a frequência com rota fixa de visita",
+          "estilo": "saudavel-claro"
+        },
+        {
+          "id": "novo",
+          "nome": "Novos",
+          "clientes": {
+            "valor": 154,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 2100000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 3,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "Garantir a segunda compra em até 30 dias",
+          "estilo": "saudavel-contorno"
+        },
+        {
+          "id": "aten",
+          "nome": "Precisam de atenção",
+          "clientes": {
+            "valor": 231,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 6400000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 8,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "Contato do vendedor nesta semana",
+          "estilo": "atencao-claro"
+        },
+        {
+          "id": "risco",
+          "nome": "Em risco",
+          "clientes": {
+            "valor": 186,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 5900000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 7,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "Visita e condição comercial",
+          "estilo": "atencao"
+        },
+        {
+          "id": "nao",
+          "nome": "Não posso perdê-los",
+          "clientes": {
+            "valor": 41,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 3800000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 5,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "O gestor liga pessoalmente",
+          "estilo": "critico"
+        },
+        {
+          "id": "hib",
+          "nome": "Hibernando",
+          "clientes": {
+            "valor": 378,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 1900000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 2,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "Campanha de reativação",
+          "estilo": "neutro-claro"
+        },
+        {
+          "id": "perd",
+          "nome": "Perdidos",
+          "clientes": {
+            "valor": 515,
+            "unidade": "qtd",
+            "casas": 0
+          },
+          "receita": {
+            "valor": 700000,
+            "unidade": "brl",
+            "casas": 1
+          },
+          "participacao": {
+            "valor": 1,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "acao": "Baixa prioridade: entender o motivo da saída",
+          "estilo": "neutro"
+        }
+      ],
+      "grade": [
+        [
+          {
+            "segmento": "nao",
+            "clientes": {
+              "valor": 17,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "nao",
+            "clientes": {
+              "valor": 24,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "leal",
+            "clientes": {
+              "valor": 64,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "camp",
+            "clientes": {
+              "valor": 52,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "camp",
+            "clientes": {
+              "valor": 71,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          }
+        ],
+        [
+          {
+            "segmento": "risco",
+            "clientes": {
+              "valor": 58,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "risco",
+            "clientes": {
+              "valor": 71,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "leal",
+            "clientes": {
+              "valor": 88,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "leal",
+            "clientes": {
+              "valor": 93,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "camp",
+            "clientes": {
+              "valor": 45,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          }
+        ],
+        [
+          {
+            "segmento": "risco",
+            "clientes": {
+              "valor": 57,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "aten",
+            "clientes": {
+              "valor": 82,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "aten",
+            "clientes": {
+              "valor": 76,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "pot",
+            "clientes": {
+              "valor": 91,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "pot",
+            "clientes": {
+              "valor": 84,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          }
+        ],
+        [
+          {
+            "segmento": "hib",
+            "clientes": {
+              "valor": 96,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "hib",
+            "clientes": {
+              "valor": 104,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "aten",
+            "clientes": {
+              "valor": 73,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "pot",
+            "clientes": {
+              "valor": 87,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "novo",
+            "clientes": {
+              "valor": 61,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          }
+        ],
+        [
+          {
+            "segmento": "perd",
+            "clientes": {
+              "valor": 515,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "hib",
+            "clientes": {
+              "valor": 88,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "hib",
+            "clientes": {
+              "valor": 90,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "novo",
+            "clientes": {
+              "valor": 39,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "segmento": "novo",
+            "clientes": {
+              "valor": 54,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          }
+        ]
+      ],
+      "rotuloLimpar": "Limpar seleção"
+    },
+    {
+      "id": "clientes-segmento",
+      "largura": 12,
+      "titulo": "Clientes por segmento",
+      "subtitulo": "Do que mais comprou em 12 meses para o que menos comprou, com o vendedor do cliente e o que fazer.",
+      "explicacao": "O segmento e a ação vêm da Matriz RFV. O vendedor é o do cadastro do cliente; quando o cadastro está vazio, vale o vendedor da última venda. \"Sem comprar\" fica âmbar a partir de 2 vezes o ciclo normal do cliente e vermelho a partir de 3 vezes.",
+      "ordenacao": {
+        "coluna": 2,
+        "direcao": "desc"
+      },
+      "busca": {
+        "rotulo": "Buscar cliente ou cidade"
+      },
+      "filtros": [
+        {
+          "id": "vendedor",
+          "rotulo": "Vendedor",
+          "todos": "Todos os vendedores",
+          "opcoes": [
+            {
+              "id": "Ana",
+              "rotulo": "Ana"
+            },
+            {
+              "id": "Bruno",
+              "rotulo": "Bruno"
+            },
+            {
+              "id": "Carla",
+              "rotulo": "Carla"
+            },
+            {
+              "id": "Diego",
+              "rotulo": "Diego"
+            },
+            {
+              "id": "Elisa",
+              "rotulo": "Elisa"
+            },
+            {
+              "id": "Fábio",
+              "rotulo": "Fábio"
+            }
+          ]
+        }
+      ],
+      "rotuloTotal": "clientes",
+      "vazio": "Nenhum cliente com esses filtros.",
+      "tipo": "lista",
+      "colunas": [
+        {
+          "rotulo": "Cliente",
+          "alinhar": "esquerda",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Segmento",
+          "alinhar": "esquerda",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Vendas 12 meses",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Margem",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Sem comprar",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        },
+        {
+          "rotulo": "O que fazer",
+          "alinhar": "esquerda",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Vendedor",
+          "alinhar": "esquerda",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        }
+      ],
+      "linhas": [
+        {
+          "id": "atacadao-nordeste",
+          "celulas": [
+            {
+              "valor": "Atacadão Nordeste",
+              "sub": "Fortaleza",
+              "ordem": "Atacadão Nordeste"
+            },
+            {
+              "valor": "Campeões",
+              "amostra": "saudavel-forte",
+              "ordem": "Campeões"
+            },
+            {
+              "valor": {
+                "valor": 2388000,
+                "unidade": "brl"
+              },
+              "ordem": 2388000
+            },
+            {
+              "valor": {
+                "valor": 29.3,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 29.3
+            },
+            {
+              "valor": {
+                "valor": 2,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 4 dias",
+              "ordem": 2
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "Ana"
+          },
+          "busca": "Atacadão Nordeste Fortaleza"
+        },
+        {
+          "id": "mercantil-aurora",
+          "celulas": [
+            {
+              "valor": "Mercantil Aurora",
+              "sub": "Eusébio",
+              "ordem": "Mercantil Aurora"
+            },
+            {
+              "valor": "Não posso perdê-los",
+              "amostra": "critico",
+              "ordem": "Não posso perdê-los"
+            },
+            {
+              "valor": {
+                "valor": 1683000,
+                "unidade": "brl"
+              },
+              "ordem": 1683000
+            },
+            {
+              "valor": {
+                "valor": 32.1,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 32.1
+            },
+            {
+              "valor": {
+                "valor": 41,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 7 dias",
+              "fundo": "critico",
+              "ordem": 41
+            },
+            {
+              "valor": "O gestor liga",
+              "ordem": "O gestor liga"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "nao",
+            "vendedor": "Diego"
+          },
+          "busca": "Mercantil Aurora Eusébio"
+        },
+        {
+          "id": "rede-bom-preco-sul",
+          "celulas": [
+            {
+              "valor": "Rede Bom Preço Sul",
+              "sub": "Caucaia",
+              "ordem": "Rede Bom Preço Sul"
+            },
+            {
+              "valor": "Em risco",
+              "amostra": "atencao",
+              "ordem": "Em risco"
+            },
+            {
+              "valor": {
+                "valor": 1283000,
+                "unidade": "brl"
+              },
+              "ordem": 1283000
+            },
+            {
+              "valor": {
+                "valor": 30.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 30.8
+            },
+            {
+              "valor": {
+                "valor": 38,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 10 dias",
+              "fundo": "critico",
+              "ordem": 38
+            },
+            {
+              "valor": "Visita e condição",
+              "ordem": "Visita e condição"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "segmento": "risco",
+            "vendedor": "Fábio"
+          },
+          "busca": "Rede Bom Preço Sul Caucaia"
+        },
+        {
+          "id": "churrascaria-gaucha",
+          "celulas": [
+            {
+              "valor": "Churrascaria Gaúcha",
+              "sub": "Fortaleza",
+              "ordem": "Churrascaria Gaúcha"
+            },
+            {
+              "valor": "Campeões",
+              "amostra": "saudavel-forte",
+              "ordem": "Campeões"
+            },
+            {
+              "valor": {
+                "valor": 1210000,
+                "unidade": "brl"
+              },
+              "ordem": 1210000
+            },
+            {
+              "valor": {
+                "valor": 26.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 26.8
+            },
+            {
+              "valor": {
+                "valor": 2,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 3 dias",
+              "ordem": 2
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "Carla"
+          },
+          "busca": "Churrascaria Gaúcha Fortaleza"
+        },
+        {
+          "id": "distribuidora-vale-verde",
+          "celulas": [
+            {
+              "valor": "Distribuidora Vale Verde",
+              "sub": "Caucaia",
+              "ordem": "Distribuidora Vale Verde"
+            },
+            {
+              "valor": "Campeões",
+              "amostra": "saudavel-forte",
+              "ordem": "Campeões"
+            },
+            {
+              "valor": {
+                "valor": 1133000,
+                "unidade": "brl"
+              },
+              "ordem": 1133000
+            },
+            {
+              "valor": {
+                "valor": 31.1,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 31.1
+            },
+            {
+              "valor": {
+                "valor": 3,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 5 dias",
+              "ordem": 3
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "Bruno"
+          },
+          "busca": "Distribuidora Vale Verde Caucaia"
+        },
+        {
+          "id": "supermercado-primavera",
+          "celulas": [
+            {
+              "valor": "Supermercado Primavera",
+              "sub": "Fortaleza",
+              "ordem": "Supermercado Primavera"
+            },
+            {
+              "valor": "Em risco",
+              "amostra": "atencao",
+              "ordem": "Em risco"
+            },
+            {
+              "valor": {
+                "valor": 1044000,
+                "unidade": "brl"
+              },
+              "ordem": 1044000
+            },
+            {
+              "valor": {
+                "valor": 35.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 35.8
+            },
+            {
+              "valor": {
+                "valor": 33,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 9 dias",
+              "fundo": "critico",
+              "ordem": 33
+            },
+            {
+              "valor": "Visita e condição",
+              "ordem": "Visita e condição"
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "segmento": "risco",
+            "vendedor": "Bruno"
+          },
+          "busca": "Supermercado Primavera Fortaleza"
+        },
+        {
+          "id": "frigorifico-do-porto",
+          "celulas": [
+            {
+              "valor": "Frigorífico do Porto",
+              "sub": "Maracanaú",
+              "ordem": "Frigorífico do Porto"
+            },
+            {
+              "valor": "Leais",
+              "amostra": "saudavel",
+              "ordem": "Leais"
+            },
+            {
+              "valor": {
+                "valor": 1001000,
+                "unidade": "brl"
+              },
+              "ordem": 1001000
+            },
+            {
+              "valor": {
+                "valor": 27.9,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 27.9
+            },
+            {
+              "valor": {
+                "valor": 8,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 6 dias",
+              "ordem": 8
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "Carla"
+          },
+          "busca": "Frigorífico do Porto Maracanaú"
+        },
+        {
+          "id": "atacado-litoral",
+          "celulas": [
+            {
+              "valor": "Atacado Litoral",
+              "sub": "Fortaleza",
+              "ordem": "Atacado Litoral"
+            },
+            {
+              "valor": "Não posso perdê-los",
+              "amostra": "critico",
+              "ordem": "Não posso perdê-los"
+            },
+            {
+              "valor": {
+                "valor": 992000,
+                "unidade": "brl"
+              },
+              "ordem": 992000
+            },
+            {
+              "valor": {
+                "valor": 32.9,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 32.9
+            },
+            {
+              "valor": {
+                "valor": 35,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 8 dias",
+              "fundo": "critico",
+              "ordem": 35
+            },
+            {
+              "valor": "O gestor liga",
+              "ordem": "O gestor liga"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "nao",
+            "vendedor": "Diego"
+          },
+          "busca": "Atacado Litoral Fortaleza"
+        },
+        {
+          "id": "supermercado-ideal",
+          "celulas": [
+            {
+              "valor": "Supermercado Ideal",
+              "sub": "Eusébio",
+              "ordem": "Supermercado Ideal"
+            },
+            {
+              "valor": "Campeões",
+              "amostra": "saudavel-forte",
+              "ordem": "Campeões"
+            },
+            {
+              "valor": {
+                "valor": 905000,
+                "unidade": "brl"
+              },
+              "ordem": 905000
+            },
+            {
+              "valor": {
+                "valor": 30.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 30.2
+            },
+            {
+              "valor": {
+                "valor": 1,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 4 dias",
+              "ordem": 1
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "Carla"
+          },
+          "busca": "Supermercado Ideal Eusébio"
+        },
+        {
+          "id": "rede-vitoria",
+          "celulas": [
+            {
+              "valor": "Rede Vitória",
+              "sub": "Fortaleza",
+              "ordem": "Rede Vitória"
+            },
+            {
+              "valor": "Leais",
+              "amostra": "saudavel",
+              "ordem": "Leais"
+            },
+            {
+              "valor": {
+                "valor": 874000,
+                "unidade": "brl"
+              },
+              "ordem": 874000
+            },
+            {
+              "valor": {
+                "valor": 31.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 31.8
+            },
+            {
+              "valor": {
+                "valor": 7,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 6 dias",
+              "ordem": 7
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "Ana"
+          },
+          "busca": "Rede Vitória Fortaleza"
+        },
+        {
+          "id": "emporio-central",
+          "celulas": [
+            {
+              "valor": "Empório Central",
+              "sub": "Fortaleza",
+              "ordem": "Empório Central"
+            },
+            {
+              "valor": "Precisam de atenção",
+              "amostra": "atencao-claro",
+              "ordem": "Precisam de atenção"
+            },
+            {
+              "valor": {
+                "valor": 712000,
+                "unidade": "brl"
+              },
+              "ordem": 712000
+            },
+            {
+              "valor": {
+                "valor": 33.6,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 33.6
+            },
+            {
+              "valor": {
+                "valor": 32,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 12 dias",
+              "fundo": "atencao",
+              "ordem": 32
+            },
+            {
+              "valor": "Contato nesta semana",
+              "ordem": "Contato nesta semana"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "segmento": "aten",
+            "vendedor": "Elisa"
+          },
+          "busca": "Empório Central Fortaleza"
+        },
+        {
+          "id": "rede-mais-sabor",
+          "celulas": [
+            {
+              "valor": "Rede Mais Sabor",
+              "sub": "Aquiraz",
+              "ordem": "Rede Mais Sabor"
+            },
+            {
+              "valor": "Precisam de atenção",
+              "amostra": "atencao-claro",
+              "ordem": "Precisam de atenção"
+            },
+            {
+              "valor": {
+                "valor": 645000,
+                "unidade": "brl"
+              },
+              "ordem": 645000
+            },
+            {
+              "valor": {
+                "valor": 34,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 34
+            },
+            {
+              "valor": {
+                "valor": 30,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 11 dias",
+              "fundo": "atencao",
+              "ordem": 30
+            },
+            {
+              "valor": "Contato nesta semana",
+              "ordem": "Contato nesta semana"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "aten",
+            "vendedor": "Ana"
+          },
+          "busca": "Rede Mais Sabor Aquiraz"
+        },
+        {
+          "id": "comercial-serra-azul",
+          "celulas": [
+            {
+              "valor": "Comercial Serra Azul",
+              "sub": "Maracanaú",
+              "ordem": "Comercial Serra Azul"
+            },
+            {
+              "valor": "Em risco",
+              "amostra": "atencao",
+              "ordem": "Em risco"
+            },
+            {
+              "valor": {
+                "valor": 598000,
+                "unidade": "brl"
+              },
+              "ordem": 598000
+            },
+            {
+              "valor": {
+                "valor": 31.4,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 31.4
+            },
+            {
+              "valor": {
+                "valor": 31,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 14 dias",
+              "fundo": "atencao",
+              "ordem": 31
+            },
+            {
+              "valor": "Visita e condição",
+              "ordem": "Visita e condição"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "risco",
+            "vendedor": "Diego"
+          },
+          "busca": "Comercial Serra Azul Maracanaú"
+        },
+        {
+          "id": "restaurante-mar-aberto",
+          "celulas": [
+            {
+              "valor": "Restaurante Mar Aberto",
+              "sub": "Fortaleza",
+              "ordem": "Restaurante Mar Aberto"
+            },
+            {
+              "valor": "Leais",
+              "amostra": "saudavel",
+              "ordem": "Leais"
+            },
+            {
+              "valor": {
+                "valor": 552000,
+                "unidade": "brl"
+              },
+              "ordem": 552000
+            },
+            {
+              "valor": {
+                "valor": 38.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 38.2
+            },
+            {
+              "valor": {
+                "valor": 6,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 7 dias",
+              "ordem": 6
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "Fábio"
+          },
+          "busca": "Restaurante Mar Aberto Fortaleza"
+        },
+        {
+          "id": "super-economico",
+          "celulas": [
+            {
+              "valor": "Super Econômico",
+              "sub": "Maracanaú",
+              "ordem": "Super Econômico"
+            },
+            {
+              "valor": "Potenciais",
+              "amostra": "saudavel-claro",
+              "ordem": "Potenciais"
+            },
+            {
+              "valor": {
+                "valor": 455000,
+                "unidade": "brl"
+              },
+              "ordem": 455000
+            },
+            {
+              "valor": {
+                "valor": 32.6,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 32.6
+            },
+            {
+              "valor": {
+                "valor": 11,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 8 dias",
+              "ordem": 11
+            },
+            {
+              "valor": "Rota fixa de visita",
+              "ordem": "Rota fixa de visita"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "pot",
+            "vendedor": "Ana"
+          },
+          "busca": "Super Econômico Maracanaú"
+        },
+        {
+          "id": "hotel-beira-mar",
+          "celulas": [
+            {
+              "valor": "Hotel Beira-Mar",
+              "sub": "Fortaleza",
+              "ordem": "Hotel Beira-Mar"
+            },
+            {
+              "valor": "Potenciais",
+              "amostra": "saudavel-claro",
+              "ordem": "Potenciais"
+            },
+            {
+              "valor": {
+                "valor": 412000,
+                "unidade": "brl"
+              },
+              "ordem": 412000
+            },
+            {
+              "valor": {
+                "valor": 39.1,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 39.1
+            },
+            {
+              "valor": {
+                "valor": 9,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 10 dias",
+              "ordem": 9
+            },
+            {
+              "valor": "Rota fixa de visita",
+              "ordem": "Rota fixa de visita"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "segmento": "pot",
+            "vendedor": "Fábio"
+          },
+          "busca": "Hotel Beira-Mar Fortaleza"
+        },
+        {
+          "id": "peixaria-mucuripe",
+          "celulas": [
+            {
+              "valor": "Peixaria Mucuripe",
+              "sub": "Fortaleza",
+              "ordem": "Peixaria Mucuripe"
+            },
+            {
+              "valor": "Em risco",
+              "amostra": "atencao",
+              "ordem": "Em risco"
+            },
+            {
+              "valor": {
+                "valor": 377000,
+                "unidade": "brl"
+              },
+              "ordem": 377000
+            },
+            {
+              "valor": {
+                "valor": 40.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 40.2
+            },
+            {
+              "valor": {
+                "valor": 29,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 7 dias",
+              "fundo": "critico",
+              "ordem": 29
+            },
+            {
+              "valor": "Visita e condição",
+              "ordem": "Visita e condição"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "segmento": "risco",
+            "vendedor": "Fábio"
+          },
+          "busca": "Peixaria Mucuripe Fortaleza"
+        },
+        {
+          "id": "acougue-central",
+          "celulas": [
+            {
+              "valor": "Açougue Central",
+              "sub": "Horizonte",
+              "ordem": "Açougue Central"
+            },
+            {
+              "valor": "Precisam de atenção",
+              "amostra": "atencao-claro",
+              "ordem": "Precisam de atenção"
+            },
+            {
+              "valor": {
+                "valor": 336000,
+                "unidade": "brl"
+              },
+              "ordem": 336000
+            },
+            {
+              "valor": {
+                "valor": 30.5,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 30.5
+            },
+            {
+              "valor": {
+                "valor": 24,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 9 dias",
+              "fundo": "atencao",
+              "ordem": 24
+            },
+            {
+              "valor": "Contato nesta semana",
+              "ordem": "Contato nesta semana"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "aten",
+            "vendedor": "Diego"
+          },
+          "busca": "Açougue Central Horizonte"
+        },
+        {
+          "id": "mercadinho-bom-jesus",
+          "celulas": [
+            {
+              "valor": "Mercadinho Bom Jesus",
+              "sub": "Maranguape",
+              "ordem": "Mercadinho Bom Jesus"
+            },
+            {
+              "valor": "Potenciais",
+              "amostra": "saudavel-claro",
+              "ordem": "Potenciais"
+            },
+            {
+              "valor": {
+                "valor": 288000,
+                "unidade": "brl"
+              },
+              "ordem": 288000
+            },
+            {
+              "valor": {
+                "valor": 35.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 35.2
+            },
+            {
+              "valor": {
+                "valor": 10,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 12 dias",
+              "ordem": 10
+            },
+            {
+              "valor": "Rota fixa de visita",
+              "ordem": "Rota fixa de visita"
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "segmento": "pot",
+            "vendedor": "Bruno"
+          },
+          "busca": "Mercadinho Bom Jesus Maranguape"
+        },
+        {
+          "id": "padaria-trigo-fino",
+          "celulas": [
+            {
+              "valor": "Padaria Trigo Fino",
+              "sub": "Pacatuba",
+              "ordem": "Padaria Trigo Fino"
+            },
+            {
+              "valor": "Hibernando",
+              "amostra": "neutro-claro",
+              "ordem": "Hibernando"
+            },
+            {
+              "valor": {
+                "valor": 214000,
+                "unidade": "brl"
+              },
+              "ordem": 214000
+            },
+            {
+              "valor": {
+                "valor": 36.5,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 36.5
+            },
+            {
+              "valor": {
+                "valor": 63,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 15 dias",
+              "fundo": "critico",
+              "ordem": 63
+            },
+            {
+              "valor": "Reativar",
+              "ordem": "Reativar"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "segmento": "hib",
+            "vendedor": "Elisa"
+          },
+          "busca": "Padaria Trigo Fino Pacatuba"
+        },
+        {
+          "id": "mercado-sao-jorge",
+          "celulas": [
+            {
+              "valor": "Mercado São Jorge",
+              "sub": "Fortaleza",
+              "ordem": "Mercado São Jorge"
+            },
+            {
+              "valor": "Perdidos",
+              "amostra": "neutro",
+              "ordem": "Perdidos"
+            },
+            {
+              "valor": {
+                "valor": 188000,
+                "unidade": "brl"
+              },
+              "ordem": 188000
+            },
+            {
+              "valor": {
+                "valor": 33,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 33
+            },
+            {
+              "valor": {
+                "valor": 97,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 20 dias",
+              "fundo": "critico",
+              "ordem": 97
+            },
+            {
+              "valor": "Entender o motivo",
+              "ordem": "Entender o motivo"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "perd",
+            "vendedor": "Diego"
+          },
+          "busca": "Mercado São Jorge Fortaleza"
+        },
+        {
+          "id": "lanchonete-ponto-certo",
+          "celulas": [
+            {
+              "valor": "Lanchonete Ponto Certo",
+              "sub": "Aquiraz",
+              "ordem": "Lanchonete Ponto Certo"
+            },
+            {
+              "valor": "Hibernando",
+              "amostra": "neutro-claro",
+              "ordem": "Hibernando"
+            },
+            {
+              "valor": {
+                "valor": 98000,
+                "unidade": "brl"
+              },
+              "ordem": 98000
+            },
+            {
+              "valor": {
+                "valor": 36.9,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 36.9
+            },
+            {
+              "valor": {
+                "valor": 72,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 21 dias",
+              "fundo": "critico",
+              "ordem": 72
+            },
+            {
+              "valor": "Reativar",
+              "ordem": "Reativar"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "hib",
+            "vendedor": "Diego"
+          },
+          "busca": "Lanchonete Ponto Certo Aquiraz"
+        },
+        {
+          "id": "cantina-da-vila",
+          "celulas": [
+            {
+              "valor": "Cantina da Vila",
+              "sub": "Caucaia",
+              "ordem": "Cantina da Vila"
+            },
+            {
+              "valor": "Novos",
+              "amostra": "saudavel-contorno",
+              "ordem": "Novos"
+            },
+            {
+              "valor": {
+                "valor": 96000,
+                "unidade": "brl"
+              },
+              "ordem": 96000
+            },
+            {
+              "valor": {
+                "valor": 37.4,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 37.4
+            },
+            {
+              "valor": {
+                "valor": 5,
+                "unidade": "dias"
+              },
+              "sub": "menos de 3 compras",
+              "ordem": 5
+            },
+            {
+              "valor": "Garantir a 2ª compra",
+              "ordem": "Garantir a 2ª compra"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "segmento": "novo",
+            "vendedor": "Elisa"
+          },
+          "busca": "Cantina da Vila Caucaia"
+        },
+        {
+          "id": "mercearia-dois-irmaos",
+          "celulas": [
+            {
+              "valor": "Mercearia Dois Irmãos",
+              "sub": "Pacatuba",
+              "ordem": "Mercearia Dois Irmãos"
+            },
+            {
+              "valor": "Novos",
+              "amostra": "saudavel-contorno",
+              "ordem": "Novos"
+            },
+            {
+              "valor": {
+                "valor": 64000,
+                "unidade": "brl"
+              },
+              "ordem": 64000
+            },
+            {
+              "valor": {
+                "valor": 34.4,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 34.4
+            },
+            {
+              "valor": {
+                "valor": 12,
+                "unidade": "dias"
+              },
+              "sub": "menos de 3 compras",
+              "ordem": 12
+            },
+            {
+              "valor": "Garantir a 2ª compra",
+              "ordem": "Garantir a 2ª compra"
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "segmento": "novo",
+            "vendedor": "Bruno"
+          },
+          "busca": "Mercearia Dois Irmãos Pacatuba"
+        }
+      ],
+      "limite": 10,
+      "total": 2180,
+      "segmento": {
+        "chave": "segmento",
+        "cartao": "matriz-rfv",
+        "totais": {
+          "camp": 168,
+          "leal": 245,
+          "pot": 262,
+          "novo": 154,
+          "aten": 231,
+          "risco": 186,
+          "nao": 41,
+          "hib": 378,
+          "perd": 515
+        }
+      }
+    },
+    {
+      "id": "sem-comprar",
+      "largura": 12,
+      "titulo": "Clientes sem comprar",
+      "subtitulo": "Quem passou de 2 vezes o próprio ciclo de compra e ainda não completou 90 dias parado. Clique num cliente para ver as compras de 12 meses.",
+      "explicacao": "O ciclo é a média dos intervalos entre as compras do cliente nos últimos 12 meses; só tem ciclo quem fez 3 compras ou mais. O alerta começa quando os dias sem comprar passam de 2 vezes o ciclo; a partir de 3 vezes, a ligação é para hoje. Com 90 dias sem comprar o cliente sai da carteira ativa e passa para a Inatividade.",
+      "busca": {
+        "rotulo": "Buscar cliente ou cidade"
+      },
+      "filtros": [
+        {
+          "id": "prioridade",
+          "rotulo": "O que fazer",
+          "todos": "Ligar hoje e esta semana",
+          "opcoes": [
+            {
+              "id": "hoje",
+              "rotulo": "Ligar hoje"
+            },
+            {
+              "id": "semana",
+              "rotulo": "Esta semana"
+            }
+          ]
+        },
+        {
+          "id": "vendedor",
+          "rotulo": "Vendedor",
+          "todos": "Todos os vendedores",
+          "opcoes": [
+            {
+              "id": "Ana",
+              "rotulo": "Ana"
+            },
+            {
+              "id": "Bruno",
+              "rotulo": "Bruno"
+            },
+            {
+              "id": "Carla",
+              "rotulo": "Carla"
+            },
+            {
+              "id": "Diego",
+              "rotulo": "Diego"
+            },
+            {
+              "id": "Elisa",
+              "rotulo": "Elisa"
+            },
+            {
+              "id": "Fábio",
+              "rotulo": "Fábio"
+            }
+          ]
+        }
+      ],
+      "rotuloTotal": "clientes",
+      "chamada": {
+        "status": "critico",
+        "texto": [
+          {
+            "texto": "11 clientes",
+            "destaque": true
+          },
+          {
+            "texto": " que compravam "
+          },
+          {
+            "texto": "R$ 665 mil por mês",
+            "destaque": true
+          },
+          {
+            "texto": " estão parados há mais de 2 vezes o próprio ciclo. 7 pedem ligação hoje."
+          }
+        ]
+      },
+      "vazio": "Nenhum cliente atrasado com esses filtros.",
+      "tipo": "lista",
+      "colunas": [
+        {
+          "rotulo": "Cliente",
+          "alinhar": "esquerda",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Sem comprar",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Atraso no ciclo",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Compra média por mês",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        },
+        {
+          "rotulo": "O que fazer",
+          "alinhar": "esquerda",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Vendedor",
+          "alinhar": "esquerda",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        }
+      ],
+      "linhas": [
+        {
+          "id": "mercantil-aurora",
+          "celulas": [
+            {
+              "valor": "Mercantil Aurora",
+              "sub": "Eusébio",
+              "ordem": "Mercantil Aurora"
+            },
+            {
+              "valor": {
+                "valor": 41,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 7 dias",
+              "ordem": 41
+            },
+            {
+              "valor": {
+                "valor": 5.9,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 5.9
+            },
+            {
+              "valor": {
+                "valor": 140250,
+                "unidade": "brl"
+              },
+              "ordem": 140250
+            },
+            {
+              "pill": {
+                "status": "critico",
+                "rotulo": "Ligar hoje"
+              },
+              "ordem": 0
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Diego",
+            "prioridade": "hoje"
+          },
+          "busca": "Mercantil Aurora Eusébio",
+          "abre": {
+            "titulo": "Mercantil Aurora: compras mês a mês",
+            "subtitulo": "Eusébio · vendedor Diego · compra a cada 7 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 161900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 147600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 162700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 185100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 182000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 157900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 148100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 167000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 186900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 178600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 5100,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 140250,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 41,
+                  "unidade": "dias"
+                },
+                "contexto": "5,9 vezes o ciclo de 7 dias",
+                "status": "critico"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 140250,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 32.1,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente bovinos"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "O gestor liga pessoalmente",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Não posso perdê-los)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "rede-bom-preco-sul",
+          "celulas": [
+            {
+              "valor": "Rede Bom Preço Sul",
+              "sub": "Caucaia",
+              "ordem": "Rede Bom Preço Sul"
+            },
+            {
+              "valor": {
+                "valor": 38,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 10 dias",
+              "ordem": 38
+            },
+            {
+              "valor": {
+                "valor": 3.8,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 3.8
+            },
+            {
+              "valor": {
+                "valor": 106917,
+                "unidade": "brl"
+              },
+              "ordem": 106917
+            },
+            {
+              "pill": {
+                "status": "critico",
+                "rotulo": "Ligar hoje"
+              },
+              "ordem": 0
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Fábio",
+            "prioridade": "hoje"
+          },
+          "busca": "Rede Bom Preço Sul Caucaia",
+          "abre": {
+            "titulo": "Rede Bom Preço Sul: compras mês a mês",
+            "subtitulo": "Caucaia · vendedor Fábio · compra a cada 10 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 115700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 133900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 142200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 128600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 112900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 118200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 136700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 141300,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 125300,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 112100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 16100,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 106917,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 38,
+                  "unidade": "dias"
+                },
+                "contexto": "3,8 vezes o ciclo de 10 dias",
+                "status": "critico"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 106917,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 30.8,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente aves e embutidos"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Visita e condição comercial",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Em risco)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "supermercado-primavera",
+          "celulas": [
+            {
+              "valor": "Supermercado Primavera",
+              "sub": "Fortaleza",
+              "ordem": "Supermercado Primavera"
+            },
+            {
+              "valor": {
+                "valor": 33,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 9 dias",
+              "ordem": 33
+            },
+            {
+              "valor": {
+                "valor": 3.7,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 3.7
+            },
+            {
+              "valor": {
+                "valor": 87000,
+                "unidade": "brl"
+              },
+              "ordem": 87000
+            },
+            {
+              "pill": {
+                "status": "critico",
+                "rotulo": "Ligar hoje"
+              },
+              "ordem": 0
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Bruno",
+            "prioridade": "hoje"
+          },
+          "busca": "Supermercado Primavera Fortaleza",
+          "abre": {
+            "titulo": "Supermercado Primavera: compras mês a mês",
+            "subtitulo": "Fortaleza · vendedor Bruno · compra a cada 9 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 101200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 89600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 95200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 109800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 112000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 98600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 89200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 97600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 111500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 110500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 28800,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 87000,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 33,
+                  "unidade": "dias"
+                },
+                "contexto": "3,7 vezes o ciclo de 9 dias",
+                "status": "critico"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 87000,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 35.8,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente embutidos e laticínios"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Visita e condição comercial",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Em risco)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "atacado-litoral",
+          "celulas": [
+            {
+              "valor": "Atacado Litoral",
+              "sub": "Fortaleza",
+              "ordem": "Atacado Litoral"
+            },
+            {
+              "valor": {
+                "valor": 35,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 8 dias",
+              "ordem": 35
+            },
+            {
+              "valor": {
+                "valor": 4.4,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 4.4
+            },
+            {
+              "valor": {
+                "valor": 82667,
+                "unidade": "brl"
+              },
+              "ordem": 82667
+            },
+            {
+              "pill": {
+                "status": "critico",
+                "rotulo": "Ligar hoje"
+              },
+              "ordem": 0
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Diego",
+            "prioridade": "hoje"
+          },
+          "busca": "Atacado Litoral Fortaleza",
+          "abre": {
+            "titulo": "Atacado Litoral: compras mês a mês",
+            "subtitulo": "Fortaleza · vendedor Diego · compra a cada 8 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 104000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 90000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 85500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 97100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 107800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 102000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 88100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 86600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 99600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 108100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 23200,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 82667,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 35,
+                  "unidade": "dias"
+                },
+                "contexto": "4,4 vezes o ciclo de 8 dias",
+                "status": "critico"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 82667,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 32.9,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente aves"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "O gestor liga pessoalmente",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Não posso perdê-los)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "peixaria-mucuripe",
+          "celulas": [
+            {
+              "valor": "Peixaria Mucuripe",
+              "sub": "Fortaleza",
+              "ordem": "Peixaria Mucuripe"
+            },
+            {
+              "valor": {
+                "valor": 29,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 7 dias",
+              "ordem": 29
+            },
+            {
+              "valor": {
+                "valor": 4.1,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 4.1
+            },
+            {
+              "valor": {
+                "valor": 31417,
+                "unidade": "brl"
+              },
+              "ordem": 31417
+            },
+            {
+              "pill": {
+                "status": "critico",
+                "rotulo": "Ligar hoje"
+              },
+              "ordem": 0
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Fábio",
+            "prioridade": "hoje"
+          },
+          "busca": "Peixaria Mucuripe Fortaleza",
+          "abre": {
+            "titulo": "Peixaria Mucuripe: compras mês a mês",
+            "subtitulo": "Fortaleza · vendedor Fábio · compra a cada 7 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 32200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 34100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 39400,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 40300,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 35500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 32100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 35000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 40000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 39800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 34600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 13900,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 31417,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 29,
+                  "unidade": "dias"
+                },
+                "contexto": "4,1 vezes o ciclo de 7 dias",
+                "status": "critico"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 31417,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 40.2,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente peixes"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Visita e condição comercial",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Em risco)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "padaria-trigo-fino",
+          "celulas": [
+            {
+              "valor": "Padaria Trigo Fino",
+              "sub": "Pacatuba",
+              "ordem": "Padaria Trigo Fino"
+            },
+            {
+              "valor": {
+                "valor": 63,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 15 dias",
+              "ordem": 63
+            },
+            {
+              "valor": {
+                "valor": 4.2,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 4.2
+            },
+            {
+              "valor": {
+                "valor": 17833,
+                "unidade": "brl"
+              },
+              "ordem": 17833
+            },
+            {
+              "pill": {
+                "status": "critico",
+                "rotulo": "Ligar hoje"
+              },
+              "ordem": 0
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Elisa",
+            "prioridade": "hoje"
+          },
+          "busca": "Padaria Trigo Fino Pacatuba",
+          "abre": {
+            "titulo": "Padaria Trigo Fino: compras mês a mês",
+            "subtitulo": "Pacatuba · vendedor Elisa · compra a cada 15 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 20800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 24100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 25600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 23100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 20300,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 21200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 24600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 25400,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 22500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 6500,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 17833,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 63,
+                  "unidade": "dias"
+                },
+                "contexto": "4,2 vezes o ciclo de 15 dias",
+                "status": "critico"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 17833,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 36.5,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente laticínios"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Campanha de reativação",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Hibernando)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "lanchonete-ponto-certo",
+          "celulas": [
+            {
+              "valor": "Lanchonete Ponto Certo",
+              "sub": "Aquiraz",
+              "ordem": "Lanchonete Ponto Certo"
+            },
+            {
+              "valor": {
+                "valor": 72,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 21 dias",
+              "ordem": 72
+            },
+            {
+              "valor": {
+                "valor": 3.4,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 3.4
+            },
+            {
+              "valor": {
+                "valor": 8167,
+                "unidade": "brl"
+              },
+              "ordem": 8167
+            },
+            {
+              "pill": {
+                "status": "critico",
+                "rotulo": "Ligar hoje"
+              },
+              "ordem": 0
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Diego",
+            "prioridade": "hoje"
+          },
+          "busca": "Lanchonete Ponto Certo Aquiraz",
+          "abre": {
+            "titulo": "Lanchonete Ponto Certo: compras mês a mês",
+            "subtitulo": "Aquiraz · vendedor Diego · compra a cada 21 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 10900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 9700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 10300,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 11800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 12100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 10600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 9600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 10500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 12000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 400,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 8167,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 72,
+                  "unidade": "dias"
+                },
+                "contexto": "3,4 vezes o ciclo de 21 dias",
+                "status": "critico"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 8167,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 36.9,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente embutidos"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Campanha de reativação",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Hibernando)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "emporio-central",
+          "celulas": [
+            {
+              "valor": "Empório Central",
+              "sub": "Fortaleza",
+              "ordem": "Empório Central"
+            },
+            {
+              "valor": {
+                "valor": 32,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 12 dias",
+              "ordem": 32
+            },
+            {
+              "valor": {
+                "valor": 2.7,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "atencao",
+              "ordem": 2.7
+            },
+            {
+              "valor": {
+                "valor": 59333,
+                "unidade": "brl"
+              },
+              "ordem": 59333
+            },
+            {
+              "pill": {
+                "status": "atencao",
+                "rotulo": "Esta semana"
+              },
+              "ordem": 1
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Elisa",
+            "prioridade": "semana"
+          },
+          "busca": "Empório Central Fortaleza",
+          "abre": {
+            "titulo": "Empório Central: compras mês a mês",
+            "subtitulo": "Fortaleza · vendedor Elisa · compra a cada 12 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 73900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 64000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 60800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 69000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 76600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 72500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 62600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 61500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 70700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 76800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 23600,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 59333,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 32,
+                  "unidade": "dias"
+                },
+                "contexto": "2,7 vezes o ciclo de 12 dias",
+                "status": "atencao"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 59333,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 33.6,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente laticínios"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Contato do vendedor nesta semana",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Precisam de atenção)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "rede-mais-sabor",
+          "celulas": [
+            {
+              "valor": "Rede Mais Sabor",
+              "sub": "Aquiraz",
+              "ordem": "Rede Mais Sabor"
+            },
+            {
+              "valor": {
+                "valor": 30,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 11 dias",
+              "ordem": 30
+            },
+            {
+              "valor": {
+                "valor": 2.7,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "atencao",
+              "ordem": 2.7
+            },
+            {
+              "valor": {
+                "valor": 53750,
+                "unidade": "brl"
+              },
+              "ordem": 53750
+            },
+            {
+              "pill": {
+                "status": "atencao",
+                "rotulo": "Esta semana"
+              },
+              "ordem": 1
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Ana",
+            "prioridade": "semana"
+          },
+          "busca": "Rede Mais Sabor Aquiraz",
+          "abre": {
+            "titulo": "Rede Mais Sabor: compras mês a mês",
+            "subtitulo": "Aquiraz · vendedor Ana · compra a cada 11 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 66500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 57600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 54700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 62100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 68900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 65200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 56400,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 55400,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 63700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 69100,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 25500,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 53750,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 30,
+                  "unidade": "dias"
+                },
+                "contexto": "2,7 vezes o ciclo de 11 dias",
+                "status": "atencao"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 53750,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 34,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente embutidos"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Contato do vendedor nesta semana",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Precisam de atenção)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "comercial-serra-azul",
+          "celulas": [
+            {
+              "valor": "Comercial Serra Azul",
+              "sub": "Maracanaú",
+              "ordem": "Comercial Serra Azul"
+            },
+            {
+              "valor": {
+                "valor": 31,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 14 dias",
+              "ordem": 31
+            },
+            {
+              "valor": {
+                "valor": 2.2,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "atencao",
+              "ordem": 2.2
+            },
+            {
+              "valor": {
+                "valor": 49833,
+                "unidade": "brl"
+              },
+              "ordem": 49833
+            },
+            {
+              "pill": {
+                "status": "atencao",
+                "rotulo": "Esta semana"
+              },
+              "ordem": 1
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Diego",
+            "prioridade": "semana"
+          },
+          "busca": "Comercial Serra Azul Maracanaú",
+          "abre": {
+            "titulo": "Comercial Serra Azul: compras mês a mês",
+            "subtitulo": "Maracanaú · vendedor Diego · compra a cada 14 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 63600,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 61700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 53400,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 50800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 57700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 64000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 60400,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 52200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 51400,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 59200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 23500,
+                      "estilo": "critico"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 49833,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 31,
+                  "unidade": "dias"
+                },
+                "contexto": "2,2 vezes o ciclo de 14 dias",
+                "status": "atencao"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 49833,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 31.4,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente bovinos"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Visita e condição comercial",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Em risco)."
+              }
+            ]
+          }
+        },
+        {
+          "id": "acougue-central",
+          "celulas": [
+            {
+              "valor": "Açougue Central",
+              "sub": "Horizonte",
+              "ordem": "Açougue Central"
+            },
+            {
+              "valor": {
+                "valor": 24,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 9 dias",
+              "ordem": 24
+            },
+            {
+              "valor": {
+                "valor": 2.7,
+                "unidade": "vezes",
+                "casas": 1
+              },
+              "fundo": "atencao",
+              "ordem": 2.7
+            },
+            {
+              "valor": {
+                "valor": 28000,
+                "unidade": "brl"
+              },
+              "ordem": 28000
+            },
+            {
+              "pill": {
+                "status": "atencao",
+                "rotulo": "Esta semana"
+              },
+              "ordem": 1
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Diego",
+            "prioridade": "semana"
+          },
+          "busca": "Açougue Central Horizonte",
+          "abre": {
+            "titulo": "Açougue Central: compras mês a mês",
+            "subtitulo": "Horizonte · vendedor Diego · compra a cada 9 dias · outubro até 12/10",
+            "legenda": [
+              {
+                "nome": "Compras do mês",
+                "marca": "quadrado-escuro"
+              },
+              {
+                "nome": "abaixo da metade da média",
+                "marca": "quadrado-critico"
+              },
+              {
+                "nome": "Compra média por mês",
+                "marca": "media"
+              }
+            ],
+            "grafico": {
+              "tipo": "barras",
+              "unidade": "brl",
+              "grupos": [
+                {
+                  "rotulo": "nov-25",
+                  "titulo": "novembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 34000,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "dez-25",
+                  "titulo": "dezembro de 2025",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 29400,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jan-26",
+                  "titulo": "janeiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 27900,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "fev-26",
+                  "titulo": "fevereiro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 31700,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mar-26",
+                  "titulo": "março de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 35200,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "abr-26",
+                  "titulo": "abril de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 33300,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "mai-26",
+                  "titulo": "maio de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 28800,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jun-26",
+                  "titulo": "junho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 28300,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "jul-26",
+                  "titulo": "julho de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 32500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "ago-26",
+                  "titulo": "agosto de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 35300,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "set-26",
+                  "titulo": "setembro de 2026",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 19500,
+                      "estilo": "serie"
+                    }
+                  ]
+                },
+                {
+                  "rotulo": "out-26",
+                  "titulo": "outubro de 2026 (até 12/10)",
+                  "barras": [
+                    {
+                      "nome": "Compras",
+                      "valor": 0,
+                      "estilo": "critico"
+                    }
+                  ]
+                }
+              ],
+              "referencias": [
+                {
+                  "nome": "Compra média por mês",
+                  "valor": 28000,
+                  "estilo": "media"
+                }
+              ]
+            },
+            "numeros": [
+              {
+                "rotulo": "Última compra",
+                "valor": {
+                  "valor": 24,
+                  "unidade": "dias"
+                },
+                "contexto": "2,7 vezes o ciclo de 9 dias",
+                "status": "atencao"
+              },
+              {
+                "rotulo": "Compra média por mês",
+                "valor": {
+                  "valor": 28000,
+                  "unidade": "brl"
+                },
+                "contexto": "nos últimos 12 meses"
+              },
+              {
+                "rotulo": "Margem",
+                "valor": {
+                  "valor": 30.5,
+                  "unidade": "pct",
+                  "casas": 1
+                },
+                "contexto": "compra principalmente bovinos"
+              }
+            ],
+            "acao": [
+              {
+                "texto": "O que fazer: "
+              },
+              {
+                "texto": "Contato do vendedor nesta semana",
+                "destaque": true
+              },
+              {
+                "texto": " (segmento Precisam de atenção)."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "entraram-sairam",
+      "tipo": "graficos",
+      "largura": 7,
+      "titulo": "Entraram e saíram, 12 meses",
+      "subtitulo": "Entrou quem fez a primeira compra; saiu quem completou 90 dias sem comprar",
+      "explicacao": "Para cima, os clientes que compraram pela primeira vez no mês. Para baixo, os que completaram 90 dias sem comprar no mês. A linha é o saldo: entraram menos saíram. Saldo abaixo de zero quer dizer carteira encolhendo.",
+      "legenda": [
+        {
+          "nome": "Entraram",
+          "marca": "quadrado-azul"
+        },
+        {
+          "nome": "Saíram",
+          "marca": "quadrado-laranja"
+        },
+        {
+          "nome": "Saldo do mês",
+          "marca": "linha"
+        }
+      ],
+      "graficos": [
+        {
+          "grafico": {
+            "tipo": "entra-sai",
+            "unidade": "qtd",
+            "nomes": {
+              "entraram": "Entraram",
+              "sairam": "Saíram",
+              "saldo": "Saldo"
+            },
+            "pontos": [
+              {
+                "rotulo": "out-25",
+                "titulo": "outubro de 2025",
+                "entraram": 41,
+                "sairam": 33,
+                "saldo": 8
+              },
+              {
+                "rotulo": "nov-25",
+                "titulo": "novembro de 2025",
+                "entraram": 38,
+                "sairam": 35,
+                "saldo": 3
+              },
+              {
+                "rotulo": "dez-25",
+                "titulo": "dezembro de 2025",
+                "entraram": 44,
+                "sairam": 31,
+                "saldo": 13
+              },
+              {
+                "rotulo": "jan-26",
+                "titulo": "janeiro de 2026",
+                "entraram": 35,
+                "sairam": 38,
+                "saldo": -3
+              },
+              {
+                "rotulo": "fev-26",
+                "titulo": "fevereiro de 2026",
+                "entraram": 36,
+                "sairam": 36,
+                "saldo": 0
+              },
+              {
+                "rotulo": "mar-26",
+                "titulo": "março de 2026",
+                "entraram": 40,
+                "sairam": 39,
+                "saldo": 1
+              },
+              {
+                "rotulo": "abr-26",
+                "titulo": "abril de 2026",
+                "entraram": 39,
+                "sairam": 41,
+                "saldo": -2
+              },
+              {
+                "rotulo": "mai-26",
+                "titulo": "maio de 2026",
+                "entraram": 34,
+                "sairam": 44,
+                "saldo": -10
+              },
+              {
+                "rotulo": "jun-26",
+                "titulo": "junho de 2026",
+                "entraram": 31,
+                "sairam": 46,
+                "saldo": -15
+              },
+              {
+                "rotulo": "jul-26",
+                "titulo": "julho de 2026",
+                "entraram": 29,
+                "sairam": 47,
+                "saldo": -18
+              },
+              {
+                "rotulo": "ago-26",
+                "titulo": "agosto de 2026",
+                "entraram": 27,
+                "sairam": 49,
+                "saldo": -22
+              },
+              {
+                "rotulo": "set-26",
+                "titulo": "setembro de 2026",
+                "entraram": 26,
+                "sairam": 51,
+                "saldo": -25
+              }
+            ]
+          }
+        }
+      ],
+      "chamada": {
+        "status": "critico",
+        "texto": [
+          {
+            "texto": "Desde abril "
+          },
+          {
+            "texto": "saem mais clientes do que entram",
+            "destaque": true
+          },
+          {
+            "texto": ". Em setembro saíram 51 e entraram 26: "
+          },
+          {
+            "texto": "saldo de −25",
+            "destaque": true
+          },
+          {
+            "texto": "."
+          }
+        ]
+      }
+    },
+    {
+      "id": "inatividade",
+      "tipo": "barras-horizontais",
+      "largura": 5,
+      "titulo": "Inatividade",
+      "subtitulo": "Clientes por tempo sem comprar e quanto compravam por mês",
+      "explicacao": "Agrupa os clientes pelo tempo desde a última compra e mostra quanto cada grupo comprava por mês quando estava ativo. Até 90 dias o cliente ainda é da carteira ativa; depois disso conta como saído.",
+      "escala": {
+        "unidade": "brl"
+      },
+      "itens": [
+        {
+          "rotulo": "31 a 60 dias",
+          "sub": "205 clientes",
+          "valor": 725000,
+          "status": "atencao"
+        },
+        {
+          "rotulo": "61 a 90 dias",
+          "sub": "150 clientes",
+          "valor": 205000,
+          "status": "atencao"
+        },
+        {
+          "rotulo": "91 a 180 dias",
+          "sub": "300 clientes",
+          "valor": 190000,
+          "status": "critico"
+        },
+        {
+          "rotulo": "Mais de 180 dias",
+          "sub": "443 clientes",
+          "valor": 120000,
+          "status": "critico"
+        }
+      ],
+      "chamada": {
+        "status": "atencao",
+        "texto": [
+          {
+            "texto": "R$ 930 mil por mês",
+            "destaque": true
+          },
+          {
+            "texto": " estão em clientes parados de 31 a 90 dias, que ainda não saíram da carteira. É onde a ligação rende mais."
+          }
+        ]
+      },
+      "nota": "Até 30 dias sem comprar: 1.082 clientes, comprando normalmente."
+    },
+    {
+      "id": "retencao",
+      "tipo": "tabela",
+      "variante": "calor",
+      "largura": 7,
+      "titulo": "Retenção dos clientes novos",
+      "subtitulo": "Safra: de cada mês de entrada, quantos compraram de novo 1, 2, 3… meses depois",
+      "explicacao": "Safra é o mês da primeira compra. M1 é o mês seguinte, M2 o outro, e assim por diante. Cada quadro compara a safra com a média das safras na mesma idade: azul na média ou acima, âmbar até 4 pontos abaixo, vermelho mais que isso. Na chave Ativos, conta quem segue comprando pela régua de 90 dias.",
+      "colunas": [
+        {
+          "rotulo": "Safra"
+        },
+        {
+          "rotulo": "Novos",
+          "ocultarNoCelular": true
+        },
+        {
+          "rotulo": "M1",
+          "alinhar": "centro"
+        },
+        {
+          "rotulo": "M2",
+          "alinhar": "centro"
+        },
+        {
+          "rotulo": "M3",
+          "alinhar": "centro"
+        },
+        {
+          "rotulo": "M4",
+          "alinhar": "centro"
+        },
+        {
+          "rotulo": "M5",
+          "alinhar": "centro",
+          "ocultarNoCelular": true
+        },
+        {
+          "rotulo": "M6",
+          "alinhar": "centro",
+          "ocultarNoCelular": true
+        },
+        {
+          "rotulo": "M7",
+          "alinhar": "centro",
+          "ocultarNoCelular": true
+        },
+        {
+          "rotulo": "M8",
+          "alinhar": "centro",
+          "ocultarNoCelular": true
+        }
+      ],
+      "linhas": [
+        {
+          "celulas": [
+            {
+              "valor": "jan-26"
+            },
+            {
+              "valor": {
+                "valor": 35,
+                "unidade": "qtd",
+                "casas": 0
+              }
+            },
+            {
+              "valor": {
+                "valor": 80,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 71,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 70,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 67,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 65,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 65,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 62,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 62,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            }
+          ]
+        },
+        {
+          "celulas": [
+            {
+              "valor": "fev-26"
+            },
+            {
+              "valor": {
+                "valor": 36,
+                "unidade": "qtd",
+                "casas": 0
+              }
+            },
+            {
+              "valor": {
+                "valor": 76,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 71,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 67,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 67,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 65,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 62,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 62,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {}
+          ]
+        },
+        {
+          "celulas": [
+            {
+              "valor": "mar-26"
+            },
+            {
+              "valor": {
+                "valor": 40,
+                "unidade": "qtd",
+                "casas": 0
+              }
+            },
+            {
+              "valor": {
+                "valor": 76,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 68,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 67,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 64,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 65,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 61,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {},
+            {}
+          ]
+        },
+        {
+          "celulas": [
+            {
+              "valor": "abr-26"
+            },
+            {
+              "valor": {
+                "valor": 39,
+                "unidade": "qtd",
+                "casas": 0
+              }
+            },
+            {
+              "valor": {
+                "valor": 76,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 68,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 64,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {
+              "valor": {
+                "valor": 64,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 62,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {},
+            {},
+            {}
+          ]
+        },
+        {
+          "celulas": [
+            {
+              "valor": "mai-26"
+            },
+            {
+              "valor": {
+                "valor": 34,
+                "unidade": "qtd",
+                "casas": 0
+              }
+            },
+            {
+              "valor": {
+                "valor": 73,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {
+              "valor": {
+                "valor": 68,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 64,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {
+              "valor": {
+                "valor": 61,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {},
+            {},
+            {},
+            {}
+          ]
+        },
+        {
+          "celulas": [
+            {
+              "valor": "jun-26"
+            },
+            {
+              "valor": {
+                "valor": 31,
+                "unidade": "qtd",
+                "casas": 0
+              }
+            },
+            {
+              "valor": {
+                "valor": 73,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {
+              "valor": {
+                "valor": 65,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {
+              "valor": {
+                "valor": 64,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {},
+            {},
+            {},
+            {},
+            {}
+          ]
+        },
+        {
+          "celulas": [
+            {
+              "valor": "jul-26"
+            },
+            {
+              "valor": {
+                "valor": 29,
+                "unidade": "qtd",
+                "casas": 0
+              }
+            },
+            {
+              "valor": {
+                "valor": 70,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "critico"
+            },
+            {
+              "valor": {
+                "valor": 65,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "atencao"
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {}
+          ]
+        },
+        {
+          "celulas": [
+            {
+              "valor": "ago-26"
+            },
+            {
+              "valor": {
+                "valor": 27,
+                "unidade": "qtd",
+                "casas": 0
+              }
+            },
+            {
+              "valor": {
+                "valor": 70,
+                "unidade": "pct",
+                "casas": 0
+              },
+              "fundo": "critico"
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {}
+          ]
+        }
+      ],
+      "nota": "Retenção em 3 meses: 66% na média das safras de janeiro a junho. As de janeiro a março ficaram em 68%; as de abril a junho, em 64%: as safras mais recentes retêm menos."
+    },
+    {
+      "id": "presenca-cidade",
+      "tipo": "faixas",
+      "largura": 5,
+      "titulo": "Presença por cidade",
+      "subtitulo": "Participação de cada cidade nas vendas: últimos 3 meses contra os 3 anteriores",
+      "explicacao": "Mostra onde estão as vendas da empresa, cidade a cidade, pelo endereço do cadastro do cliente. Compara só as vendas da própria empresa: não é participação no mercado da cidade.",
+      "series": [
+        "3 meses anteriores",
+        "Últimos 3 meses"
+      ],
+      "escala": {
+        "unidade": "pct",
+        "casas": 1
+      },
+      "linhas": [
+        {
+          "rotulo": "Fortaleza",
+          "valores": [
+            56.6,
+            57.8
+          ]
+        },
+        {
+          "rotulo": "Caucaia",
+          "valores": [
+            11.4,
+            11.8
+          ]
+        },
+        {
+          "rotulo": "Maracanaú",
+          "valores": [
+            8.7,
+            8.1
+          ]
+        },
+        {
+          "rotulo": "Eusébio",
+          "valores": [
+            5.9,
+            6.2
+          ]
+        },
+        {
+          "rotulo": "Aquiraz",
+          "valores": [
+            4.5,
+            4.3
+          ]
+        },
+        {
+          "rotulo": "Maranguape",
+          "valores": [
+            3,
+            3
+          ]
+        },
+        {
+          "rotulo": "Pacatuba",
+          "valores": [
+            2.7,
+            2.4
+          ]
+        },
+        {
+          "rotulo": "Outras 83 cidades",
+          "valores": [
+            7.2,
+            6.4
+          ]
+        }
+      ],
+      "nota": "R$ 261 mil das vendas do mês são de clientes sem cidade no cadastro e ficam fora da conta."
+    },
+    {
+      "id": "curva-abc-clientes",
+      "tipo": "curva-abc",
+      "largura": 12,
+      "titulo": "Curva ABC de clientes",
+      "subtitulo": "Poucos clientes fazem a maior parte da receita de 12 meses: cada curva pede um jeito de atender",
+      "explicacao": "Ordena os clientes do que mais comprou para o que menos comprou em 12 meses. A curva A são os poucos que fazem 70% da receita; a C, os muitos que fazem pouco. A margem de cada curva mostra se os grandes compram mais barato.",
+      "classes": [
+        {
+          "rotulo": "Curva A",
+          "acao": "Proteger",
+          "quantidade": {
+            "valor": 214,
+            "unidade": "qtd",
+            "casas": 0,
+            "sufixo": "clientes"
+          },
+          "status": "saudavel",
+          "textos": [
+            [
+              {
+                "texto": "10% dos clientes · "
+              },
+              {
+                "texto": "70%",
+                "destaque": true
+              },
+              {
+                "texto": " da receita · "
+              },
+              {
+                "texto": "68%",
+                "destaque": true
+              },
+              {
+                "texto": " da margem"
+              }
+            ],
+            [
+              {
+                "texto": "Compram R$ 21,9 mil por mês, a cada 6 dias, com margem de 31,2%."
+              }
+            ]
+          ]
+        },
+        {
+          "rotulo": "Curva B",
+          "acao": "Desenvolver",
+          "quantidade": {
+            "valor": 436,
+            "unidade": "qtd",
+            "casas": 0,
+            "sufixo": "clientes"
+          },
+          "status": "atencao",
+          "textos": [
+            [
+              {
+                "texto": "20% dos clientes · "
+              },
+              {
+                "texto": "20%",
+                "destaque": true
+              },
+              {
+                "texto": " da receita · "
+              },
+              {
+                "texto": "21%",
+                "destaque": true
+              },
+              {
+                "texto": " da margem"
+              }
+            ],
+            [
+              {
+                "texto": "Compram R$ 3,1 mil por mês, a cada 14 dias. Dá para subir para A com mix e frequência."
+              }
+            ]
+          ]
+        },
+        {
+          "rotulo": "Curva C",
+          "acao": "Custo baixo",
+          "quantidade": {
+            "valor": 1530,
+            "unidade": "qtd",
+            "casas": 0,
+            "sufixo": "clientes"
+          },
+          "textos": [
+            [
+              {
+                "texto": "70% dos clientes · "
+              },
+              {
+                "texto": "10%",
+                "destaque": true
+              },
+              {
+                "texto": " da receita · "
+              },
+              {
+                "texto": "11%",
+                "destaque": true
+              },
+              {
+                "texto": " da margem"
+              }
+            ],
+            [
+              {
+                "texto": "Compram R$ 440 por mês, a cada 38 dias. Televendas e pedido mínimo."
+              }
+            ]
+          ]
+        }
+      ],
+      "grafico": {
+        "tipo": "linhas",
+        "unidade": "pct",
+        "casas": 0,
+        "piso": 0,
+        "rotulos": [
+          "0%",
+          "5%",
+          "10%",
+          "20%",
+          "30%",
+          "40%",
+          "50%",
+          "60%",
+          "70%",
+          "80%",
+          "90%",
+          "100%"
+        ],
+        "titulos": [
+          "0% dos clientes",
+          "5% dos clientes",
+          "10% dos clientes",
+          "20% dos clientes",
+          "30% dos clientes",
+          "40% dos clientes",
+          "50% dos clientes",
+          "60% dos clientes",
+          "70% dos clientes",
+          "80% dos clientes",
+          "90% dos clientes",
+          "100% dos clientes"
+        ],
+        "series": [
+          {
+            "nome": "Receita acumulada",
+            "valores": [
+              0,
+              52,
+              70,
+              82,
+              90,
+              93,
+              95.3,
+              97,
+              98.2,
+              99,
+              99.6,
+              100
+            ],
+            "estilo": "principal",
+            "area": true
+          }
+        ],
+        "marcadores": [
+          {
+            "serie": 0,
+            "i": 2,
+            "rotulo": "Curva A: 10% → 70%"
+          }
+        ]
+      },
+      "notaGrafico": "Receita acumulada de 12 meses contra o percentual de clientes, do que mais compra para o que menos compra."
+    },
+    {
+      "id": "devolucoes-cliente",
+      "largura": 12,
+      "titulo": "Devoluções por cliente",
+      "subtitulo": "Os clientes que mais devolveram nos últimos 3 meses, com o motivo principal",
+      "explicacao": "Soma as devoluções de cada cliente nos últimos 3 meses e compara com o que ele comprou no mesmo período. O motivo principal é o que mais pesou em valor. Âmbar a partir de 2% das compras; vermelho a partir de 5%.",
+      "ordenacao": {
+        "coluna": 1,
+        "direcao": "desc"
+      },
+      "busca": {
+        "rotulo": "Buscar cliente ou cidade"
+      },
+      "filtros": [
+        {
+          "id": "motivo",
+          "rotulo": "Motivo",
+          "todos": "Todos os motivos",
+          "opcoes": [
+            {
+              "id": "avaria-no-transporte",
+              "rotulo": "Avaria no transporte"
+            },
+            {
+              "id": "pedido-errado",
+              "rotulo": "Pedido errado"
+            },
+            {
+              "id": "temperatura-fora-do-padrao",
+              "rotulo": "Temperatura fora do padrão"
+            },
+            {
+              "id": "validade-curta",
+              "rotulo": "Validade curta"
+            }
+          ]
+        },
+        {
+          "id": "vendedor",
+          "rotulo": "Vendedor",
+          "todos": "Todos os vendedores",
+          "opcoes": [
+            {
+              "id": "Ana",
+              "rotulo": "Ana"
+            },
+            {
+              "id": "Bruno",
+              "rotulo": "Bruno"
+            },
+            {
+              "id": "Carla",
+              "rotulo": "Carla"
+            },
+            {
+              "id": "Diego",
+              "rotulo": "Diego"
+            },
+            {
+              "id": "Elisa",
+              "rotulo": "Elisa"
+            },
+            {
+              "id": "Fábio",
+              "rotulo": "Fábio"
+            }
+          ]
+        }
+      ],
+      "rotuloTotal": "clientes",
+      "chamada": {
+        "status": "atencao",
+        "texto": [
+          {
+            "texto": "Avaria no transporte",
+            "destaque": true
+          },
+          {
+            "texto": " é o motivo principal de 3 dos 8 clientes que mais devolveram: "
+          },
+          {
+            "texto": "R$ 60,8 mil",
+            "destaque": true
+          },
+          {
+            "texto": " em 3 meses. Vale olhar com a logística."
+          }
+        ]
+      },
+      "nota": "Devoluções da empresa nos últimos 3 meses: R$ 214 mil, 1,1% das vendas.",
+      "vazio": "Nenhuma devolução com esses filtros.",
+      "tipo": "lista",
+      "colunas": [
+        {
+          "rotulo": "Cliente",
+          "alinhar": "esquerda",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Devolvido",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "% das compras",
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Devoluções",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Motivo principal",
+          "alinhar": "esquerda",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        },
+        {
+          "rotulo": "Vendedor",
+          "alinhar": "esquerda",
+          "ocultarNoCelular": true,
+          "ordenavel": true
+        }
+      ],
+      "linhas": [
+        {
+          "id": "rede-bom-preco-sul",
+          "celulas": [
+            {
+              "valor": "Rede Bom Preço Sul",
+              "sub": "Caucaia",
+              "ordem": "Rede Bom Preço Sul"
+            },
+            {
+              "valor": {
+                "valor": 38400,
+                "unidade": "brl"
+              },
+              "ordem": 38400
+            },
+            {
+              "valor": {
+                "valor": 12,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 12
+            },
+            {
+              "valor": {
+                "valor": 6,
+                "unidade": "qtd",
+                "casas": 0
+              },
+              "ordem": 6
+            },
+            {
+              "valor": "Avaria no transporte",
+              "ordem": "Avaria no transporte"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Fábio",
+            "motivo": "avaria-no-transporte"
+          },
+          "busca": "Rede Bom Preço Sul Caucaia"
+        },
+        {
+          "id": "supermercado-primavera",
+          "celulas": [
+            {
+              "valor": "Supermercado Primavera",
+              "sub": "Fortaleza",
+              "ordem": "Supermercado Primavera"
+            },
+            {
+              "valor": {
+                "valor": 24100,
+                "unidade": "brl"
+              },
+              "ordem": 24100
+            },
+            {
+              "valor": {
+                "valor": 9.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 9.2
+            },
+            {
+              "valor": {
+                "valor": 4,
+                "unidade": "qtd",
+                "casas": 0
+              },
+              "ordem": 4
+            },
+            {
+              "valor": "Temperatura fora do padrão",
+              "ordem": "Temperatura fora do padrão"
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Bruno",
+            "motivo": "temperatura-fora-do-padrao"
+          },
+          "busca": "Supermercado Primavera Fortaleza"
+        },
+        {
+          "id": "atacadao-nordeste",
+          "celulas": [
+            {
+              "valor": "Atacadão Nordeste",
+              "sub": "Fortaleza",
+              "ordem": "Atacadão Nordeste"
+            },
+            {
+              "valor": {
+                "valor": 21800,
+                "unidade": "brl"
+              },
+              "ordem": 21800
+            },
+            {
+              "valor": {
+                "valor": 3.7,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "fundo": "atencao",
+              "ordem": 3.7
+            },
+            {
+              "valor": {
+                "valor": 3,
+                "unidade": "qtd",
+                "casas": 0
+              },
+              "ordem": 3
+            },
+            {
+              "valor": "Pedido errado",
+              "ordem": "Pedido errado"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Ana",
+            "motivo": "pedido-errado"
+          },
+          "busca": "Atacadão Nordeste Fortaleza"
+        },
+        {
+          "id": "peixaria-mucuripe",
+          "celulas": [
+            {
+              "valor": "Peixaria Mucuripe",
+              "sub": "Fortaleza",
+              "ordem": "Peixaria Mucuripe"
+            },
+            {
+              "valor": {
+                "valor": 14200,
+                "unidade": "brl"
+              },
+              "ordem": 14200
+            },
+            {
+              "valor": {
+                "valor": 15.1,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 15.1
+            },
+            {
+              "valor": {
+                "valor": 5,
+                "unidade": "qtd",
+                "casas": 0
+              },
+              "ordem": 5
+            },
+            {
+              "valor": "Validade curta",
+              "ordem": "Validade curta"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Fábio",
+            "motivo": "validade-curta"
+          },
+          "busca": "Peixaria Mucuripe Fortaleza"
+        },
+        {
+          "id": "churrascaria-gaucha",
+          "celulas": [
+            {
+              "valor": "Churrascaria Gaúcha",
+              "sub": "Fortaleza",
+              "ordem": "Churrascaria Gaúcha"
+            },
+            {
+              "valor": {
+                "valor": 12600,
+                "unidade": "brl"
+              },
+              "ordem": 12600
+            },
+            {
+              "valor": {
+                "valor": 4.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "fundo": "atencao",
+              "ordem": 4.2
+            },
+            {
+              "valor": {
+                "valor": 2,
+                "unidade": "qtd",
+                "casas": 0
+              },
+              "ordem": 2
+            },
+            {
+              "valor": "Avaria no transporte",
+              "ordem": "Avaria no transporte"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Carla",
+            "motivo": "avaria-no-transporte"
+          },
+          "busca": "Churrascaria Gaúcha Fortaleza"
+        },
+        {
+          "id": "rede-vitoria",
+          "celulas": [
+            {
+              "valor": "Rede Vitória",
+              "sub": "Fortaleza",
+              "ordem": "Rede Vitória"
+            },
+            {
+              "valor": {
+                "valor": 9800,
+                "unidade": "brl"
+              },
+              "ordem": 9800
+            },
+            {
+              "valor": {
+                "valor": 4.5,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "fundo": "atencao",
+              "ordem": 4.5
+            },
+            {
+              "valor": {
+                "valor": 3,
+                "unidade": "qtd",
+                "casas": 0
+              },
+              "ordem": 3
+            },
+            {
+              "valor": "Avaria no transporte",
+              "ordem": "Avaria no transporte"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Ana",
+            "motivo": "avaria-no-transporte"
+          },
+          "busca": "Rede Vitória Fortaleza"
+        },
+        {
+          "id": "emporio-central",
+          "celulas": [
+            {
+              "valor": "Empório Central",
+              "sub": "Fortaleza",
+              "ordem": "Empório Central"
+            },
+            {
+              "valor": {
+                "valor": 8300,
+                "unidade": "brl"
+              },
+              "ordem": 8300
+            },
+            {
+              "valor": {
+                "valor": 4.7,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "fundo": "atencao",
+              "ordem": 4.7
+            },
+            {
+              "valor": {
+                "valor": 3,
+                "unidade": "qtd",
+                "casas": 0
+              },
+              "ordem": 3
+            },
+            {
+              "valor": "Temperatura fora do padrão",
+              "ordem": "Temperatura fora do padrão"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Elisa",
+            "motivo": "temperatura-fora-do-padrao"
+          },
+          "busca": "Empório Central Fortaleza"
+        },
+        {
+          "id": "hotel-beira-mar",
+          "celulas": [
+            {
+              "valor": "Hotel Beira-Mar",
+              "sub": "Fortaleza",
+              "ordem": "Hotel Beira-Mar"
+            },
+            {
+              "valor": {
+                "valor": 6900,
+                "unidade": "brl"
+              },
+              "ordem": 6900
+            },
+            {
+              "valor": {
+                "valor": 6.7,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "fundo": "critico",
+              "ordem": 6.7
+            },
+            {
+              "valor": {
+                "valor": 2,
+                "unidade": "qtd",
+                "casas": 0
+              },
+              "ordem": 2
+            },
+            {
+              "valor": "Pedido errado",
+              "ordem": "Pedido errado"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "vendedor": "Fábio",
+            "motivo": "pedido-errado"
+          },
+          "busca": "Hotel Beira-Mar Fortaleza"
+        }
+      ]
+    }
+  ]
+}

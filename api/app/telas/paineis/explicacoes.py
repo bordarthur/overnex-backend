@@ -14,7 +14,13 @@ Fora por enquanto, porque a regra do back é outra (ver TODO.md):
   volume;
 - equipe-comercial/report-equipe: não é o mesmo report do BI (sem Mix, por enquanto);
 - clientes/atendimentos-ticket: cita outubro; o mês muda, e a última barra só é projeção
-  com o mês em aberto.
+  com o mês em aberto;
+- compras/sugestao, compras/compras-mes e compras/volume-prazo: citam números do mockup (o
+  caixa mínimo de R$ 500 mil, a mediana de R$ 2,51 mi, os 31 dias dos clientes), e o
+  compras-mes fala em orçamento, que o DW não tem;
+- carteira/entraram-sairam e carteira/retencao: falam em "primeira compra", e o mart guarda só
+  13 meses de vendas; no back, entrou quem comprou depois de 90 dias ou mais sem comprar
+  (novo ou de volta), e a safra é o mês dessa entrada.
 """
 
 from collections.abc import Mapping
@@ -62,6 +68,96 @@ EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
             "Compara a curva de receita com a curva de margem de cada item. O canto vermelho "
             "são itens que vendem muito e deixam pouco: o primeiro lugar para rever preço ou "
             "custo."
+        ),
+    },
+    "carteira": {
+        "matriz-rfv": (
+            "Cada cliente ganha uma nota de 1 a 5 em recência (dias desde a última compra), "
+            "frequência (pedidos diferentes em 12 meses) e valor (quanto comprou em 12 meses), "
+            "pela posição entre todos os clientes: os 20% melhores levam 5. As linhas juntam "
+            "frequência e valor; as colunas são a recência. Cada combinação cai num segmento, e "
+            "cada segmento tem uma ação."
+        ),
+        "clientes-segmento": (
+            "O segmento e a ação vêm da Matriz RFV. O vendedor é o do cadastro do cliente; quando"
+            ' o cadastro está vazio, vale o vendedor da última venda. "Sem comprar" fica âmbar a '
+            "partir de 2 vezes o ciclo normal do cliente e vermelho a partir de 3 vezes."
+        ),
+        "sem-comprar": (
+            "O ciclo é a média dos intervalos entre as compras do cliente nos últimos 12 meses; "
+            "só tem ciclo quem fez 3 compras ou mais. O alerta começa quando os dias sem comprar "
+            "passam de 2 vezes o ciclo; a partir de 3 vezes, a ligação é para hoje. Com 90 dias "
+            "sem comprar o cliente sai da carteira ativa e passa para a Inatividade."
+        ),
+        "inatividade": (
+            "Agrupa os clientes pelo tempo desde a última compra e mostra quanto cada grupo "
+            "comprava por mês quando estava ativo. Até 90 dias o cliente ainda é da carteira "
+            "ativa; depois disso conta como saído."
+        ),
+        "presenca-cidade": (
+            "Mostra onde estão as vendas da empresa, cidade a cidade, pelo endereço do cadastro "
+            "do cliente. Compara só as vendas da própria empresa: não é participação no mercado "
+            "da cidade."
+        ),
+        "curva-abc-clientes": (
+            "Ordena os clientes do que mais comprou para o que menos comprou em 12 meses. A curva"
+            " A são os poucos que fazem 70% da receita; a C, os muitos que fazem pouco. A margem "
+            "de cada curva mostra se os grandes compram mais barato."
+        ),
+        "devolucoes-cliente": (
+            "Soma as devoluções de cada cliente nos últimos 3 meses e compara com o que ele "
+            "comprou no mesmo período. O motivo principal é o que mais pesou em valor. Âmbar a "
+            "partir de 2% das compras; vermelho a partir de 5%."
+        ),
+    },
+    "compras": {
+        "concentracao": (
+            "Fornecedores do que mais vende para a empresa para o que menos vende, com a "
+            "participação de cada um nas compras dos últimos 12 meses e a soma acumulada. Poucos "
+            "fornecedores com muito peso dão poder de negociação, mas também risco se um deles "
+            "falhar."
+        ),
+        "negociar-prazo": (
+            "Cada 10 dias a mais de prazo deixam no caixa o que a empresa compra do fornecedor em "
+            "10 dias, sem custo financeiro. Conta: compras por mês ÷ 30 × 10."
+        ),
+    },
+    "compra-preco": {
+        "preco-custo": (
+            "Cada linha mostra quanto o preço médio e o custo médio subiram desde o primeiro mês "
+            "do gráfico, sempre na mesma cesta de itens: item novo ou que saiu fica fora, para a "
+            "troca de mix não parecer reajuste. Quando o custo sobe mais que o preço, a margem "
+            "cai, e é isso que a faixa de baixo mostra. Escolhendo um item, o gráfico passa a "
+            "mostrar o preço e o custo em reais. O último mês pode estar aberto: vai até o dia "
+            "da carga."
+        ),
+        "itens": (
+            "Custo e preço médios do item no mês da carga contra o mesmo mês do ano anterior, e "
+            'a variação dos últimos 3 meses. "Efeito na margem" é quanto a margem de hoje rende, '
+            "por mês, a mais ou a menos que a de um ano antes, sobre a venda média dos últimos 3 "
+            "meses. O fornecedor principal é o de quem o item foi mais comprado em 12 meses. A "
+            "lista começa pelo item que mais perdeu em reais."
+        ),
+        "fornecedores": (
+            "Cada bolha é um fornecedor. Para a direita, mais comprado em 12 meses; para cima, "
+            "maior alta do custo de compra dos itens que vêm dele. A linha vertical é a mediana "
+            "do volume; a horizontal, a alta do custo da empresa no mesmo período. Vermelho: "
+            "repassou menos de 55% da alta ao preço; âmbar: de 55% a 90%; azul: 90% ou mais."
+        ),
+        "margem-alvo": (
+            "Preço para o alvo = custo de hoje ÷ (1 − margem-alvo). A margem-alvo de cada seção é "
+            "a média dos seus últimos 12 meses. A coluna do custo mostra o caminho inverso: quanto "
+            "o custo de compra teria de cair com o preço de hoje. A ordem começa pela seção mais "
+            "longe do alvo."
+        ),
+        "devolucoes-motivo": (
+            "Soma o valor das notas de devolução dos últimos 3 meses pelo motivo registrado na "
+            "devolução."
+        ),
+        "devolucoes-produto": (
+            "Valor devolvido de cada produto nos últimos 3 meses e quanto isso é do que ele vendeu "
+            "no período. Âmbar a partir de 2% das vendas; vermelho a partir de 5%. O motivo "
+            "principal é o que mais pesou em valor."
         ),
     },
     "resultado": {
@@ -137,8 +233,9 @@ EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
             "de 12 meses); clique para ver os produtos dela. Para a direita, mais giro: o custo "
             "vendido por mês dividido pelo estoque de hoje a custo. Para cima, mais margem "
             "bruta. O tamanho é o faturamento de 12 meses. As linhas tracejadas são as medianas "
-            "dos produtos e não mudam com os filtros. Produto sem estoque hoje fica na borda "
-            "direita."
+            "de todos os principais produtos e não mudam com os filtros. Com a Seção, só as "
+            "famílias dela; com a Classe BCG, os produtos da classe. Produto sem estoque hoje "
+            "fica na borda direita."
         ),
         "acoes-bcg": (
             "Quantos dos principais produtos caem em cada quadrante, quanto faturaram em 12 "
@@ -150,7 +247,8 @@ EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
             "A barra é o estoque de hoje, a custo. O traço preto é o ideal: a venda média por "
             "dia (custo vendido em 12 meses ÷ 365) vezes os dias de estoque ideais da empresa. "
             "Azul até o ideal; laranja até 1,5 vez o ideal; vermelho acima disso ou abaixo do "
-            "mínimo (metade do ideal)."
+            "mínimo (metade do ideal). Quando tudo na linha é vendido a peso, os quilos em "
+            "estoque vêm embaixo do valor."
         ),
         "saude-estoque": (
             "Zerado: sem saldo. Abaixo do mínimo: cobertura abaixo de metade dos dias ideais. "

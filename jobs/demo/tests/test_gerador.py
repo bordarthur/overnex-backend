@@ -9,6 +9,7 @@ import pyarrow as pa
 import pytest
 
 from demo.calendario import inicio_mes, util
+from demo.compras import DIAS_TRANSITO
 from demo.gerar import Dados, gerar, gerar_dados
 from demo.modelo import EMPRESAS, INICIO, SALDO_INICIAL
 from demo.tabelas import ESQUEMAS, esquema
@@ -39,6 +40,29 @@ def test_estoque_de_hoje_tem_de_tudo() -> None:
     assert 0 < zerados < 0.15 * len(d.estoque)
     # um produto por filial
     assert len({(e.empresa, e.produto) for e in d.estoque}) == len(d.estoque)
+
+
+def test_compras_por_produto_saem_das_notas_dos_titulos() -> None:
+    d = dados(HOJE)
+    assert d.compras
+    inicio = date(2025, 11, 1)  # 13 meses: de novembro de 2025 a novembro de 2026
+    assert min(c.emissao for c in d.compras) >= inicio
+    assert all(c.emissao < HOJE and c.vencimento > c.emissao for c in d.compras)
+    # só as notas dos últimos DIAS_TRANSITO dias estão em trânsito
+    transito = {c.emissao for c in d.compras if c.recebimento is None}
+    assert transito
+    assert all(HOJE - timedelta(days=DIAS_TRANSITO) <= e < HOJE for e in transito)
+    # por mês e filial, as compras somam o que os títulos de mercadoria somam
+    compras: dict[tuple[str, date], float] = defaultdict(float)
+    for c in d.compras:
+        compras[(c.empresa.id, inicio_mes(c.emissao))] += c.quantidade * c.custo_unitario
+    titulos: dict[tuple[str, date], float] = defaultdict(float)
+    for t in d.pagar:
+        if t.conta == "201001" and t.emissao >= inicio:
+            titulos[(t.empresa.id, inicio_mes(t.emissao))] += t.valor
+    assert compras.keys() == titulos.keys()
+    for chave, valor in titulos.items():
+        assert compras[chave] == pytest.approx(valor, rel=0.01)
 
 
 def test_passado_nao_muda_no_dia_seguinte() -> None:
