@@ -12,7 +12,8 @@ regras D-09, D-10 e D-18; confirmar com a LANN, ver TODO.md):
 
 - **Meses:** do mês de um ano antes ao mês da carga (13 pontos; o último, aberto, até a
   data da carga). "Em 12 meses" é o mês da carga contra o mesmo mês de um ano antes; "3
-  meses", contra o terceiro mês antes.
+  meses", contra o terceiro mês antes. Se o mês da carga ainda não tem venda (dia 1º), tudo
+  vai até o fim do mês anterior, que passa a ser o "mês da carga".
 - **Preço e custo médios** de um item no mês: valor ÷ quantidade e custo ÷ quantidade das
   vendas. **Por kg:** por enquanto, a quantidade de todo item conta como kg (o cadastro ainda
   não diz a unidade de venda, regra D-10).
@@ -40,7 +41,7 @@ regras D-09, D-10 e D-18; confirmar com a LANN, ver TODO.md):
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -317,6 +318,11 @@ def curva_a(d: DadosPreco) -> set[str]:
         saida.add(p)
         acumulado += venda[p]
     return saida
+
+
+def tem_venda_no_mes(d: DadosPreco) -> bool:
+    """Algum item com venda no mês da carga (sem isso, a lista de itens sai vazia)."""
+    return any(d.meses[-1] in serie for serie in d.vendas.values())
 
 
 def itens(d: DadosPreco) -> list[Item]:
@@ -1519,8 +1525,12 @@ def montar(
     a_decidir: bool = False,
 ) -> Conteudo:
     """O retrato até a carga (`escolhido` não vale: a tela não tem mês). Sem vendas com
-    quantidade: nenhum filtro vale."""
-    dados = ler_dados(ctx, carga.data_snapshot)
+    quantidade: nenhum filtro vale. Mês da carga ainda sem venda (o dia 1º, ou o sistema do
+    cliente atrasado): o retrato vai até o fim do mês anterior, com uma ida a mais ao banco."""
+    ref = carga.data_snapshot
+    dados = ler_dados(ctx, ref)
+    if dados is not None and not tem_venda_no_mes(dados):
+        dados = ler_dados(ctx, ref.replace(day=1) - timedelta(days=1))
     if dados is None:
         if pedidos.get("recorte") not in (None, TODAS):
             escolher(None, pedidos.get("recorte"))

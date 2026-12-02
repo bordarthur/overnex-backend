@@ -18,8 +18,6 @@ Fora por enquanto, porque a regra do back é outra (ver TODO.md):
 - compras/sugestao, compras/compras-mes e compras/volume-prazo: citam números do mockup (o
   caixa mínimo de R$ 500 mil, a mediana de R$ 2,51 mi, os 31 dias dos clientes), e o
   compras-mes fala em orçamento, que o DW não tem;
-- compra-preco/preco-custo, compra-preco/itens e compra-preco/fornecedores: citam meses e
-  números do mockup (outubro de 2025, 12/10, +8,4%);
 - carteira/entraram-sairam e carteira/retencao: falam em "primeira compra", e o mart guarda só
   13 meses de vendas; no back, entrou quem comprou depois de 90 dias ou mais sem comprar
   (novo ou de volta), e a safra é o mês dessa entrada.
@@ -125,6 +123,27 @@ EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
         ),
     },
     "compra-preco": {
+        "preco-custo": (
+            "Cada linha mostra quanto o preço médio e o custo médio subiram desde o primeiro mês "
+            "do gráfico, sempre na mesma cesta de itens: item novo ou que saiu fica fora, para a "
+            "troca de mix não parecer reajuste. Quando o custo sobe mais que o preço, a margem "
+            "cai, e é isso que a faixa de baixo mostra. Escolhendo um item, o gráfico passa a "
+            "mostrar o preço e o custo em reais. O último mês pode estar aberto: vai até o dia "
+            "da carga."
+        ),
+        "itens": (
+            "Custo e preço médios do item no mês da carga contra o mesmo mês do ano anterior, e "
+            'a variação dos últimos 3 meses. "Efeito na margem" é quanto a margem de hoje rende, '
+            "por mês, a mais ou a menos que a de um ano antes, sobre a venda média dos últimos 3 "
+            "meses. O fornecedor principal é o de quem o item foi mais comprado em 12 meses. A "
+            "lista começa pelo item que mais perdeu em reais."
+        ),
+        "fornecedores": (
+            "Cada bolha é um fornecedor. Para a direita, mais comprado em 12 meses; para cima, "
+            "maior alta do custo de compra dos itens que vêm dele. A linha vertical é a mediana "
+            "do volume; a horizontal, a alta do custo da empresa no mesmo período. Vermelho: "
+            "repassou menos de 55% da alta ao preço; âmbar: de 55% a 90%; azul: 90% ou mais."
+        ),
         "margem-alvo": (
             "Preço para o alvo = custo de hoje ÷ (1 − margem-alvo). A margem-alvo de cada seção é "
             "a média dos seus últimos 12 meses. A coluna do custo mostra o caminho inverso: quanto "
