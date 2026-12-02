@@ -409,7 +409,13 @@ def test_consultor_ve_so_implantacao_unidades_e_prontidao(
     assert corpo["permissoes"] == {"editar": False, "convidar": False, "unidades": False}
     assert corpo["opcoesSetor"] == []
     # a aba Implantação: as seções com os painéis; os níveis iguais aos do admin
-    assert [k["id"] for k in corpo["camadas"]] == ["comercial", "financeiro", "pessoas", "estoque"]
+    assert [k["id"] for k in corpo["camadas"]] == [
+        "comercial",
+        "financeiro",
+        "pessoas",
+        "estoque",
+        "compras",
+    ]
     assert all(k["paineis"] for k in corpo["camadas"])
     assert corpo["niveis"] == NIVEIS
     assert [f["tabela"] for f in corpo["fontes"]] == ["f_folha_alfa", "f_vendas_alfa"]
@@ -462,12 +468,14 @@ def test_gestao_lista_as_empresas_com_as_camadas_os_perfis_e_as_sessoes(
     assert "segmento" not in alfa
     assert "segmento" not in beta
     assert [(c["id"], c["estado"], c["estadoRotulo"], c["status"]) for c in alfa["camadas"]] == [
-        ("comercial", "ativa", "Ativa", "saudavel"),
+        # a Carteira de clientes (só Distribuidora) desligada
+        ("comercial", "implantacao", "Em implantação", "atencao"),
         # o Receber e pagar ligado (sem carga de títulos); Resultado e Fluxo de caixa não
         ("financeiro", "implantacao", "Em implantação", "atencao"),
         ("pessoas", "desligada", "Desligada", "neutro"),
-        # a Alfa tem unidade da Distribuidora: tem a seção Estoque
+        # a Alfa tem unidade da Distribuidora: tem as seções Estoque e Compras
         ("estoque", "desligada", "Desligada", "neutro"),
+        ("compras", "desligada", "Desligada", "neutro"),
     ]
     assert {c["estado"] for c in beta["camadas"]} == {"desligada"}
     # a Beta, sem unidade com setor, não
@@ -562,7 +570,7 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
         },
     ]
     assert corpo["resumo"] == [
-        {"rotulo": "0 de 4 camadas ativas", "status": "atencao"},
+        {"rotulo": "0 de 5 camadas ativas", "status": "atencao"},
         {"rotulo": "2 usuários", "status": "neutro"},
         {"rotulo": "Última carga: hoje, 9h00", "status": "critico"},
     ]
@@ -594,7 +602,14 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
             "comercial",
             "Comercial",
             "implantacao",
-            [("VG-01", "basico"), ("COM-01", "basico"), ("COM-02", "basico"), ("COM-03", "basico")],
+            [
+                ("VG-01", "basico"),
+                ("COM-01", "basico"),
+                ("COM-02", "basico"),
+                ("COM-03", "basico"),
+                # só Distribuidora (a Alfa é)
+                ("COM-04", "distribuidora"),
+            ],
         ),
         (
             "financeiro",
@@ -604,6 +619,12 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
         ),
         ("pessoas", "Pessoas", "implantacao", [("PES-01", "basico")]),
         ("estoque", "Estoque", "desligada", [("EST-01", "distribuidora")]),
+        (
+            "compras",
+            "Compras",
+            "desligada",
+            [("CMP-01", "distribuidora"), ("CMP-02", "distribuidora")],
+        ),
     ]
     assert corpo["camadas"][2]["paineis"] == [
         {"codigo": "PES-01", "nome": "Pessoas", "nivel": "basico"}
@@ -618,11 +639,14 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
         ("COM-01", "Comercial", "basico"),
         ("COM-02", "Comercial", "basico"),
         ("COM-03", "Comercial", "basico"),
+        ("COM-04", "Comercial", "distribuidora"),
         ("FIN-02", "Financeiro", "completo"),
         ("FIN-03", "Financeiro", "basico"),
         ("FIN-04", "Financeiro", "completo"),
         ("PES-01", "Pessoas", "basico"),
         ("EST-01", "Estoque", "distribuidora"),
+        ("CMP-01", "Compras", "distribuidora"),
+        ("CMP-02", "Compras", "distribuidora"),
     ]
     paineis = {p["codigo"]: p for p in corpo["paineis"]}
     assert "grupo" not in paineis["VG-01"]
@@ -1233,17 +1257,18 @@ def test_painel_de_outro_setor_fica_travado_e_sai_da_matriz_do_menu_e_das_camada
     }
     assert "PES-01" not in [linha["codigo"] for linha in corpo["acesso"]["linhas"]]
     assert all(i["nome"] != "Pessoas" for g in corpo["menu"] for i in g["itens"])
-    # a seção Pessoas só tem esse painel: some, e o resumo conta 3 seções (com a Estoque)
-    assert [k["id"] for k in corpo["camadas"]] == ["comercial", "financeiro", "estoque"]
-    assert corpo["resumo"][0]["rotulo"] == "0 de 3 camadas ativas"
+    # a seção Pessoas só tem esse painel: some, e o resumo conta 4 seções (com Estoque e
+    # Compras)
+    assert [k["id"] for k in corpo["camadas"]] == ["comercial", "financeiro", "estoque", "compras"]
+    assert corpo["resumo"][0]["rotulo"] == "0 de 4 camadas ativas"
     # a Ana via 3 painéis no ar; sem Pessoas, 2
     assert corpo["usuarios"][0]["paineisQueVe"] == "2 de 2"
 
     # na barra lateral, a Alfa também perde a seção; a Beta (sem unidade com setor) também,
-    # e não tem a Estoque
+    # e não tem Estoque nem Compras
     lista = client.get("/api/admin/gestao").json()["clientes"]
     assert [[k["id"] for k in c["camadas"]] for c in lista] == [
-        ["comercial", "financeiro", "estoque"],
+        ["comercial", "financeiro", "estoque", "compras"],
         ["comercial", "financeiro"],
     ]
 

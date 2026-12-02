@@ -877,10 +877,22 @@ def montar(
     pedidos: Mapping[str, str | None],
     a_decidir: bool = False,
 ) -> Conteudo:
+    lido = ler_fluxo(ctx, carga)
+    if lido is None:
+        return _vazio(pedidos)
+    fluxo, plano, entrada = lido
+    return conteudo(fluxo, plano, escolhido, pedidos, entrada)
+
+
+def ler_fluxo(
+    ctx: ContextoConsolidado, carga: UltimaCarga
+) -> tuple[Fluxo, Plano, projecao.Entrada | None] | None:
+    """O caixa realizado e a entrada da projeção de 60 dias (o Compras também usa, no aviso
+    de caixa da sugestão). None sem tabela de caixa."""
     conn = ctx.sessao.conn
     tabelas = tabelas_do_cliente(conn, ctx.cliente_id, "f_fluxo_", COLUNAS_FLUXO)
     if not tabelas:
-        return _vazio(pedidos)
+        return None
     # o saldo e o plano vêm da pré-leitura (sem ida ao banco); o caixa, numa consulta só
     saldos = ler_saldos(conn, ctx.cliente_id)
     plano = ler_plano(conn)
@@ -900,7 +912,7 @@ def montar(
             plano,
             carga.data_snapshot,
         )
-    return conteudo(fluxo, plano, escolhido, pedidos, entrada)
+    return fluxo, plano, entrada
 
 
 def _vazio(pedidos: Mapping[str, str | None]) -> Conteudo:

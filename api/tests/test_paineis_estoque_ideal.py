@@ -23,8 +23,10 @@ from app.telas.paineis.estoque import (
     faixa,
     kpis,
     montar_conteudo,
+    quantidade_kg,
     tabela_criticos,
     tabela_preso,
+    vendido_a_peso,
 )
 from tests import estoque_demo
 
@@ -41,6 +43,7 @@ def _p(
     secao: str | None = "BOVINOS",
     sem_venda: int | None = 0,
     faturado: float | None = None,
+    quilos: float | None = None,
 ) -> Produto:
     """Produto com venda por dia = custo_ano ÷ 365 (padrão: R$ 100 por dia; ideal de 30 dias =
     R$ 3.000) e o estoque a custo pedido. `sem_venda`: dias desde a última venda (None:
@@ -55,6 +58,7 @@ def _p(
         estoque=D(str(estoque)),
         dias_ideais=D(30),
         ultima_venda=None if sem_venda is None else DATA - timedelta(days=sem_venda),
+        quilos=None if quilos is None else D(str(quilos)),
     )
 
 
@@ -109,6 +113,26 @@ def test_aviso_com_a_data() -> None:
     assert aviso(DATA, DATA + timedelta(days=1)).texto[0].texto == (
         "Retrato do estoque de 12/10, a custo. "
     )
+    assert aviso(DATA, DATA).texto[1].texto == (
+        "O sistema ainda não guarda o estoque dia a dia, então tudo aqui se compara com o "
+        "ideal da empresa, e não com o mês passado."
+    )
+
+
+@pytest.mark.parametrize(
+    ("unidade", "esperado"),
+    [("KG", True), (" Kg. ", True), ("quilos", True), ("UN", False), ("CX", False), (None, False)],
+)
+def test_vendido_a_peso(unidade: str | None, esperado: bool) -> None:
+    assert vendido_a_peso(unidade) is esperado
+
+
+def test_quantidade_kg_so_com_tudo_a_peso() -> None:
+    assert quantidade_kg([_p("a", 10, quilos=13000.4), _p("b", 10, quilos=640)]) == "13.640 kg"
+    assert quantidade_kg([_p("a", 10, quilos=0)]) == "0 kg"
+    # um vendido em unidade: sem a linha
+    assert quantidade_kg([_p("a", 10, quilos=500), _p("b", 10)]) is None
+    assert quantidade_kg([]) is None
 
 
 # ---------- KPIs ----------
@@ -197,6 +221,30 @@ def test_real_ideal_secao_familia_e_outros() -> None:
     assert [f.nome for f in frango.itens] == ["Frango"]
 
 
+def test_real_ideal_quilos_em_todos_os_niveis() -> None:
+    bov = [
+        _p("1", 9000, familia="Cortes", quilos=300),
+        _p("2", 3000, familia="Cortes", quilos=100),
+        _p("3", 6000, familia="Cortes", quilos=13240),  # fora dos principais
+    ]
+    merc = [
+        _p("4", 3000, secao="MERCEARIA", familia="Frios", quilos=50),
+        _p("5", 3000, secao="MERCEARIA", familia="Frios"),  # vendido em unidade
+    ]
+    cartao = cartao_real_ideal([*bov, *merc], [bov[0], bov[1], *merc], None)
+    bovinos, mercearia = cartao.itens
+    assert bovinos.quantidade == "13.640 kg"
+    assert bovinos.itens is not None
+    cortes, outros = bovinos.itens
+    assert (cortes.quantidade, outros.quantidade) == ("400 kg", "13.240 kg")
+    assert [p.quantidade for p in cortes.itens or []] == ["300 kg", "100 kg"]
+    # um produto em unidade tira os quilos da família e da seção, não do outro produto
+    assert mercearia.quantidade is None
+    frios = (mercearia.itens or [])[0]
+    assert frios.quantidade is None
+    assert sorted(str(p.quantidade) for p in frios.itens or []) == ["50 kg", "None"]
+
+
 def test_real_ideal_produto_sem_estoque_e_secao_que_nao_existe() -> None:
     cartao = cartao_real_ideal([_p("1", 0)], [_p("1", 0)], "outra")
     assert cartao.aberto is None
@@ -261,10 +309,25 @@ def test_criticos_zerados_primeiro_e_o_rodape() -> None:
         "(1 zerado).",
     ]
     assert all(c.ordenavel for c in tabela.colunas)
-    # filtro de classe
-    so_estrela = tabela_criticos([a, b, c], codigos, ESTRELA, DATA)
+    # filtro de classe: os de fora dos principais contam como Abacaxi, inclusive no rodapé
+    so_estrela = tabela_criticos([a, b, c, *fora], codigos, ESTRELA, DATA)
     assert len(so_estrela.linhas) == 2
     assert so_estrela.rodape is None
+    so_abacaxi = tabela_criticos([a, b, c, *fora], codigos, ABACAXI, DATA)
+    assert [linha.celulas[0].valor for linha in so_abacaxi.linhas] == ["Produto b"]
+    assert so_abacaxi.rodape is not None
+
+
+def test_listas_com_os_quilos_no_sub() -> None:
+    abaixo = _p("a", 1000, quilos=644)
+    unidade = _p("u", 1000)
+    criticos = tabela_criticos([abaixo, unidade], {"a": ESTRELA, "u": ESTRELA}, None, DATA)
+    assert [linha.celulas[2].sub for linha in criticos.linhas] == ["644 kg", None]
+    # o dinheiro preso em kg, na proporção do valor: 6.000 de 9.000 presos
+    excesso = _p("e", 9000, quilos=900)
+    parado = _p("p", 4000, sem_venda=100, quilos=1234.6)
+    preso = tabela_preso([excesso, parado], {"e": ESTRELA}, None, "tudo", DATA)
+    assert [linha.celulas[2].sub for linha in preso.linhas] == ["600 kg", "1.235 kg"]
 
 
 def test_dinheiro_preso_excesso_e_parados() -> None:
@@ -331,6 +394,30 @@ def test_montar_conteudo_filtra_pela_secao() -> None:
     saude = aves.cartoes[3]
     assert isinstance(saude, CartaoSaudeEstoque)
     assert saude.barras[1].total.valor < tudo.cartoes[3].barras[1].total.valor  # type: ignore[union-attr, attr-defined]
+
+
+def test_montar_conteudo_com_a_classe() -> None:
+    carteira = estoque_demo.produtos()
+    secoes = [p.secao for p in carteira if p.secao]
+    tudo = montar_conteudo(carteira, secoes, {}, DATA, DATA)
+    estrela = montar_conteudo(carteira, secoes, {"classe": ESTRELA}, DATA, DATA)
+    # os KPIs não mudam com a classe; a saúde fica só com ela
+    assert estrela.kpis == tudo.kpis
+    saude, saude_tudo = estrela.cartoes[3], tudo.cartoes[3]
+    assert isinstance(saude, CartaoSaudeEstoque)
+    assert isinstance(saude_tudo, CartaoSaudeEstoque)
+    assert saude.barras[1].total.valor < saude_tudo.barras[1].total.valor  # type: ignore[union-attr]
+    # nada da cauda (fora dos principais) na Estrela; o rodapé dela também sai
+    preso = estrela.cartoes[5]
+    assert isinstance(preso, CartaoTabela)
+    assert all(linha.celulas[1].quadrante.id == ESTRELA for linha in preso.linhas)  # type: ignore[union-attr]
+    criticos = estrela.cartoes[4]
+    assert isinstance(criticos, CartaoTabela)
+    assert criticos.rodape is None
+    # a seção e a classe juntas
+    junto = montar_conteudo(carteira, secoes, {"secao": "aves", "classe": ESTRELA}, DATA, DATA)
+    bcg = junto.cartoes[0]
+    assert all(p.dica[0].valor == "Aves" for p in bcg.pontos)  # type: ignore[union-attr]
 
 
 @pytest.mark.parametrize("pedidos", [{"lista": "outra"}, {"classe": "x"}, {"secao": "x"}])

@@ -1,0 +1,618 @@
+"""Painel Carteira de clientes (COM-04): as regras e a rota — sem banco."""
+
+from collections.abc import Iterator, Sequence
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import get_settings
+from app.core.db import Sessao, get_sessao
+from app.main import create_app
+from app.seguranca.auth import UsuarioToken
+from app.telas import preleitura
+from app.telas.moldura import Cliente as ClienteMoldura
+from app.telas.moldura import MesComDados, UltimaCarga
+from app.telas.paineis import carteira
+from app.telas.paineis import router as paineis
+from app.telas.paineis.carteira import (
+    MAX_LINHAS,
+    POR_SEGMENTO,
+    Cliente,
+    DadosCarteira,
+    Devolucao,
+    Eventos,
+    MesCliente,
+    Rfv,
+    Safra,
+    atrasados,
+    cartao_cidades,
+    cartao_entra_sai,
+    classificar,
+    escolher_linhas,
+    eventos,
+    grafico_ativos,
+    lista_devolucoes,
+    lista_sem_comprar,
+    meses_validos,
+    montar_conteudo,
+    notas,
+    referencia,
+    retencao_safras,
+    tabela_retencao,
+    um_ano_antes,
+)
+from app.telas.paineis.contrato import CartaoLista, CartaoTabela, PainelPayload
+from app.telas.preleitura import Inicio
+from app.telas.visao_geral.texto import moeda
+
+D = Decimal
+REF = date(2026, 10, 12)
+
+# (cliente, dia, valor, custo, pedido)
+type Venda = tuple[str, date, Decimal, Decimal | None, str]
+
+
+def _texto(trechos: Sequence[Any] | None) -> str:
+    return "".join(t.texto for t in trechos or [])
+
+
+def de_vendas(
+    vendas: Sequence[Venda],
+    ref: date = REF,
+    *,
+    cidades: dict[str, str] | None = None,
+    vendedores: dict[str, str] | None = None,
+    devolucoes: list[Devolucao] | None = None,
+) -> DadosCarteira:
+    """Os dados da regra a partir das vendas, como as consultas de `ler_dados` montam."""
+    validas = [v for v in vendas if v[1] <= ref]
+    historico: dict[str, dict[date, MesCliente]] = {}
+    for c, dia, valor, _, _ in validas:
+        m = dia.replace(day=1)
+        meses = historico.setdefault(c, {})
+        x = meses.get(m)
+        meses[m] = (
+            MesCliente(valor, dia, dia)
+            if x is None
+            else MesCliente(x.valor + valor, min(x.primeiro, dia), max(x.ultimo, dia))
+        )
+    inicio = um_ano_antes(ref)
+    tres = carteira.menos_meses(ref, 3)
+    seis = carteira.menos_meses(ref, 6)
+    clientes = []
+    for codigo in sorted({v[0] for v in validas if v[1] > inicio}):
+        dele = [v for v in validas if v[0] == codigo and v[1] > inicio]
+        custos = [v[3] for v in dele if v[3] is not None]
+        clientes.append(
+            Cliente(
+                codigo=codigo,
+                nome=f"Cliente {codigo}",
+                cidade=(cidades or {}).get(codigo),
+                vendedor=(vendedores or {}).get(codigo),
+                valor=sum((v[2] for v in dele), D(0)),
+                custo=sum(custos, D(0)) if custos else None,
+                frequencia=len({v[4] for v in dele}),
+                dias=len({v[1] for v in dele}),
+                primeira=min(v[1] for v in dele),
+                ultima=max(v[1] for v in dele),
+                valor3=sum((v[2] for v in dele if v[1] > tres), D(0)),
+                valor3_antes=sum((v[2] for v in dele if seis < v[1] <= tres), D(0)),
+            )
+        )
+    total12 = sum((c.valor for c in clientes), D(0))
+    return DadosCarteira(
+        ref=ref,
+        inicio=min((v[1] for v in validas), default=None),
+        clientes=clientes,
+        historico=historico,
+        total=total12,
+        total3=sum((c.valor3 for c in clientes), D(0)),
+        devolucoes=devolucoes,
+    )
+
+
+def _compras(codigo: str, dias: Sequence[date], valor: int = 1000) -> list[Venda]:
+    return [(codigo, d, D(valor), D(valor) * D("0.7"), f"{codigo}-{d}") for d in dias]
+
+
+def _a_cada(inicio: date, fim: date, passo: int) -> list[date]:
+    saida, d = [], inicio
+    while d <= fim:
+        saida.append(d)
+        d += timedelta(days=passo)
+    return saida
+
+
+def carteira_ficticia() -> DadosCarteira:
+    """Uns 60 clientes de 13 meses: regulares, que pararam, que voltaram e novos."""
+    vendas: list[Venda] = []
+    inicio = date(2025, 10, 1)
+    for i in range(60):
+        codigo = f"{i:03d}"
+        passo = 3 + i % 17
+        comeco = inicio + timedelta(days=i % 9)
+        fim = REF
+        if i % 5 == 0:
+            fim = REF - timedelta(days=100 + i)
+        elif i % 7 == 0:
+            fim = REF - timedelta(days=passo * 3 + 1)
+        if i % 6 == 0:
+            # novos, de fevereiro a agosto
+            comeco = date(2026, 2 + (i // 6) % 7, 3)
+        dias = _a_cada(comeco, fim, passo)
+        if i % 8 == 3:
+            # pararam uns 4 meses e voltaram
+            dias = [d for d in dias if not date(2026, 1, 1) <= d < date(2026, 5, 1)]
+        vendas += _compras(codigo, dias, 500 + 300 * (i % 11))
+    cidades = {f"{i:03d}": ("Fortaleza", "Caucaia", "Eusébio", "Aquiraz")[i % 4] for i in range(55)}
+    vendedores = {f"{i:03d}": ("Ana Lima", "Bruno Sá", "Carla Melo")[i % 3] for i in range(60)}
+    devolucoes = [
+        Devolucao("001", D(3000), 2, "AVARIA NO TRANSPORTE"),
+        Devolucao("002", D(1500), 1, "AVARIA NO TRANSPORTE"),
+        Devolucao("003", D(800), 1, "PEDIDO ERRADO"),
+        Devolucao(None, D(500), 1, None),
+    ]
+    return de_vendas(vendas, cidades=cidades, vendedores=vendedores, devolucoes=devolucoes)
+
+
+# ---------- a regra ----------
+
+
+def test_notas_pela_posicao_com_empate() -> None:
+    assert notas([D(10), D(20), D(30), D(40), D(50)]) == [1, 2, 3, 4, 5]
+    # empate leva a mesma nota
+    assert notas([D(1), D(1), D(1), D(5)]) == [1, 1, 1, 4]
+    # recência: menos dias é melhor
+    assert notas([D(0), D(100)], maior_melhor=False) == [3, 1]
+
+
+@pytest.mark.parametrize(
+    ("r", "fv", "segmento"),
+    [
+        (5, 5, "camp"),
+        (1, 5, "nao"),
+        (1, 1, "perd"),
+        (5, 1, "novo"),
+        (3, 3, "aten"),
+        (1, 4, "risco"),
+    ],
+)
+def test_segmento_pela_grade_do_mockup(r: int, fv: int, segmento: str) -> None:
+    assert Rfv(r=r, fv=fv).segmento == segmento
+
+
+def test_frequencia_e_valor_juntos_arredondam_para_cima() -> None:
+    clientes = [
+        Cliente(str(i), "C", None, None, D(100 * i), None, i, 1, REF, REF) for i in range(1, 6)
+    ]
+    rfv = classificar(clientes, REF)
+    assert [rfv[c.codigo].fv for c in clientes] == [1, 2, 3, 4, 5]
+    # todos compraram hoje: empate na recência
+    assert {x.r for x in rfv.values()} == {1}
+
+
+def test_ciclo_atraso_e_compra_media() -> None:
+    c = Cliente("1", "C", None, None, D(1000), D(700), 4, 4, date(2026, 1, 1), date(2026, 1, 31))
+    assert c.ciclo == 10
+    assert c.atraso(date(2026, 2, 25)) == D("2.5")
+    assert c.margem == 30
+    # da primeira à última compra: um mês só
+    assert (c.meses_ativos, c.compra_mensal) == (1, D(1000))
+    # com menos de 3 dias de compra, sem ciclo
+    assert Cliente("2", "C", None, None, D(1), None, 2, 2, REF, REF).ciclo is None
+
+
+def test_entradas_e_saidas_pela_regua_de_90_dias() -> None:
+    meses = {
+        date(2025, 10, 1): MesCliente(D(1), date(2025, 10, 5), date(2025, 10, 5)),
+        date(2025, 11, 1): MesCliente(D(1), date(2025, 11, 5), date(2025, 11, 5)),
+        date(2026, 3, 1): MesCliente(D(1), date(2026, 3, 10), date(2026, 3, 10)),
+    }
+    ev = eventos({"a": meses}, REF)
+    # entrou na primeira compra lida e na volta; saiu 90 dias depois de cada última compra
+    assert ev.entradas == [("a", date(2025, 10, 5)), ("a", date(2026, 3, 10))]
+    assert ev.saidas == [date(2026, 2, 3), date(2026, 6, 8)]
+
+
+def test_meses_validos_comecam_90_dias_depois_da_primeira_venda() -> None:
+    assert meses_validos(date(2025, 10, 1), REF) == [date(2026, m, 1) for m in range(1, 10)]
+    # 03/10 + 90 = 01/01: janeiro já vale
+    assert meses_validos(date(2025, 10, 3), REF)[0] == date(2026, 1, 1)
+    assert meses_validos(date(2025, 10, 4), REF)[0] == date(2026, 2, 1)
+    assert meses_validos(None, REF) == []
+
+
+def test_entra_sai_com_a_chamada_da_sequencia_negativa() -> None:
+    validos = [date(2026, m, 1) for m in range(1, 10)]
+    ev = Eventos(
+        entradas=[("x", date(2026, 9, 2))],
+        saidas=[date(2026, 8, 3), date(2026, 8, 9), *[date(2026, 9, d) for d in (1, 2, 3)]],
+    )
+    cartao = cartao_entra_sai(ev, validos)
+    assert cartao is not None
+    assert cartao.titulo == "Entraram e saíram, 9 meses"
+    pontos = cartao.graficos[0].grafico.pontos  # type: ignore[union-attr]
+    assert [(p.rotulo, p.entraram, p.sairam, p.saldo) for p in pontos[-2:]] == [
+        ("ago-26", 0, 2, -2),
+        ("set-26", 1, 3, -2),
+    ]
+    assert cartao.chamada is not None
+    assert cartao.chamada.status == "atencao"
+    assert _texto(cartao.chamada.texto) == (
+        "Desde agosto saem mais clientes do que entram. Em setembro saíram 3 e entraram 1: "
+        "saldo de −2."
+    )
+
+
+def _cliente(codigo: str, ciclo: int, sem: int, valor: int = 1200) -> Cliente:
+    ultima = REF - timedelta(days=sem)
+    return Cliente(
+        codigo, f"Cliente {codigo}", "Fortaleza", "Ana Lima", D(valor), None, 4, 4,
+        ultima - timedelta(days=3 * ciclo), ultima,
+    )  # fmt: skip
+
+
+def test_sem_comprar_ligar_hoje_primeiro_e_so_ativos() -> None:
+    clientes = [
+        _cliente("semana", ciclo=10, sem=25, valor=9000),
+        _cliente("hoje", ciclo=10, sem=35),
+        _cliente("em-dia", ciclo=10, sem=15),
+        # 95 dias: já saiu da carteira ativa
+        _cliente("saiu", ciclo=20, sem=95),
+    ]
+    assert [c.codigo for c in atrasados(clientes, REF)] == ["hoje", "semana"]
+
+    historico = {"hoje": {date(2026, 9, 1): MesCliente(D(1200), REF, REF)}}
+    cartao = lista_sem_comprar(clientes, classificar(clientes, REF), historico, REF)
+    hoje, semana = cartao.linhas
+    assert hoje.chaves == {"prioridade": "hoje", "vendedor": "ana-lima"}
+    assert hoje.celulas[2].fundo == "critico"
+    assert semana.celulas[4].pill is not None
+    assert semana.celulas[4].pill.rotulo == "Esta semana"  # type: ignore[union-attr]
+    assert cartao.chamada is not None
+    assert cartao.chamada.status == "critico"
+    soma = clientes[0].compra_mensal + clientes[1].compra_mensal
+    assert _texto(cartao.chamada.texto) == (
+        f"2 clientes que compravam {moeda(soma)} por mês estão parados há 2 vezes o próprio "
+        "ciclo ou mais. 1 pede ligação hoje."
+    )
+    # a linha abre as compras de 12 meses, com o mês da referência pela metade
+    assert hoje.abre is not None
+    grupos = hoje.abre.grafico.grupos  # type: ignore[union-attr]
+    assert len(grupos) == 12
+    assert grupos[-1].titulo == "outubro de 2026 (até 12/10)"
+    assert grupos[-2].barras[0].estilo == "serie"
+    assert hoje.abre.subtitulo == (
+        "Fortaleza · vendedor Ana Lima · compra a cada 10 dias · outubro até 12/10"
+    )
+
+
+def test_lista_por_segmento_tem_teto_e_cobre_todos_os_segmentos() -> None:
+    d = carteira_ficticia()
+    muitos = [
+        Cliente(f"x{i:03d}", f"X{i}", None, None, D(10_000 + i), None, 20, 20, REF, REF)
+        for i in range(230)
+    ]
+    clientes = d.clientes + muitos
+    rfv = classificar(clientes, REF)
+    linhas = escolher_linhas(clientes, rfv)
+    assert len(linhas) == MAX_LINHAS
+    # da maior venda para a menor
+    assert [c.valor for c in linhas] == sorted((c.valor for c in linhas), reverse=True)
+    por_segmento: dict[str, int] = {}
+    for c in clientes:
+        s = rfv[c.codigo].segmento
+        por_segmento[s] = por_segmento.get(s, 0) + 1
+    mostrados: dict[str, int] = {}
+    for c in linhas:
+        s = rfv[c.codigo].segmento
+        mostrados[s] = mostrados.get(s, 0) + 1
+    assert all(mostrados[s] >= min(POR_SEGMENTO, n) for s, n in por_segmento.items())
+
+
+def test_retencao_por_safra_contra_a_media_da_idade() -> None:
+    def nos_meses(*meses: int) -> dict[date, MesCliente]:
+        return {
+            date(2026, m, 1): MesCliente(D(1), date(2026, m, 5), date(2026, m, 5)) for m in meses
+        }
+
+    historico = {"a": nos_meses(1, 2, 3), "b": nos_meses(1, 3), "c": nos_meses(2, 3)}
+    lista = [Safra(date(2026, 1, 1), ("a", "b")), Safra(date(2026, 2, 1), ("c",))]
+    linhas = retencao_safras(lista, historico, date(2026, 4, 15))
+    assert [x.retencao for x in linhas] == [{1: 50, 2: 100}, {1: 100}]
+
+    cartao = tabela_retencao(linhas)
+    assert isinstance(cartao, CartaoTabela)
+    assert [c.rotulo for c in cartao.colunas] == ["Safra", "Entraram", "M1", "M2"]
+    jan, fev = cartao.linhas
+    # M1 de janeiro: 50% contra a média de 75%
+    assert [c.fundo for c in jan.celulas[2:]] == ["critico", "saudavel"]
+    assert fev.celulas[3].valor is None
+    assert cartao.nota is None
+
+
+def test_ativos_compara_as_safras_antigas_com_as_recentes() -> None:
+    def compras(*dias: date) -> dict[date, MesCliente]:
+        return {d.replace(day=1): MesCliente(D(1), d, d) for d in dias}
+
+    historico = {
+        "a": compras(date(2026, 1, 10)),
+        "b": compras(date(2026, 2, 10), date(2026, 4, 20)),
+        "c": compras(date(2026, 3, 5), date(2026, 6, 1)),
+        "d": compras(date(2026, 4, 2)),
+    }
+    lista = [Safra(date(2026, m, 1), (x,)) for m, x in zip((1, 2, 3, 4), "abcd", strict=True)]
+    cartao = grafico_ativos(lista, historico, date(2026, 8, 31))
+    assert cartao is not None
+    assert [i.nome for i in cartao.legenda or []] == ["Safras de jan a fev", "Safras de mar a abr"]
+    grafico = cartao.graficos[0].grafico
+    antigas, recentes = grafico.series  # type: ignore[union-attr]
+    assert antigas.valores == [50, 50, 0, 0, 0, None]
+    assert recentes.valores == [50, 50, 0, None, None, None]
+    assert cartao.chamada is None
+
+
+def test_presenca_por_cidade_com_a_nota_dos_sem_cidade() -> None:
+    def cliente(codigo: str, cidade: str | None, recente: int, antes: int) -> Cliente:
+        return Cliente(
+            codigo, codigo, cidade, None, D(recente + antes), None, 1, 1, REF, REF,
+            valor3=D(recente), valor3_antes=D(antes),
+        )  # fmt: skip
+
+    cartao = cartao_cidades(
+        [
+            cliente("1", "Fortaleza", 600, 500),
+            cliente("2", "Caucaia", 400, 500),
+            cliente("3", None, 261_000, 0),
+        ]
+    )
+    assert cartao is not None
+    assert [(x.rotulo, x.valores) for x in cartao.linhas] == [
+        ("Fortaleza", (D(50), D(60))),
+        ("Caucaia", (D(50), D(40))),
+    ]
+    assert cartao.nota == (
+        "R$ 261 mil das vendas dos últimos 3 meses são de clientes sem cidade no cadastro e "
+        "ficam fora da conta."
+    )
+
+
+def test_devolucoes_contra_as_compras_do_cliente_e_o_motivo_que_mais_aparece() -> None:
+    clientes = {
+        c.codigo: c
+        for c in [
+            Cliente("1", "Um", "Fortaleza", "Ana", D(1), None, 1, 1, REF, REF, valor3=D(10_000)),
+            Cliente("2", "Dois", None, "Bruno", D(1), None, 1, 1, REF, REF, valor3=D(100_000)),
+        ]
+    }
+    cartao = lista_devolucoes(
+        [
+            Devolucao("1", D(600), 3, "AVARIA NO TRANSPORTE"),
+            Devolucao("2", D(2500), 2, "Avaria no transporte"),
+            Devolucao("9", D(100), 0, None),
+            Devolucao(None, D(800), 1, None),
+        ],
+        clientes,
+        D(200_000),
+    )
+    assert isinstance(cartao, CartaoLista)
+    assert [x.id for x in cartao.linhas] == ["2", "1", "9"]
+    dois, um, nove = cartao.linhas
+    # 2.500 de 100 mil = 2,5%: âmbar; 600 de 10 mil = 6%: vermelho
+    assert (dois.celulas[2].fundo, um.celulas[2].fundo) == ("atencao", "critico")
+    # cliente sem venda nos 3 meses: sem percentual
+    assert nove.celulas[2].valor == "—"
+    assert dois.chaves == {"motivo": "avaria-no-transporte", "vendedor": "bruno"}
+    assert cartao.chamada is not None
+    assert _texto(cartao.chamada.texto) == (
+        "Avaria no transporte é o motivo principal de 2 dos 3 clientes que mais devolveram: "
+        "R$ 3,1 mil em 3 meses."
+    )
+    # o total da empresa conta também a devolução sem cliente
+    assert cartao.nota == "Devoluções da empresa nos últimos 3 meses: R$ 4 mil, 2,0% das vendas."
+
+
+def test_referencia_e_a_carga_ou_o_fim_do_mes_fechado() -> None:
+    carga = UltimaCarga(REF, None)
+    assert referencia(None, carga) == REF
+    assert referencia(date(2026, 10, 1), carga) == REF
+    assert referencia(date(2026, 8, 1), carga) == date(2026, 8, 31)
+
+
+def test_painel_inteiro_com_a_carteira_ficticia() -> None:
+    d = carteira_ficticia()
+    conteudo = montar_conteudo(d, {})
+    assert [c.id for c in conteudo.cartoes] == [
+        "matriz-rfv",
+        "clientes-segmento",
+        "sem-comprar",
+        "entraram-sairam",
+        "inatividade",
+        "retencao",
+        "presenca-cidade",
+        "curva-abc-clientes",
+        "devolucoes-cliente",
+    ]
+    # os pares da grade: 7 + 5
+    assert [c.largura for c in conteudo.cartoes] == [12, 12, 12, 7, 5, 7, 5, 12, 12]
+    assert [k.rotulo for k in conteudo.kpis] == [
+        "Clientes ativos",
+        "Valiosos em risco",
+        "Campeões",
+        "Hibernando ou perdidos",
+    ]
+    rfv = conteudo.cartoes[0]
+    # a grade conta todos os clientes da análise
+    total = sum(q.clientes.valor for linha in rfv.grade for q in linha)  # type: ignore[union-attr]
+    assert total == len(d.clientes)
+    segmento = conteudo.cartoes[1]
+    assert isinstance(segmento, CartaoLista)
+    assert segmento.segmento is not None
+    assert sum(segmento.segmento.totais.values()) == segmento.total == len(d.clientes)
+    assert [f.id for f in conteudo.filtros] == ["retencao"]
+    assert conteudo.aviso is not None
+
+    ativos = montar_conteudo(d, {"retencao": "ativos"})
+    assert next(c for c in ativos.cartoes if c.id == "retencao").tipo == "graficos"
+
+
+def test_sem_cliente_nenhum_cartao() -> None:
+    assert montar_conteudo(DadosCarteira(ref=REF, inicio=None), {}).cartoes == []
+
+
+# ---------- a rota ----------
+
+USUARIO = UUID("d1000000-0000-4000-8000-00000000000a")
+CLIENTE = UUID("c1000000-0000-4000-8000-00000000000a")
+EMPRESA = UUID("e1000000-0000-4000-8000-0000000000a1")
+LOJA = UUID("e1000000-0000-4000-8000-0000000000a2")
+
+
+class _Resultado:
+    def __init__(self, linha: dict[str, Any]) -> None:
+        self.linha = linha
+
+    def fetchone(self) -> dict[str, Any]:
+        return self.linha
+
+
+class _Conexao:
+    def __init__(self, estado: dict[str, Any]) -> None:
+        self.estado = estado
+
+    def execute(self, consulta: str, params: Any = None) -> _Resultado:
+        assert "seg.contexto_acesso" in consulta
+        unidades: dict[UUID, str | None] = self.estado["unidades"]
+        return _Resultado(
+            {
+                "usuario_id": USUARIO,
+                "ativo": True,
+                "vinculos": [{"cliente_id": str(CLIENTE), "papel": "gestor"}],
+                # True: o perfil vê dado nominal
+                "perfis_tela": {str(CLIENTE): self.estado["nominal"]},
+                "empresas": [
+                    {"cliente_id": str(CLIENTE), "empresa_id": str(u), "setor": s}
+                    for u, s in unidades.items()
+                ],
+                "perfil": "cliente_principal",
+                "cliente_id": CLIENTE,
+                "setores": sorted({s for s in unidades.values() if s}),
+            }
+        )
+
+
+@pytest.fixture
+def estado(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    e: dict[str, Any] = {
+        "unidades": {EMPRESA: "distribuidora"},
+        "nominal": True,
+        "carga": UltimaCarga(REF, datetime(2026, 10, 12, 12, tzinfo=UTC)),
+        "dados": carteira_ficticia(),
+    }
+
+    def preler(sessao: Any, cliente_id: Any, *, com_meses: bool = False) -> Inicio:
+        return Inicio(
+            carga=e["carga"],
+            cliente=ClienteMoldura(nome="Alfa", sigla="AL", logo_url=None),
+            meses=[
+                MesComDados(date(2026, 10, 1), REF),
+                MesComDados(date(2026, 9, 1), date(2026, 9, 30)),
+            ]
+            if com_meses
+            else None,
+            versao="",
+        )
+
+    monkeypatch.setattr(paineis, "preler", preler)
+    for modulo in (paineis, preleitura):
+        monkeypatch.setattr(modulo, "consultas_adiantadas", lambda conn, **_: {})
+
+    def ler_dados(ctx: Any, ref: date) -> Any:
+        e["lido"] = (ctx.empresas, ref)
+        return e["dados"]
+
+    monkeypatch.setattr(carteira, "ler_dados", ler_dados)
+    return e
+
+
+@pytest.fixture
+def client(estado: dict[str, Any]) -> Iterator[TestClient]:
+    app = create_app()
+    settings = get_settings().model_copy(update={"visao_geral_cache_segundos": 0})
+    app.dependency_overrides[get_sessao] = lambda: Sessao(
+        conn=_Conexao(estado),  # type: ignore[arg-type]
+        usuario=UsuarioToken(id_autenticacao=UUID(int=1)),
+    )
+    app.dependency_overrides[get_settings] = lambda: settings
+    return TestClient(app)
+
+
+def test_rota_monta_a_carteira_com_o_escopo(client: TestClient, estado: dict[str, Any]) -> None:
+    r = client.get("/api/telas/carteira")
+
+    assert r.status_code == 200
+    corpo = PainelPayload.model_validate(r.json())
+    assert corpo.tela == "carteira"
+    assert estado["lido"] == ((EMPRESA,), REF)
+    assert [c.tipo for c in corpo.cartoes][:3] == ["rfv", "lista", "lista"]
+    assert r.json()["escopo"] == {
+        "setores": ["distribuidora"],
+        "rotulo": "Este painel soma só a Distribuidora",
+    }
+    # a chave da retenção mora no cartão dela
+    assert [(f.id, f.cartao, f.padrao) for f in corpo.filtros] == [
+        ("retencao", "retencao", "safra")
+    ]
+    # o "i" só nos cartões em que o texto do front bate com a regra
+    com_i = {c.id for c in corpo.cartoes if c.explicacao}
+    assert "matriz-rfv" in com_i
+    assert {"entraram-sairam", "retencao"}.isdisjoint(com_i)
+
+
+def test_mes_fechado_termina_no_ultimo_dia(client: TestClient, estado: dict[str, Any]) -> None:
+    assert client.get("/api/telas/carteira", params={"mes": "2026-09"}).status_code == 200
+    assert estado["lido"][1] == date(2026, 9, 30)
+
+
+def test_retencao_ativos_e_filtro_invalido(client: TestClient) -> None:
+    r = client.get("/api/telas/carteira", params={"retencao": "ativos"})
+    assert r.status_code == 200
+    (retencao,) = [c for c in r.json()["cartoes"] if c["id"] == "retencao"]
+    assert retencao["tipo"] == "graficos"
+    r = client.get("/api/telas/carteira", params={"retencao": "outra"})
+    assert (r.status_code, r.json()) == (422, {"detail": "Filtro inválido."})
+
+
+def test_sem_unidade_pedida_do_setor_so_o_aviso(client: TestClient, estado: dict[str, Any]) -> None:
+    estado["unidades"] = {EMPRESA: "distribuidora", LOJA: "varejo"}
+    corpo = client.get("/api/telas/carteira", params={"unidades": str(LOJA)}).json()
+    assert "lido" not in estado
+    assert (corpo["cartoes"], corpo["kpis"]) == ([], [])
+    assert corpo["aviso"]["texto"] == [
+        {
+            "texto": "Carteira de clientes é um painel da Distribuidora. Volta quando ela "
+            "estiver marcada em Negócios."
+        }
+    ]
+
+
+def test_sem_distribuidora_ou_sem_dado_nominal_403(
+    client: TestClient, estado: dict[str, Any]
+) -> None:
+    estado["unidades"] = {EMPRESA: "varejo"}
+    assert client.get("/api/telas/carteira").status_code == 403
+    # mostra clientes e vendedores: só para quem vê dado nominal
+    estado["unidades"] = {EMPRESA: "distribuidora"}
+    estado["nominal"] = False
+    r = client.get("/api/telas/carteira")
+    assert (r.status_code, r.json()) == (403, {"detail": "Acesso negado."})
+
+
+def test_sem_vendas_com_cliente_vazio(client: TestClient, estado: dict[str, Any]) -> None:
+    estado["dados"] = None
+    corpo = client.get("/api/telas/carteira").json()
+    assert (corpo["cartoes"], corpo["filtros"]) == ([], [])

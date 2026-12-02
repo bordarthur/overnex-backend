@@ -1,8 +1,8 @@
-"""Gera as 13 tabelas da demonstração para uma data de carga (`hoje`).
+"""Gera as 14 tabelas da demonstração para uma data de carga (`hoje`).
 
 Tudo até a véspera de `hoje`: vendas dos dias úteis, títulos emitidos e pagos, folha dos
-meses fechados, fluxo de caixa, DRE e orçamento, e o estoque de hoje. O passado é sempre o
-mesmo (ver sorteio.py); o estoque é só o do dia, como no DW.
+meses fechados, fluxo de caixa, DRE e orçamento, as compras por produto e o estoque de hoje.
+O passado é sempre o mesmo (ver sorteio.py); o estoque é só o do dia, como no DW.
 """
 
 from collections.abc import Mapping
@@ -14,6 +14,7 @@ import pyarrow as pa
 
 from demo.cadastros import Cadastro, cadastro
 from demo.calendario import inicio_mes, meses, somar_meses
+from demo.compras import LinhaCompra, gerar_compras
 from demo.estoque import LinhaEstoque, gerar_estoque
 from demo.fluxo import Fluxo, LinhaFluxo, agrupar, gerar_fluxo
 from demo.folha import LANCAMENTOS, LinhaFolha, folha_do_mes
@@ -39,6 +40,7 @@ class Dados:
     dre: list[LinhaDre]
     orcamento: list[LinhaOrcamento]
     estoque: list[LinhaEstoque]
+    compras: list[LinhaCompra]
 
 
 def gerar_dados(hoje: date) -> Dados:
@@ -57,7 +59,10 @@ def gerar_dados(hoje: date) -> Dados:
     dre = gerar_dre(cad, vendas, receber, pagar, fluxo.movimentos, hoje)
     orcamento = gerar_orcamento(cad, hoje)
     estoque = gerar_estoque(vendas, hoje)
-    return Dados(hoje, cad, vendas, metas, receber, pagar, folha, fluxo, dre, orcamento, estoque)
+    compras = gerar_compras(cad, vendas, hoje)
+    return Dados(
+        hoje, cad, vendas, metas, receber, pagar, folha, fluxo, dre, orcamento, estoque, compras
+    )
 
 
 def _data_br(d: date | None) -> str:
@@ -162,6 +167,24 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
             "EMPRESA": e.empresa.origem,
         }
         for e in dados.estoque
+    ]
+
+    saida["f_compras_pj"] = [
+        {
+            "en_numrecebimento": c.recebimento,
+            "en_numpedido": c.pedido,
+            "en_codigoplanocliente": "201001",
+            "en_codigofornecedor": c.fornecedor,
+            "en_dataemissao": c.emissao,
+            "en_datavencimento": c.vencimento,
+            "en_datapagamento": None,
+            "en_observacao": f"Compra de mercadoria - {c.linha}",
+            "nf_codigoproduto": c.produto,
+            "nf_quantidade": c.quantidade,
+            "nf_custounitario": c.custo_unitario,
+            "EMPRESA": c.empresa.origem,
+        }
+        for c in dados.compras
     ]
 
     saida["f_vendas_pj"] = [

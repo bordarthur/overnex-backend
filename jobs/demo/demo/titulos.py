@@ -298,10 +298,9 @@ def gerar_pagar(
 ) -> list[TituloPagar]:
     pagar = _Pagar(hoje)
     faturado: dict[tuple[str, date], float] = defaultdict(float)
-    cmv: dict[tuple[str, str, date], float] = defaultdict(float)
     for it in itens:
         faturado[(it.empresa.id, inicio_mes(it.data))] += it.valor
-        cmv[(it.empresa.id, it.linha, inicio_mes(it.data))] += it.custo
+    cmv = cmv_por_linha(itens)
     boletos: dict[tuple[str, date], int] = defaultdict(int)
     for t in receber:
         boletos[(t.empresa.id, inicio_mes(t.emissao))] += 1
@@ -409,14 +408,38 @@ def _dias(m: date) -> list[date]:
     return [m + timedelta(days=i) for i in range((fim - m).days + 1)]
 
 
-def _compras(
-    cad: Cadastro, pagar: _Pagar, e: Empresa, m: date, cmv: dict[tuple[str, str, date], float]
-) -> None:
+@dataclass(frozen=True)
+class NotaCompra:
+    """Uma nota de compra de mercadoria de uma indústria (a f_compras_pj abre por produto)."""
+
+    numero: str
+    fornecedor: str
+    empresa: Empresa
+    emissao: date
+    valor: float
+    # prazos das parcelas, em dias
+    prazos: tuple[int, ...]
+    linha: str
+
+
+def cmv_por_linha(itens: list[ItemVenda]) -> dict[tuple[str, str, date], float]:
+    """CMV realizado por empresa, linha e mês."""
+    cmv: dict[tuple[str, str, date], float] = defaultdict(float)
+    for it in itens:
+        cmv[(it.empresa.id, it.linha, inicio_mes(it.data))] += it.custo
+    return cmv
+
+
+def notas_de_compra(
+    cad: Cadastro, e: Empresa, m: date, cmv: dict[tuple[str, str, date], float]
+) -> tuple[list[NotaCompra], float]:
     """Compras do mês: o CMV realizado da linha no mês anterior, levado ao mês pela curva
     esperada (o mês anterior já fechou quando o mês começa: o valor não muda dia a dia), e
-    dividido entre as marcas. No primeiro mês, a curva esperada."""
+    dividido entre as marcas, em 2 ou 4 notas por marca. No primeiro mês, a curva esperada.
+    Devolve as notas e o total das linhas antes do sorteio de cada nota (a base do frete)."""
     anterior = somar_meses(m, -1)
     ajuste = receita_esperada(m, e) / receita_esperada(anterior, e)
+    notas: list[NotaCompra] = []
     total = 0.0
     for linha in LINHAS:
         base = cmv.get((e.id, linha.nome, anterior))
@@ -435,22 +458,41 @@ def _compras(
             r = rng("notas", forn.codigo, e.id, m)
             n = 2 if valor < 60_000 else 4
             dias = sorted(r.sample(range(1, 27), n))
-            for dia in dias:
+            for i, dia in enumerate(dias, start=1):
                 emissao = proximo_util(dia_do_mes(m, dia))
-                nota = valor / n * lognormal(r, 0.08)
-                for prazo, parcela in zip(
-                    forn.prazos, _parcelas(nota, len(forn.prazos)), strict=True
-                ):
-                    pagar.lancar(
-                        "201001",
-                        forn.codigo,
-                        e,
-                        emissao,
-                        emissao + timedelta(days=prazo),
-                        parcela,
-                        f"Compra de mercadoria - {linha.nome}",
-                        atrasa=True,
+                notas.append(
+                    NotaCompra(
+                        numero=f"{forn.codigo}{e.numero}{m:%y%m}{i}",
+                        fornecedor=forn.codigo,
+                        empresa=e,
+                        emissao=emissao,
+                        valor=valor / n * lognormal(r, 0.08),
+                        prazos=forn.prazos,
+                        linha=linha.nome,
                     )
+                )
+    return notas, total
+
+
+def _compras(
+    cad: Cadastro, pagar: _Pagar, e: Empresa, m: date, cmv: dict[tuple[str, str, date], float]
+) -> None:
+    """Os títulos das notas de compra do mês (uma parcela por prazo) e o frete sobre compras."""
+    notas, total = notas_de_compra(cad, e, m, cmv)
+    for nota in notas:
+        for prazo, parcela in zip(
+            nota.prazos, _parcelas(nota.valor, len(nota.prazos)), strict=True
+        ):
+            pagar.lancar(
+                "201001",
+                nota.fornecedor,
+                e,
+                nota.emissao,
+                nota.emissao + timedelta(days=prazo),
+                parcela,
+                f"Compra de mercadoria - {nota.linha}",
+                atrasa=True,
+            )
     for dia in (10, 25):
         d = dia_do_mes(m, dia)
         pagar.lancar(
