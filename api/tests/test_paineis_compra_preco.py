@@ -344,7 +344,7 @@ def test_rota_com_o_recorte_e_o_escopo(client: TestClient, estado: dict[str, Any
     assert r.json()["filtros"][0]["opcoes"][-1]["curvaA"] is not None
     assert r.json()["escopo"]["setores"] == ["distribuidora"]
     com_i = {c.id for c in corpo.cartoes if c.explicacao}
-    assert com_i == {"margem-alvo", "devolucoes-motivo", "devolucoes-produto"}
+    assert com_i == {c.id for c in corpo.cartoes}
 
 
 def test_recorte_invalido_422(client: TestClient) -> None:
@@ -355,6 +355,43 @@ def test_recorte_invalido_422(client: TestClient) -> None:
 def test_sem_distribuidora_403(client: TestClient, estado: dict[str, Any]) -> None:
     estado["unidades"] = {EMPRESA: "varejo"}
     assert client.get("/api/telas/compra-preco").status_code == 403
+
+
+def test_mes_da_carga_sem_venda_vai_ao_mes_anterior(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # carga do dia 1º: as vendas de dados() vão só até outubro; o retrato vai até 31/10
+    lidos: list[date] = []
+
+    def ler_dados(ctx: Any, ref: date) -> DadosPreco:
+        lidos.append(ref)
+        d = dados()
+        d.ref = ref
+        return d
+
+    monkeypatch.setattr(compra_preco, "ler_dados", ler_dados)
+    estado_carga = UltimaCarga(date(2026, 11, 1), datetime(2026, 11, 1, 12, tzinfo=UTC))
+    monkeypatch.setattr(
+        paineis,
+        "preler",
+        lambda *a, **k: Inicio(
+            carga=estado_carga,
+            cliente=Cliente(nome="Alfa", sigla="AL", logo_url=None),
+            meses=None,
+            versao="",
+        ),
+    )
+    corpo = client.get("/api/telas/compra-preco").json()
+    assert lidos == [date(2026, 11, 1), date(2026, 10, 31)]
+    assert [c["id"] for c in corpo["cartoes"]][:2] == ["preco-custo", "itens"]
+
+
+def test_tem_venda_no_mes() -> None:
+    d = dados()
+    assert compra_preco.tem_venda_no_mes(d)
+    d.vendas = {p: {m: v for m, v in s.items() if m != ATUAL} for p, s in d.vendas.items()}
+    assert not compra_preco.tem_venda_no_mes(d)
+    assert itens(d) == []
 
 
 def test_sem_vendas_com_quantidade_vazio(client: TestClient, estado: dict[str, Any]) -> None:
