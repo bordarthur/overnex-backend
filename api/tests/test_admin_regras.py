@@ -284,11 +284,14 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
         ("COM-01", "comercial", "basico", "Comercial"),
         ("COM-02", "comercial", "basico", "Comercial"),
         ("COM-03", "comercial", "basico", "Comercial"),
+        ("COM-04", "comercial", "distribuidora", "Comercial"),
         ("FIN-02", "financeiro", "completo", "Financeiro"),
         ("FIN-03", "financeiro", "basico", "Financeiro"),
         ("FIN-04", "financeiro", "completo", "Financeiro"),
         ("PES-01", "pessoas", "basico", "Pessoas"),
         ("EST-01", "estoque", "distribuidora", "Estoque"),
+        ("CMP-01", "compras", "distribuidora", "Compras"),
+        ("CMP-02", "compras", "distribuidora", "Compras"),
     ]
     # as camadas são as seções do menu, na ordem dele
     assert [(k.id, k.rotulo) for k in catalogo.CAMADAS] == [
@@ -296,6 +299,7 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
         ("financeiro", "Financeiro"),
         ("pessoas", "Pessoas"),
         ("estoque", "Estoque"),
+        ("compras", "Compras"),
     ]
     # a ordem dos níveis dá a cor da etiqueta no front
     assert [(n.id, n.rotulo) for n in catalogo.NIVEIS] == [
@@ -303,11 +307,15 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
         ("completo", "Universal Completo"),
         ("distribuidora", "Módulo Distribuidora"),
     ]
-    # só o Estoque é de um setor, e a seção dele também
+    # a Carteira de clientes, o Estoque e o Compras são de um setor; das seções, Estoque e
+    # Compras
     assert {p.codigo: p.setores for p in catalogo.PAINEIS if p.setores} == {
-        "EST-01": frozenset({"distribuidora"})
+        "COM-04": frozenset({"distribuidora"}),
+        "EST-01": frozenset({"distribuidora"}),
+        "CMP-01": frozenset({"distribuidora"}),
+        "CMP-02": frozenset({"distribuidora"}),
     }
-    assert {k.id for k in catalogo.CAMADAS if k.setores} == {"estoque"}
+    assert {k.id for k in catalogo.CAMADAS if k.setores} == {"estoque", "compras"}
     padrao = {p.codigo: p.padrao for p in catalogo.PAINEIS}
     # Cliente usuário não vê Pessoas, Resultado nem Fluxo de caixa; Consultor não vê Pessoas
     assert {c for c, perfis in padrao.items() if "cliente_usuario" not in perfis} == {
@@ -318,11 +326,11 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
     assert {c for c, perfis in padrao.items() if "consultor" not in perfis} == {"PES-01"}
     assert all("cliente_principal" in perfis for perfis in padrao.values())
     # só as telas que mostram nomes de pessoas nascem com dado nominal na matriz
-    assert {p.codigo for p in catalogo.PAINEIS if p.nominal} == {"COM-02", "FIN-03"}
+    assert {p.codigo for p in catalogo.PAINEIS if p.nominal} == {"COM-02", "COM-04", "FIN-03"}
     assert catalogo.usada_por("f_folha_pj_cortes") == ["Pessoas"]
     assert "Vendas" in catalogo.usada_por("f_vendas_pj")
-    assert catalogo.usada_por("f_estoque_nilo_maia") == ["Estoque"]
-    assert catalogo.usada_por("f_compras_nilo_maia") == []
+    assert catalogo.usada_por("f_estoque_nilo_maia") == ["Estoque", "Compras"]
+    assert catalogo.usada_por("f_compras_nilo_maia") == ["Compras", "Compra × preço"]
 
 
 def test_camadas_ativa_em_implantacao_e_desligada() -> None:
@@ -386,7 +394,13 @@ def test_secao_estoque_so_na_empresa_com_unidade_da_distribuidora() -> None:
         return [c.id for c in clientes.camadas(COMERCIAL, frozenset(), setores_da_empresa)]
 
     # a PJ hoje: uma unidade da Distribuidora
-    assert ids(frozenset({"distribuidora"})) == ["comercial", "financeiro", "pessoas", "estoque"]
+    assert ids(frozenset({"distribuidora"})) == [
+        "comercial",
+        "financeiro",
+        "pessoas",
+        "estoque",
+        "compras",
+    ]
     (estoque,) = [
         c
         for c in clientes.camadas(COMERCIAL, frozenset(), frozenset({"distribuidora"}))
@@ -409,11 +423,14 @@ def test_paineis_disponivel_so_com_carga_da_fonte() -> None:
         ("COM-01", "Comercial", "basico"),
         ("COM-02", "Comercial", "basico"),
         ("COM-03", "Comercial", "basico"),
+        ("COM-04", "Comercial", "distribuidora"),
         ("FIN-02", "Financeiro", "completo"),
         ("FIN-03", "Financeiro", "basico"),
         ("FIN-04", "Financeiro", "completo"),
         ("PES-01", "Pessoas", "basico"),
         ("EST-01", "Estoque", "distribuidora"),
+        ("CMP-01", "Compras", "distribuidora"),
+        ("CMP-02", "Compras", "distribuidora"),
     ]
 
     assert (lista["COM-01"].ligado, lista["COM-01"].pode_ligar, lista["COM-01"].nota) == (

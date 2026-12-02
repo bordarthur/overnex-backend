@@ -1,6 +1,6 @@
 """Contrato dos painéis por cartões (Vendas, Equipe comercial, Clientes e atendimentos,
-Resultado, Receber e pagar, Fluxo de caixa, Pessoas e Estoque), espelho de src/contracts/painel.ts
-do overnex-frontend.
+Carteira de clientes, Resultado, Receber e pagar, Fluxo de caixa, Pessoas e Estoque), espelho
+de src/contracts/painel.ts do overnex-frontend.
 
 Como na Visão geral, o front só desenha: todo número, status, texto, rótulo, média,
 projeção e diferença vem pronto. Mudou aqui, mude lá (ou gere os tipos do front a partir
@@ -25,11 +25,14 @@ TelaPainel = Literal[
     "vendas",
     "equipe-comercial",
     "clientes",
+    "carteira",
     "resultado",
     "receber-pagar",
     "fluxo-caixa",
     "pessoas",
     "estoque",
+    "compras",
+    "compra-preco",
 ]
 
 # número a formatar pela unidade, ou texto já pronto ("2 de 6")
@@ -51,6 +54,26 @@ class ItemValor(ModeloCamel):
 class OpcaoFiltro(ModeloCamel):
     id: str
     rotulo: str
+    # só no seletor com busca (Compra × preço): seções em pílulas, itens em lista
+    grupo: Literal["secao", "item"] | None = None
+    # ao lado do rótulo, menor ("Bovinos", a seção do item)
+    sub: str | None = None
+    # o item está entre os que fazem 80% da receita (a chave "só os 80%" do seletor)
+    curva_a: bool | None = None
+
+
+class CurvaASeletor(ModeloCamel):
+    # "Só os itens que fazem 80% da receita"
+    rotulo: str
+    # quantos itens têm `curvaA` e quantos são
+    itens: int
+    total: int
+
+
+class Seletor(ModeloCamel):
+    """O filtro vira um chip que abre uma caixa com busca (muitas opções)."""
+
+    curva_a: CurvaASeletor | None = None
 
 
 class FiltroPainel(ModeloCamel):
@@ -62,8 +85,11 @@ class FiltroPainel(ModeloCamel):
     # id da opção padrão ("todos"); com ela, o parâmetro não vem
     padrao: str
     # id do cartão que mostra este filtro como chave no cabeçalho (a projeção, no saldo
-    # projetado); sem ele, o filtro fica na barra
+    # projetado); sem ele, o filtro fica na barra. Mais de um filtro pode morar no mesmo
+    # cartão (as chaves ficam lado a lado, na ordem)
     cartao: str | None = None
+    # com `cartao`: a chave vira um seletor com busca (a seção ou o item, no Compra × preço)
+    seletor: Seletor | None = None
 
 
 class Aviso(ModeloCamel):
@@ -302,14 +328,77 @@ class GraficoDegraus(Escala):
     falta: Falta | None = None
 
 
+class NomesEntraSai(ModeloCamel):
+    entraram: str
+    sairam: str
+    saldo: str
+
+
+class PontoEntraSai(ModeloCamel):
+    rotulo: str
+    titulo: str | None = None
+    entraram: Numero
+    # positivo: o desenho põe para baixo
+    sairam: Numero
+    # entraram − saíram, pronto
+    saldo: Numero
+
+
+class GraficoEntraSai(Escala):
+    """Quem entrou (para cima) e quem saiu (para baixo), mês a mês, com a linha do saldo
+    (clientes da carteira)."""
+
+    tipo: Literal["entra-sai"]
+    nomes: NomesEntraSai
+    pontos: list[PontoEntraSai]
+
+
+class NomesPrecoCusto(ModeloCamel):
+    preco: str
+    custo: str
+    margem: str
+
+
+class ReferenciaMargem(ModeloCamel):
+    valor: Numero
+    # "média de 12 meses: 34,7%"
+    rotulo: str
+
+
+class PontoPrecoCusto(ModeloCamel):
+    rotulo: str
+    titulo: str | None = None
+    preco: Numero
+    custo: Numero
+    margem: Numero
+    # o mês aberto (tracejado)
+    parcial: bool | None = None
+
+
+class GraficoPrecoCusto(Escala):
+    """Preço e custo mês a mês, com a faixa da margem embaixo, em escala própria. `variacao`:
+    % acumulado desde o primeiro ponto (seção, empresa); `reais`: R$ (o item)."""
+
+    tipo: Literal["preco-custo"]
+    modo: Literal["variacao", "reais"]
+    nomes: NomesPrecoCusto
+    escala_margem: Escala
+    referencia_margem: ReferenciaMargem | None = None
+    # embaixo do último rótulo, quando ele é o mês aberto ("até 12/10")
+    parcial: str | None = None
+    pontos: list[PontoPrecoCusto]
+
+
 Grafico = Annotated[
-    GraficoBarras
+    GraficoPrecoCusto
+    | GraficoBarras
     | GraficoCombo
     | GraficoLinhas
     | GraficoEmpilhado
     | GraficoDispersao
     | GraficoDegraus
-    | GraficoCascata,
+    | GraficoCascata
+    | GraficoEntraSai,
     Field(discriminator="tipo"),
 ]
 
@@ -331,6 +420,18 @@ MarcaLegenda = Literal[
     "quadrado-atencao",
     "quadrado-critico",
     "traco",
+    # as bolhas da dispersão: sem status (grafite), atenção, crítico e saudável
+    "ponto",
+    "ponto-atencao",
+    "ponto-critico",
+    "ponto-saudavel",
+    # preço (azul) e custo (laranja), cores de série; o mês aberto, tracejado
+    "linha-azul",
+    "linha-laranja",
+    "linha-tracejada",
+    # a alta do custo não repassada (laranja claro) e a margem por kg (cinza)
+    "area-alta",
+    "area-margem",
 ]
 
 # tons das faixas de saúde do estoque, que também pintam a barra pequena das listas: o
@@ -340,6 +441,21 @@ EstiloFaixa = Literal["critico", "critico-claro", "saudavel", "atencao", "atenca
 
 # a Classe BCG de um produto (Matriz BCG e as listas do Estoque)
 IdQuadranteBcg = Literal["estrela", "vaca-leiteira", "interrogacao", "abacaxi"]
+
+# cor de um segmento da Matriz RFV, numa escala do status (a cor fica no front, pelo estilo):
+# os bons em azul (do mais forte ao contorno, o dos novos), os de atenção em âmbar, o crítico
+# em vermelho e os que já saíram em cinza
+EstiloSegmento = Literal[
+    "saudavel-forte",
+    "saudavel",
+    "saudavel-claro",
+    "saudavel-contorno",
+    "atencao-claro",
+    "atencao",
+    "critico",
+    "neutro-claro",
+    "neutro",
+]
 
 
 class QuadranteBcg(ModeloCamel):
@@ -500,6 +616,8 @@ class Celula(ModeloCamel):
     link: LinkTela | None = None
     # valor cru para ordenar a coluna (só nas colunas `ordenavel`): número ou texto
     ordem: float | str | None = None
+    # quadradinho antes do texto, na cor de um segmento da Matriz RFV ("Campeões")
+    amostra: EstiloSegmento | None = None
 
 
 class ColunaTabela(ModeloCamel):
@@ -553,6 +671,9 @@ class ItemRealIdeal(ModeloCamel):
     # em reais, a custo
     real: Numero
     ideal: Numero
+    # embaixo do valor, só quando tudo no item é vendido a peso ("57.060 kg"); null: sem a
+    # linha
+    quantidade: str | None = None
     # "+R$ 117 mil · 1,7×", "−R$ 17 mil · 0,9×", "abaixo do mínimo", "zerado"
     diferenca: str
     status: Status
@@ -1143,7 +1264,8 @@ class PontoBcg(ModeloCamel):
     y: Numero
     # faturamento de 12 meses, em reais (área da bolha)
     tamanho: Numero
-    # fora dos filtros Seção ou Classe BCG: bolha esmaecida (não sai da matriz)
+    # sempre false desde o mockup M3.2.0 (os filtros tiram da matriz o que está de fora);
+    # fica no contrato por compatibilidade
     apagado: bool
     # escreve o nome ao lado (os maiores do nível)
     rotular: bool
@@ -1166,9 +1288,11 @@ class CartaoBcg(CartaoBase):
     corte_y: CorteBcg
     # na ordem: Estrela, Vaca leiteira, Interrogação, Abacaxi
     quadrantes: list[QuadranteBcg]
-    # primeiro nível: as famílias
+    # primeiro nível: as famílias (só as da seção do filtro); com o filtro Classe BCG, os
+    # produtos da classe, do maior faturamento para o menor, sem abrir
     pontos: list[PontoBcg]
-    # "15 famílias · 38 principais produtos · clique numa bolha para abrir"
+    # "15 famílias · 38 principais produtos · clique numa bolha para abrir"; com a classe,
+    # "6 produtos Abacaxi"
     trilha: str
     # "Todas as famílias"
     rotulo_voltar: str
@@ -1192,6 +1316,242 @@ class CartaoAcoesBcg(CartaoBase):
 
     tipo: Literal["acoes-bcg"]
     itens: list[ItemAcaoBcg]
+
+
+# ---------- Carteira de clientes (COM-04; EstiloSegmento fica lá em cima) ----------
+
+
+class EixosRfv(ModeloCamel):
+    # "Frequência e valor": a linha de cima é a maior
+    linhas: str
+    # "Recência": a coluna da esquerda comprou há mais tempo
+    colunas: str
+    # embaixo, nas pontas: "compraram há mais tempo", "compraram há pouco"
+    inicio: str
+    fim: str
+
+
+class SegmentoRfv(ModeloCamel):
+    id: str
+    nome: str
+    estilo: EstiloSegmento
+    clientes: Valor
+    receita: Valor
+    # da receita de 12 meses
+    participacao: Valor
+    acao: str
+
+
+class QuadroRfv(ModeloCamel):
+    # id do segmento
+    segmento: str
+    clientes: Valor
+
+
+class CartaoRfv(CartaoBase):
+    """Matriz RFV 5×5 (frequência e valor nas linhas, recência nas colunas) e a lista dos
+    segmentos com o que fazer. Escolher um segmento filtra, no front, as listas ligadas a
+    este cartão (`segmento.cartao` da lista); a escolha não vai para a API."""
+
+    tipo: Literal["rfv"]
+    eixos: EixosRfv
+    # na ordem da API
+    segmentos: list[SegmentoRfv]
+    # 5 linhas de 5 quadros; linha 0 = maior frequência e valor, coluna 0 = compraram há
+    # mais tempo
+    grade: list[list[QuadroRfv]]
+    # "Limpar seleção"
+    rotulo_limpar: str
+
+
+class ColunaLista(ModeloCamel):
+    rotulo: str
+    alinhar: Literal["esquerda", "direita", "centro"] | None = None
+    ocultar_no_celular: bool = False
+    # false: o `sub` da célula some no celular
+    sub_no_celular: bool | None = None
+    # o cabeçalho ordena pelo `ordem` das células da coluna
+    ordenavel: bool | None = None
+
+
+class LinhaBloco(ModeloCamel):
+    rotulo: str
+    valor: Exibicao
+    # antes do rótulo ("×", "=", "−"): a conta escrita, sem o front calcular nada
+    operador: str | None = None
+    # a linha do resultado, em negrito e com o traço em cima
+    forte: bool | None = None
+    # linha de baixo, menor ("68 t · custo +13,4%")
+    sub: str | None = None
+    # a cor do valor; com `sub`, a da linha de baixo
+    tom: Status | None = None
+
+
+class BlocoAbertura(ModeloCamel):
+    """Um bloco de linhas rótulo e valor na abertura da lista ("A conta", "O pedido")."""
+
+    titulo: str
+    linhas: list[LinhaBloco]
+    nota: str | None = None
+    # aviso com o ícone de atenção
+    alerta: str | None = None
+
+
+class AberturaLista(ModeloCamel):
+    """O que abre embaixo de uma linha da lista: um gráfico com os números ao lado (o
+    cliente sem comprar) ou blocos de rótulo e valor, e os atalhos."""
+
+    titulo: str | None = None
+    subtitulo: str | None = None
+    legenda: list[ItemLegenda] | None = None
+    grafico: Grafico | None = None
+    # "Última compra", "Compra média por mês"; o status pinta o número
+    numeros: list[ItemValor] | None = None
+    # embaixo dos números ("O que fazer: o gestor liga pessoalmente")
+    acao: list[Trecho] | None = None
+    blocos: list[BlocoAbertura] | None = None
+    links: list[LinkTela] | None = None
+
+
+class LinhaLista(ModeloCamel):
+    id: str
+    celulas: list[Celula]
+    # o id de cada filtro da lista e do segmento da matriz ({"segmento": "camp"})
+    chaves: dict[str, str] | None = None
+    # o texto em que a busca procura ("Atacadão Nordeste Fortaleza")
+    busca: str | None = None
+    # None: a linha não abre
+    abre: AberturaLista | None = None
+
+
+class OrdenacaoLista(ModeloCamel):
+    coluna: int
+    direcao: Literal["asc", "desc"]
+
+
+class BuscaLista(ModeloCamel):
+    rotulo: str
+
+
+class FiltroLista(ModeloCamel):
+    """Lista suspensa da lista, pelo `chaves` das linhas (o front filtra)."""
+
+    id: str
+    rotulo: str
+    # a opção sem filtro ("Todos os vendedores")
+    todos: str
+    opcoes: list[OpcaoFiltro]
+
+
+class SegmentoLista(ModeloCamel):
+    # a chave das linhas ("segmento")
+    chave: str
+    # id do cartão `rfv`
+    cartao: str
+    # quantas linhas existem em cada segmento, sem filtro
+    totais: dict[str, int]
+
+
+class ResumoLista(ModeloCamel):
+    """Um total com o texto que o explica ("R$ 611 mil em 71 produtos; …")."""
+
+    valor: Valor
+    texto: list[Trecho]
+
+
+class AlertaLista(ModeloCamel):
+    status: Status
+    texto: list[Trecho]
+
+
+class OpcaoSecaoLista(ModeloCamel):
+    id: str
+    rotulo: str
+    resumo: ResumoLista
+
+
+class SecoesLista(ModeloCamel):
+    # a chave das linhas ("secao")
+    chave: str
+    # "Todas" (o total dela é o `resumo`)
+    rotulo_todas: str
+    opcoes: list[OpcaoSecaoLista]
+
+
+class CartaoLista(CartaoBase):
+    """Lista com ordenação, busca, filtros e linha que abre na própria tabela. O front só
+    filtra, procura e ordena as linhas que vieram; `total` e `segmento.totais` dizem quantas
+    existem ("Mostrando 24 de 2.180 clientes")."""
+
+    tipo: Literal["lista"]
+    colunas: list[ColunaLista]
+    # na ordem da API
+    linhas: list[LinhaLista]
+    # a ordem em que as linhas vieram; None: a da API
+    ordenacao: OrdenacaoLista | None = None
+    # mostra só as primeiras, com o botão "Mostrar mais"
+    limite: int | None = None
+    busca: BuscaLista | None = None
+    filtros: list[FiltroLista] | None = None
+    # "clientes", "itens"
+    rotulo_total: str
+    # quantas linhas existem, sem filtro (quando vem só uma parte)
+    total: int | None = None
+    segmento: SegmentoLista | None = None
+    vazio: str | None = None
+    # o total em cima da lista; com `secoes`, troca pelo da seção escolhida
+    resumo: ResumoLista | None = None
+    # aviso logo abaixo do total, antes da lista
+    alerta: AlertaLista | None = None
+    # botões de seção com o total de cada uma, pelo `chaves`
+    secoes: SecoesLista | None = None
+
+
+# ---------- Compras (CMP-01) ----------
+
+
+class ItemPareto(ModeloCamel):
+    id: str
+    posicao: int
+    nome: str
+    # o que fornece, na dica do nome
+    sub: str | None = None
+    valor: Numero
+    participacao: Valor
+    acumulado: Valor
+
+
+class CortePareto(ModeloCamel):
+    # a linha tracejada depois do item desta posição
+    posicao: int
+    rotulo: str
+
+
+class OutrosPareto(ModeloCamel):
+    rotulo: str
+    valor: Numero
+    participacao: Valor
+
+
+class CartaoPareto(CartaoBase):
+    """Concentração: os itens do maior para o menor, com a participação e o acumulado, a
+    linha de corte (onde o acumulado passa de 80%), a soma dos outros e a busca em todos."""
+
+    tipo: Literal["pareto"]
+    escala: Escala
+    # "52%" + "das compras com os 3 maiores; 10 fornecedores fazem 80%"
+    destaque: ResumoLista | None = None
+    # todos, do maior para o menor; sem busca, o front mostra só os `limite` primeiros
+    itens: list[ItemPareto]
+    limite: int
+    corte: CortePareto | None = None
+    # a soma dos que ficaram fora dos `limite` primeiros
+    outros: OutrosPareto | None = None
+    # "acumulado"
+    rotulo_acumulado: str
+    busca: BuscaLista | None = None
+    vazio: str | None = None
+    link: LinkTela | None = None
 
 
 Cartao = Annotated[
@@ -1219,7 +1579,10 @@ Cartao = Annotated[
     | CartaoBcg
     | CartaoAcoesBcg
     | CartaoRealIdeal
-    | CartaoSaudeEstoque,
+    | CartaoSaudeEstoque
+    | CartaoRfv
+    | CartaoLista
+    | CartaoPareto,
     Field(discriminator="tipo"),
 ]
 

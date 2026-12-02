@@ -1,6 +1,8 @@
 """Painéis por cartões: GET /api/telas/vendas (COM-01), /equipe-comercial (COM-02),
-/clientes (COM-03), /resultado (FIN-02), /receber-pagar (FIN-03), /fluxo-caixa (FIN-04),
-/pessoas (PES-01) e /estoque (EST-01, só Distribuidora; sem `mes`: é o retrato do dia).
+/clientes (COM-03), /carteira (COM-04, só Distribuidora), /resultado (FIN-02),
+/receber-pagar (FIN-03), /fluxo-caixa (FIN-04), /pessoas (PES-01), /estoque (EST-01, só
+Distribuidora; sem `mes`: é o retrato do dia), /compras (CMP-01, idem) e /compra-preco
+(CMP-02, idem).
 
 Mesmo padrão da Visão geral (app/telas/visao_geral/router.py): acesso pela tela, `cliente`
 (slug do cliente escolhido; opcional para quem tem um só), `unidades` opcional (ids
@@ -9,19 +11,23 @@ separados por vírgula; sem ele, todas as do vínculo), `mes` (AAAA-MM, um dos d
 cliente, nas unidades, no mês, nos filtros, na última carga e na versão do cadastro do
 cliente.
 
-Painel de um setor (app/seguranca/setores.py; hoje o Estoque, só Distribuidora): soma só as
+Painel de um setor (app/seguranca/setores.py; hoje a Carteira de clientes, o Estoque e o
+Compras e o Compra × preço, só Distribuidora): soma só as
 unidades pedidas que são do setor e manda `escopo` (os setores e o texto do rodapé da
 bandeja "Negócios"). Sem nenhuma unidade pedida do setor: 200 só com o `aviso`, sem cartões
 nem KPIs (acontece por link: o menu esconde o painel).
 
 Filtros próprios de cada tela, pelo `id` que a resposta manda em `filtros`: Vendas, canal e
-linha; Equipe, canal e supervisor; Clientes, nenhum; Resultado, visao e cenario; Receber e
-pagar, vendedor e atraso; Fluxo de caixa, visao e projecao; Pessoas, nenhum (o setor se
-escolhe dentro do cartão); Estoque, secao, classe e lista (a chave do dinheiro preso). As
-opções saem dos dados; opção fora da lista → 422 "Filtro inválido.". O Resultado aceita
-também `comparar` (orcado ou mes-anterior), que vem do chip global "Comparar com" do front
-e não vai em `filtros`. A Equipe e o Receber e pagar mostram nomes de pessoas (vendedores,
-clientes): exigem um perfil que veja dado nominal (etapa 6).
+linha; Equipe, canal e supervisor; Clientes, nenhum; Carteira, retencao (a chave do cartão
+da retenção); Resultado, visao e cenario; Receber e pagar, vendedor e atraso; Fluxo de
+caixa, visao e projecao; Pessoas, nenhum (o setor se escolhe dentro do cartão); Estoque,
+secao, classe e lista (a chave do dinheiro preso); Compras, horizonte e simular (as duas chaves
+da sugestão); Compra × preço, recorte (o seletor com busca do primeiro cartão). As opções
+saem dos dados; opção fora da lista → 422 "Filtro inválido.". O Resultado aceita também
+`comparar` (orcado ou mes-anterior), que vem do chip global "Comparar com" do front e não vai
+em `filtros`. A
+Equipe, a Carteira e o Receber e pagar mostram nomes de pessoas (vendedores, clientes):
+exigem um perfil que veja dado nominal (etapa 6).
 Pessoas tem dado de folha, mas sem nomes: abre para os perfis marcados na matriz da Gestão.
 
 Cartões "a decidir" (A_DECIDIR): só saem com PAINEIS_A_DECIDIR (dev).
@@ -75,7 +81,10 @@ from app.seguranca.acesso import (
 from app.seguranca.setores import aviso_fora_do_escopo, rotulo_escopo
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis import (
+    carteira,
     clientes,
+    compra_preco,
+    compras,
     equipe,
     estoque,
     fluxo_caixa,
@@ -107,17 +116,26 @@ CODIGOS: Mapping[TelaPainel, str] = {
     "vendas": "COM-01",
     "equipe-comercial": "COM-02",
     "clientes": "COM-03",
+    # só para empresas do setor Distribuidora (app/seguranca/setores.py)
+    "carteira": "COM-04",
     "resultado": "FIN-02",
     "receber-pagar": "FIN-03",
     "fluxo-caixa": "FIN-04",
     "pessoas": "PES-01",
-    # só para empresas do setor Distribuidora (app/seguranca/setores.py)
+    # só para empresas do setor Distribuidora
     "estoque": "EST-01",
+    "compras": "CMP-01",
+    "compra-preco": "CMP-02",
 }
 # nome do painel no aviso de quando nenhuma unidade pedida é do setor dele
-NOME_DO_PAINEL: Mapping[TelaPainel, str] = {"estoque": "Estoque"}
+NOME_DO_PAINEL: Mapping[TelaPainel, str] = {
+    "carteira": "Carteira de clientes",
+    "estoque": "Estoque",
+    "compras": "Compras",
+    "compra-preco": "Compra × preço",
+}
 # telas que mostram nomes de pessoas: só para perfil que vê dado nominal (etapa 6)
-NOMINAL: frozenset[TelaPainel] = frozenset({"equipe-comercial", "receber-pagar"})
+NOMINAL: frozenset[TelaPainel] = frozenset({"equipe-comercial", "carteira", "receber-pagar"})
 # cartões marcados "A decidir" no mockup: só com PAINEIS_A_DECIDIR
 A_DECIDIR: Mapping[TelaPainel, frozenset[str]] = {
     "resultado": frozenset({"ponte-ebitda", "maiores-desvios"}),
@@ -138,11 +156,14 @@ MONTADORES: dict[TelaPainel, Montador] = {
     "vendas": vendas.montar,
     "equipe-comercial": equipe.montar,
     "clientes": clientes.montar,
+    "carteira": carteira.montar,
     "resultado": resultado.montar,
     "receber-pagar": receber_pagar.montar,
     "fluxo-caixa": fluxo_caixa.montar,
     "pessoas": pessoas.montar,
     "estoque": estoque.montar,
+    "compras": compras.montar,
+    "compra-preco": compra_preco.montar,
 }
 
 # (contexto, mês escolhido ou None, a última carga ou None) → a tabela de nomes
@@ -238,6 +259,25 @@ def tela_clientes(
     return responder(ctx, settings, "clientes", mes, {})
 
 
+@router.get("/carteira", response_model_exclude_defaults=True, responses=RESPOSTAS)
+def tela_carteira(
+    ctx: Annotated[
+        ContextoConsolidado,
+        Depends(
+            exigir_tela_com_inicio(CODIGOS["carteira"], exige_dado_nominal="carteira" in NOMINAL)
+        ),
+    ],
+    settings: Annotated[Settings, Depends(get_settings)],
+    mes: Mes = None,
+    retencao: Annotated[
+        str | None, _filtro("Retenção dos clientes novos (safra ou ativos)", "safra")
+    ] = None,
+) -> PainelPayload:
+    """Só Distribuidora. Com `mes` fechado, os 12 meses terminam no último dia dele; sem
+    `mes` (ou com o da carga), na data da carga."""
+    return responder(ctx, settings, "carteira", mes, {"retencao": retencao})
+
+
 @router.get("/resultado", response_model_exclude_defaults=True, responses=RESPOSTAS)
 def tela_resultado(
     ctx: Annotated[ContextoConsolidado, Depends(exigir_tela_com_inicio(CODIGOS["resultado"]))],
@@ -314,6 +354,34 @@ def tela_estoque(
     """O retrato do dia da carga: sem `mes` (o texto de frescor vem pronto em `frescor`)."""
     filtros = {"secao": secao, "classe": classe, "lista": lista}
     return responder(ctx, settings, "estoque", None, filtros)
+
+
+@router.get("/compras", response_model_exclude_defaults=True, responses=RESPOSTAS)
+def tela_compras(
+    ctx: Annotated[ContextoConsolidado, Depends(exigir_tela_com_inicio(CODIGOS["compras"]))],
+    settings: Annotated[Settings, Depends(get_settings)],
+    horizonte: Annotated[
+        str | None, _filtro("Horizonte da sugestão (7, 15 ou 30 dias)", "15")
+    ] = None,
+    simular: Annotated[
+        str | None,
+        _filtro("Simular faturamento (menos10, atual, mais10 ou mais20)", "atual"),
+    ] = None,
+) -> PainelPayload:
+    """O retrato do dia da carga, como o Estoque: sem `mes`."""
+    return responder(ctx, settings, "compras", None, {"horizonte": horizonte, "simular": simular})
+
+
+@router.get("/compra-preco", response_model_exclude_defaults=True, responses=RESPOSTAS)
+def tela_compra_preco(
+    ctx: Annotated[ContextoConsolidado, Depends(exigir_tela_com_inicio(CODIGOS["compra-preco"]))],
+    settings: Annotated[Settings, Depends(get_settings)],
+    recorte: Annotated[
+        str | None, _filtro("Recorte do preço e custo (uma seção ou o código de um item)", "todas")
+    ] = None,
+) -> PainelPayload:
+    """O retrato até a carga, como o Compras: sem `mes`."""
+    return responder(ctx, settings, "compra-preco", None, {"recorte": recorte})
 
 
 def _comparar(valor: str | None) -> str | None:

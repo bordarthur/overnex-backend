@@ -92,7 +92,7 @@
         "texto": "Retrato do estoque de hoje, 12/10, a custo. "
       },
       {
-        "texto": "O DW ainda não guarda o estoque dia a dia, então tudo aqui se compara com o ideal da empresa."
+        "texto": "O sistema ainda não guarda o estoque dia a dia, então tudo aqui se compara com o ideal da empresa, e não com o mês passado."
       }
     ]
   },
@@ -145,7 +145,7 @@
       "titulo": "Matriz BCG: giro contra margem",
       "subtitulo": "Famílias dos principais produtos (curva A do faturamento de 12 meses). Os cortes são as medianas dos produtos.",
       "nota": "1 produto sem estoque hoje fica na borda direita, como giro alto.",
-      "explicacao": "Cada bolha é uma família dos principais produtos (os que fazem 80% do faturamento de 12 meses); clique para ver os produtos dela. Para a direita, mais giro: o custo vendido por mês dividido pelo estoque de hoje a custo. Para cima, mais margem bruta. O tamanho é o faturamento de 12 meses. As linhas tracejadas são as medianas dos produtos e não mudam com os filtros. Produto sem estoque hoje fica na borda direita.",
+      "explicacao": "Cada bolha é uma família dos principais produtos (os que fazem 80% do faturamento de 12 meses); clique para ver os produtos dela. Para a direita, mais giro: o custo vendido por mês dividido pelo estoque de hoje a custo. Para cima, mais margem bruta. O tamanho é o faturamento de 12 meses. As linhas tracejadas são as medianas de todos os principais produtos e não mudam com os filtros. Com a Seção, só as famílias dela; com a Classe BCG, os produtos da classe. Produto sem estoque hoje fica na borda direita.",
       "tipo": "bcg",
       "eixoX": {
         "unidade": "vezes",
@@ -3230,7 +3230,7 @@
           "marca": "traco"
         }
       ],
-      "explicacao": "A barra é o estoque de hoje, a custo. O traço preto é o ideal: a venda média por dia (custo vendido em 12 meses ÷ 365) vezes os dias de estoque ideais da empresa. Azul até o ideal; laranja até 1,5 vez o ideal; vermelho acima disso ou abaixo do mínimo (metade do ideal).",
+      "explicacao": "A barra é o estoque de hoje, a custo. O traço preto é o ideal: a venda média por dia (custo vendido em 12 meses ÷ 365) vezes os dias de estoque ideais da empresa. Azul até o ideal; laranja até 1,5 vez o ideal; vermelho acima disso ou abaixo do mínimo (metade do ideal). Quando tudo na linha é vendido a peso, os quilos em estoque vêm embaixo do valor.",
       "tipo": "real-ideal",
       "escala": {
         "unidade": "brl"
@@ -3425,6 +3425,7 @@
           "sub": "ideal de 12 dias",
           "real": 364612.02,
           "ideal": 456371.51,
+          "quantidade": "20.256 kg",
           "diferenca": "−R$ 92 mil · 0,8×",
           "status": "saudavel",
           "itens": [
@@ -3434,6 +3435,7 @@
               "sub": "2 produtos",
               "real": 50801.29,
               "ideal": 48493.15,
+              "quantidade": "2.822 kg",
               "diferenca": "+R$ 2 mil · 1,0×",
               "status": "atencao",
               "itens": [
@@ -3443,6 +3445,7 @@
                   "sub": "cobertura 13,8 dias · ideal 12",
                   "real": 22916.67,
                   "ideal": 19890.41,
+                  "quantidade": "1.273 kg",
                   "diferenca": "+R$ 3 mil · 1,2×",
                   "status": "atencao",
                   "itens": null
@@ -3453,6 +3456,7 @@
                   "sub": "cobertura 11,7 dias · ideal 12",
                   "real": 27884.62,
                   "ideal": 28602.74,
+                  "quantidade": "1.549 kg",
                   "diferenca": "−R$ 718 · 1,0×",
                   "status": "saudavel",
                   "itens": null
@@ -3466,6 +3470,7 @@
               "sub": "3 produtos",
               "real": 99066.85,
               "ideal": 153468.49,
+              "quantidade": "5.504 kg",
               "diferenca": "−R$ 54 mil · 0,6×",
               "status": "saudavel",
               "itens": [
@@ -3475,6 +3480,7 @@
                   "sub": "cobertura 9,5 dias · ideal 12",
                   "real": 30468.75,
                   "ideal": 38465.75,
+                  "quantidade": "1.693 kg",
                   "diferenca": "−R$ 8 mil · 0,8×",
                   "status": "saudavel",
                   "itens": null
@@ -3485,6 +3491,7 @@
                   "sub": "cobertura 7,8 dias · ideal 12",
                   "real": 34358.97,
                   "ideal": 52865.75,
+                  "quantidade": "1.909 kg",
                   "diferenca": "−R$ 19 mil · 0,6×",
                   "status": "saudavel",
                   "itens": null
@@ -3495,6 +3502,7 @@
                   "sub": "cobertura 6,6 dias · ideal 12",
                   "real": 34239.13,
                   "ideal": 62136.99,
+                  "quantidade": "1.902 kg",
                   "diferenca": "−R$ 28 mil · 0,6×",
                   "status": "saudavel",
                   "itens": null
@@ -3508,6 +3516,7 @@
               "sub": "3 produtos",
               "real": 83210.55,
               "ideal": 165830.14,
+              "quantidade": "4.623 kg",
               "diferenca": "−R$ 83 mil · 0,5×",
               "status": "saudavel",
               "itens": [
@@ -3517,6 +3526,7 @@
                   "sub": "cobertura 7,1 dias · ideal 12",
                   "real": 29554.26,
                   "ideal": 50136.99,
+                  "quantidade": "1.642 kg",
                   "diferenca": "−R$ 21 mil · 0,6×",
                   "status": "saudavel",
                   "itens": null
@@ -3527,6 +3537,7 @@
                   "sub": "cobertura 5,2 dias · ideal 12",
                   "real": 20338.98,
                   "ideal": 47342.47,
+                  "quantidade": "1.130 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3537,6 +3548,7 @@
                   "sub": "cobertura 5,8 dias · ideal 12",
                   "real": 33317.31,
                   "ideal": 68350.68,
+                  "quantidade": "1.851 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3550,6 +3562,7 @@
               "sub": "fora dos principais",
               "real": 131533.33,
               "ideal": 88579.73,
+              "quantidade": "7.307 kg",
               "diferenca": "+R$ 43 mil · 1,5×",
               "status": "atencao",
               "outros": true,
@@ -3564,6 +3577,7 @@
           "sub": "ideal de 12 dias",
           "real": 825413.55,
           "ideal": 1072316.71,
+          "quantidade": "25.794 kg",
           "diferenca": "−R$ 247 mil · 0,8×",
           "status": "saudavel",
           "itens": [
@@ -3573,6 +3587,7 @@
               "sub": "2 produtos",
               "real": 52162.7,
               "ideal": 40339.73,
+              "quantidade": "1.630 kg",
               "diferenca": "+R$ 12 mil · 1,3×",
               "status": "atencao",
               "itens": [
@@ -3582,6 +3597,7 @@
                   "sub": "cobertura 16,9 dias · ideal 12",
                   "real": 24305.56,
                   "ideal": 17260.27,
+                  "quantidade": "760 kg",
                   "diferenca": "+R$ 7 mil · 1,4×",
                   "status": "atencao",
                   "itens": null
@@ -3592,6 +3608,7 @@
                   "sub": "cobertura 14,5 dias · ideal 12",
                   "real": 27857.14,
                   "ideal": 23079.45,
+                  "quantidade": "871 kg",
                   "diferenca": "+R$ 5 mil · 1,2×",
                   "status": "atencao",
                   "itens": null
@@ -3605,6 +3622,7 @@
               "sub": "2 produtos",
               "real": 41546.54,
               "ideal": 113950.68,
+              "quantidade": "1.298 kg",
               "diferenca": "abaixo do mínimo",
               "status": "critico",
               "itens": [
@@ -3614,6 +3632,7 @@
                   "sub": "cobertura 4,5 dias · ideal 12",
                   "real": 20490.2,
                   "ideal": 54969.86,
+                  "quantidade": "640 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3624,6 +3643,7 @@
                   "sub": "cobertura 4,3 dias · ideal 12",
                   "real": 21056.34,
                   "ideal": 58980.82,
+                  "quantidade": "658 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3637,6 +3657,7 @@
               "sub": "3 produtos",
               "real": 104595.39,
               "ideal": 222706.85,
+              "quantidade": "3.269 kg",
               "diferenca": "abaixo do mínimo",
               "status": "critico",
               "itens": [
@@ -3646,6 +3667,7 @@
                   "sub": "cobertura 6,9 dias · ideal 12",
                   "real": 30928.03,
                   "ideal": 53687.67,
+                  "quantidade": "967 kg",
                   "diferenca": "−R$ 23 mil · 0,6×",
                   "status": "saudavel",
                   "itens": null
@@ -3656,6 +3678,7 @@
                   "sub": "cobertura 5,6 dias · ideal 12",
                   "real": 35401.23,
                   "ideal": 75419.18,
+                  "quantidade": "1.106 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3666,6 +3689,7 @@
                   "sub": "cobertura 4,9 dias · ideal 12",
                   "real": 38266.13,
                   "ideal": 93600.0,
+                  "quantidade": "1.196 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3679,6 +3703,7 @@
               "sub": "5 produtos",
               "real": 200442.26,
               "ideal": 474180.82,
+              "quantidade": "6.264 kg",
               "diferenca": "abaixo do mínimo",
               "status": "critico",
               "itens": [
@@ -3688,6 +3713,7 @@
                   "sub": "cobertura 8,4 dias · ideal 12",
                   "real": 31597.22,
                   "ideal": 44876.71,
+                  "quantidade": "987 kg",
                   "diferenca": "−R$ 13 mil · 0,7×",
                   "status": "saudavel",
                   "itens": null
@@ -3698,6 +3724,7 @@
                   "sub": "cobertura 9,8 dias · ideal 12",
                   "real": 66612.9,
                   "ideal": 81468.49,
+                  "quantidade": "2.082 kg",
                   "diferenca": "−R$ 15 mil · 0,8×",
                   "status": "saudavel",
                   "itens": null
@@ -3708,6 +3735,7 @@
                   "sub": "cobertura 6,3 dias · ideal 12",
                   "real": 52708.33,
                   "ideal": 99813.7,
+                  "quantidade": "1.647 kg",
                   "diferenca": "−R$ 47 mil · 0,5×",
                   "status": "saudavel",
                   "itens": null
@@ -3718,6 +3746,7 @@
                   "sub": "cobertura 5,4 dias · ideal 12",
                   "real": 49523.81,
                   "ideal": 109413.7,
+                  "quantidade": "1.548 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3728,6 +3757,7 @@
                   "sub": "sem estoque · ideal 12 dias",
                   "real": 0.0,
                   "ideal": 138608.22,
+                  "quantidade": "0 kg",
                   "diferenca": "zerado",
                   "status": "critico",
                   "itens": null
@@ -3741,6 +3771,7 @@
               "sub": "fora dos principais",
               "real": 426666.66,
               "ideal": 221138.63,
+              "quantidade": "13.333 kg",
               "diferenca": "+R$ 206 mil · 1,9×",
               "status": "critico",
               "outros": true,
@@ -3755,6 +3786,7 @@
           "sub": "ideal de 12 dias",
           "real": 352125.48,
           "ideal": 602498.63,
+          "quantidade": "32.012 kg",
           "diferenca": "−R$ 250 mil · 0,6×",
           "status": "saudavel",
           "itens": [
@@ -3764,6 +3796,7 @@
               "sub": "2 produtos",
               "real": 50333.33,
               "ideal": 43989.04,
+              "quantidade": "4.576 kg",
               "diferenca": "+R$ 6 mil · 1,1×",
               "status": "atencao",
               "itens": [
@@ -3773,6 +3806,7 @@
                   "sub": "cobertura 15,2 dias · ideal 12",
                   "real": 23250.0,
                   "ideal": 18345.21,
+                  "quantidade": "2.114 kg",
                   "diferenca": "+R$ 5 mil · 1,3×",
                   "status": "atencao",
                   "itens": null
@@ -3783,6 +3817,7 @@
                   "sub": "cobertura 12,7 dias · ideal 12",
                   "real": 27083.33,
                   "ideal": 25643.84,
+                  "quantidade": "2.462 kg",
                   "diferenca": "+R$ 1 mil · 1,1×",
                   "status": "atencao",
                   "itens": null
@@ -3796,6 +3831,7 @@
               "sub": "4 produtos",
               "real": 131429.76,
               "ideal": 240263.01,
+              "quantidade": "11.948 kg",
               "diferenca": "−R$ 109 mil · 0,5×",
               "status": "saudavel",
               "itens": [
@@ -3805,6 +3841,7 @@
                   "sub": "cobertura 8,9 dias · ideal 12",
                   "real": 23676.47,
                   "ideal": 31758.9,
+                  "quantidade": "2.152 kg",
                   "diferenca": "−R$ 8 mil · 0,7×",
                   "status": "saudavel",
                   "itens": null
@@ -3815,6 +3852,7 @@
                   "sub": "cobertura 7,4 dias · ideal 12",
                   "real": 29959.35,
                   "ideal": 48460.27,
+                  "quantidade": "2.724 kg",
                   "diferenca": "−R$ 19 mil · 0,6×",
                   "status": "saudavel",
                   "itens": null
@@ -3825,6 +3863,7 @@
                   "sub": "cobertura 5,5 dias · ideal 12",
                   "real": 33393.94,
                   "ideal": 72460.27,
+                  "quantidade": "3.036 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3835,6 +3874,7 @@
                   "sub": "cobertura 6,1 dias · ideal 12",
                   "real": 44400.0,
                   "ideal": 87583.56,
+                  "quantidade": "4.036 kg",
                   "diferenca": "−R$ 43 mil · 0,5×",
                   "status": "saudavel",
                   "itens": null
@@ -3848,6 +3888,7 @@
               "sub": "2 produtos",
               "real": 79829.06,
               "ideal": 229873.97,
+              "quantidade": "7.257 kg",
               "diferenca": "abaixo do mínimo",
               "status": "critico",
               "itens": [
@@ -3857,6 +3898,7 @@
                   "sub": "cobertura 4,7 dias · ideal 12",
                   "real": 30769.23,
                   "ideal": 78904.11,
+                  "quantidade": "2.797 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3867,6 +3909,7 @@
                   "sub": "cobertura 3,9 dias · ideal 12",
                   "real": 49059.83,
                   "ideal": 150969.86,
+                  "quantidade": "4.460 kg",
                   "diferenca": "abaixo do mínimo",
                   "status": "critico",
                   "itens": null
@@ -3880,6 +3923,7 @@
               "sub": "fora dos principais",
               "real": 90533.33,
               "ideal": 88372.6,
+              "quantidade": "8.230 kg",
               "diferenca": "+R$ 2 mil · 1,0×",
               "status": "atencao",
               "outros": true,
@@ -4115,6 +4159,7 @@
                 "valor": 0.0,
                 "unidade": "brl"
               },
+              "sub": "0 kg",
               "ordem": 0.0
             },
             {
@@ -4172,6 +4217,7 @@
                 "valor": 49059.83,
                 "unidade": "brl"
               },
+              "sub": "4.460 kg",
               "ordem": 49059.83
             },
             {
@@ -4229,6 +4275,7 @@
                 "valor": 21056.34,
                 "unidade": "brl"
               },
+              "sub": "658 kg",
               "ordem": 21056.34
             },
             {
@@ -4286,6 +4333,7 @@
                 "valor": 20490.2,
                 "unidade": "brl"
               },
+              "sub": "640 kg",
               "ordem": 20490.2
             },
             {
@@ -4343,6 +4391,7 @@
                 "valor": 30769.23,
                 "unidade": "brl"
               },
+              "sub": "2.797 kg",
               "ordem": 30769.23
             },
             {
@@ -4400,6 +4449,7 @@
                 "valor": 38266.13,
                 "unidade": "brl"
               },
+              "sub": "1.196 kg",
               "ordem": 38266.13
             },
             {
@@ -4514,6 +4564,7 @@
                 "valor": 20338.98,
                 "unidade": "brl"
               },
+              "sub": "1.130 kg",
               "ordem": 20338.98
             },
             {
@@ -4571,6 +4622,7 @@
                 "valor": 49523.81,
                 "unidade": "brl"
               },
+              "sub": "1.548 kg",
               "ordem": 49523.81
             },
             {
@@ -4628,6 +4680,7 @@
                 "valor": 33393.94,
                 "unidade": "brl"
               },
+              "sub": "3.036 kg",
               "ordem": 33393.94
             },
             {
@@ -4685,6 +4738,7 @@
                 "valor": 35401.23,
                 "unidade": "brl"
               },
+              "sub": "1.106 kg",
               "ordem": 35401.23
             },
             {
@@ -4742,6 +4796,7 @@
                 "valor": 33317.31,
                 "unidade": "brl"
               },
+              "sub": "1.851 kg",
               "ordem": 33317.31
             },
             {
@@ -4853,6 +4908,7 @@
                 "valor": 212000.0,
                 "unidade": "brl"
               },
+              "sub": "6.625 kg",
               "negrito": true,
               "barra": {
                 "proporcao": 1.0,
@@ -4987,6 +5043,7 @@
                 "valor": 41000.0,
                 "unidade": "brl"
               },
+              "sub": "2.278 kg",
               "negrito": true,
               "barra": {
                 "proporcao": 0.193,

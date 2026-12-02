@@ -15,12 +15,18 @@ from app.telas.paineis.router import DEMO, demo
         "vendas",
         "equipe-comercial",
         "clientes",
+        # sem o "ordenacao": null da fixture do front (ausente vale o mesmo)
+        "carteira",
         "resultado",
         "receber-pagar",
         "fluxo-caixa",
         "pessoas",
         # a do Estoque é do back (tests/estoque_demo.py), para o front copiar
         "estoque",
+        # sem os "negrito": false da fixture do front (ausente vale o mesmo)
+        "compras",
+        # sem o "ordenacao": null e os "rotular": false da fixture do front
+        "compra-preco",
     ],
 )
 def test_fixture_do_front_valida_e_volta_igual(tela: str) -> None:

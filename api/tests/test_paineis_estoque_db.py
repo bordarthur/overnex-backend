@@ -138,10 +138,11 @@ def test_estoque_monta_a_bcg_com_os_dados_do_banco(client: TestClient) -> None:
     estrela = acoes["itens"][0]
     assert (estrela["rotulo"], estrela["nota"]) == ("Estrela", "1 abaixo do mínimo")
 
-    # o filtro de seção apaga, sem mudar os cortes
+    # o filtro de seção tira as famílias de fora (mockup M3.2.0), sem mudar os cortes
     so_aves = client.get(ESTOQUE, params={"secao": "aves"}, headers=auth(OID_A)).json()
     assert so_aves["cartoes"][0]["corteX"] == bcg["corteX"]
-    assert [p["apagado"] for p in so_aves["cartoes"][0]["pontos"]] == [True, False]
+    pontos = so_aves["cartoes"][0]["pontos"]
+    assert [(p["nome"], p["apagado"]) for p in pontos] == [("Aves inteiras", False)]
 
 
 @pytest.mark.usefixtures("estoque_da_ana")

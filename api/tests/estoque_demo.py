@@ -1,6 +1,7 @@
 """Carteira fictícia do painel Estoque (parecida com o mockup M3.1.0: 15 famílias, 38
 principais produtos, a Picanha sem estoque; na cauda, produtos zerados, em excesso e
-parados) e o demo/estoque.json que sai dela pela regra de verdade
+parados; as carnes vendidas a peso, a Mercearia em unidade) e o demo/estoque.json que sai
+dela pela regra de verdade
 (app/telas/paineis/estoque.py, `montar_conteudo`).
 
 O front não tinha fixture do Estoque: esta é a do back, para o front copiar. O teste
@@ -80,6 +81,19 @@ PARADOS: list[tuple[str, str, str, int, int | None]] = [
 ]
 
 
+# custo do quilo nas seções vendidas a peso (a Mercearia vende em unidade)
+CUSTO_KG: dict[str, Decimal] = {
+    "BOVINOS": Decimal(32),
+    "SUÍNOS": Decimal(18),
+    "AVES": Decimal(11),
+}
+
+
+def _quilos(secao: str, estoque: Decimal) -> Decimal | None:
+    custo_kg = CUSTO_KG.get(secao)
+    return None if custo_kg is None else (estoque / custo_kg).quantize(Decimal("0.1"))
+
+
 def _produto(
     codigo: str, familia: str, secao: str, nome: str, mil: int, margem: int, giro: float | None
 ) -> Produto:
@@ -96,6 +110,7 @@ def _produto(
         estoque=estoque.quantize(Decimal("0.01")),
         dias_ideais=DIAS_IDEAIS,
         ultima_venda=DATA,
+        quilos=_quilos(secao, estoque),
     )
 
 
@@ -128,6 +143,7 @@ def produtos() -> list[Produto]:
                 estoque=Decimal(estoque),
                 dias_ideais=DIAS_IDEAIS,
                 ultima_venda=None if sem_venda is None else DATA - timedelta(days=sem_venda),
+                quilos=_quilos(secao, Decimal(estoque)),
             )
         )
     return lista
