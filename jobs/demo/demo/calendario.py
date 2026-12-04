@@ -49,15 +49,6 @@ def anterior_util(d: date) -> date:
     return d
 
 
-def mais_dias_uteis(d: date, n: int) -> date:
-    """O n-ésimo dia útil depois de `d`."""
-    while n > 0:
-        d += timedelta(days=1)
-        if util(d):
-            n -= 1
-    return d
-
-
 def inicio_mes(d: date) -> date:
     return d.replace(day=1)
 

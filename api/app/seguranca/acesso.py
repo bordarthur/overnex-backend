@@ -5,8 +5,10 @@
    Admin BORD, qualquer cliente ativo); sem o slug, o único vínculo de quem tem um só
 3. papel (do vínculo; o admin tem o papel `admin` em todo cliente)
 4. a tela está ligada no cliente (cfg.cliente_tela), vale nos setores das unidades
-   liberadas à pessoa (app/seguranca/setores.py) e algum perfil do usuário a libera
-   (cfg.perfil_tela); para o admin, basta estar ligada e valer no setor. Tabela: precisa
+   liberadas à pessoa (app/seguranca/setores.py) e é liberada à pessoa (seg.telas_da_pessoa,
+   migration 38: o perfil do vínculo, em cfg.perfil_tela, ou, no Cliente usuário, as marcas
+   da própria pessoa, em seg.usuario_tela); para o admin, basta estar ligada e valer no
+   setor. Tabela: precisa
    estar registrada para o cliente em cfg.fonte_carga e liberada a um perfil
    (cfg.perfil_tabela)
 5. unidades pedidas pertencem ao vínculo (nas telas consolidadas, `?unidades=`; sem ele, o
@@ -48,14 +50,14 @@ from fastapi import Depends, HTTPException, Path, Query, status
 
 from app.core.db import Consulta, Sessao, em_uma_ida, get_sessao, sem_transacao
 from app.core.erros import AcessoNegado
+from app.seguranca.perfis import ADMIN as PERFIL_ADMIN
+from app.seguranca.perfis import CONSULTOR as PERFIL_CONSULTOR
 from app.seguranca.setores import setores_da_tela, tela_vale
 
 TODOS_OS_PAPEIS: frozenset[str] = frozenset({"leitor", "gestor", "admin"})
 PADRAO_TABELA = r"^[a-z][a-z0-9_]{0,62}$"
 # o mesmo de cfg.cliente.slug
 PADRAO_SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
-PERFIL_ADMIN = "admin"
-PERFIL_CONSULTOR = "consultor"
 PAPEL_ADMIN = "admin"
 MSG_CLIENTE_INEXISTENTE = "Empresa não encontrada."
 MSG_FILTRO_INVALIDO = "Filtro inválido."
@@ -376,10 +378,13 @@ def _perfil_libera_tela(checagem: _Checagem, vinculo: _Vinculo) -> bool:
     return ve_dado_nominal
 
 
-def verificar_sessao(sessao: Sessao, cliente: str | None = None) -> ContextoSessao:
+def verificar_sessao(
+    sessao: Sessao, cliente: str | None = None, junto: Mapping[str, Consulta] | None = None
+) -> ContextoSessao:
     """Etapas 1 a 3, para o que não é tela nem tabela (GET /api/sessao). Sem cliente
-    escolhido, passa só com a etapa 1: a moldura lista os clientes da pessoa."""
-    checagem = _Checagem(sessao, "sessao", None, cliente=cliente)
+    escolhido, passa só com a etapa 1: a moldura lista os clientes da pessoa. `junto`:
+    leituras da rota na mesma ida dos fatos (as linhas ficam em `sessao.adiantadas`)."""
+    checagem = _Checagem(sessao, "sessao", None, cliente=cliente, junto=junto)
     usuario_id = checagem.usuario_ativo()
     escolhido = checagem.cliente_escolhido()
     cliente_id, papel = escolhido if escolhido else (None, None)
@@ -403,12 +408,19 @@ def verificar_admin(sessao: Sessao, recurso: str, cliente: str | None = None) ->
     usuario_id = checagem.usuario_ativo()
     if not checagem.eh_admin():
         raise checagem.negar(3, "perfil não é admin")
+    return _admin_liberado(checagem, usuario_id, cliente)
+
+
+def _admin_liberado(checagem: _Checagem, usuario_id: UUID, cliente: str | None) -> ContextoAdmin:
+    """O admin passa, com o cliente do slug; slug que não existe: 404."""
     checagem.cliente_id = checagem.fatos.cliente_id
     if cliente is not None and checagem.fatos.cliente_id is None:
         # sem log: o erro desfaz a transação da requisição (app/core/db.py)
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=MSG_CLIENTE_INEXISTENTE)
     checagem.permitir()
-    return ContextoAdmin(sessao=sessao, usuario_id=usuario_id, cliente_id=checagem.cliente_id)
+    return ContextoAdmin(
+        sessao=checagem.sessao, usuario_id=usuario_id, cliente_id=checagem.cliente_id
+    )
 
 
 def verificar_gestao(sessao: Sessao, recurso: str, cliente: str | None = None) -> ContextoAdmin:
@@ -421,13 +433,7 @@ def verificar_gestao(sessao: Sessao, recurso: str, cliente: str | None = None) -
     checagem = _Checagem(sessao, f"admin:{recurso}", None, cliente=cliente)
     usuario_id = checagem.usuario_ativo()
     if checagem.eh_admin():
-        checagem.cliente_id = checagem.fatos.cliente_id
-        if cliente is not None and checagem.fatos.cliente_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail=MSG_CLIENTE_INEXISTENTE
-            )
-        checagem.permitir()
-        return ContextoAdmin(sessao=sessao, usuario_id=usuario_id, cliente_id=checagem.cliente_id)
+        return _admin_liberado(checagem, usuario_id, cliente)
     if checagem.fatos.perfil != PERFIL_CONSULTOR:
         raise checagem.negar(3, "perfil sem acesso à Gestão")
     cliente_id: UUID | None = None
@@ -672,14 +678,6 @@ def exigir_tela_consolidada(
     return dependencia
 
 
-def exigir_sessao(
-    sessao: Annotated[Sessao, Depends(get_sessao)],
-    cliente: ClienteDaQuery = None,
-) -> ContextoSessao:
-    """Dependência sem tela: usuário ativo (e o cliente escolhido, se houver), ou 403."""
-    return verificar_sessao(sessao, cliente)
-
-
 def exigir_tabela(
     sessao: Annotated[Sessao, Depends(get_sessao)],
     tabela: Annotated[str, Path(pattern=PADRAO_TABELA, description="Tabela de dados do mart.")],
@@ -691,6 +689,12 @@ def exigir_tabela(
 ) -> ContextoTabela:
     """Dependência de tabela de dados: devolve o contexto, ou 403."""
     return verificar_acesso_tabela(sessao, tabela, empresa, cliente=cliente)
+
+
+# o {slug} das rotas da Gestão de um cliente
+SlugDaRota = Annotated[
+    str, Path(pattern=PADRAO_SLUG, max_length=80, description="Slug do cliente.")
+]
 
 
 def exigir_admin(recurso: str) -> Callable[..., ContextoAdmin]:
@@ -717,9 +721,7 @@ def exigir_gestao_no_cliente(recurso: str) -> Callable[..., ContextoAdmin]:
 
     def dependencia(
         sessao: Annotated[Sessao, Depends(get_sessao)],
-        slug: Annotated[
-            str, Path(pattern=PADRAO_SLUG, max_length=80, description="Slug do cliente.")
-        ],
+        slug: SlugDaRota,
     ) -> ContextoAdmin:
         return verificar_gestao(sessao, recurso, slug)
 
@@ -732,9 +734,7 @@ def exigir_admin_no_cliente(recurso: str) -> Callable[..., ContextoAdmin]:
 
     def dependencia(
         sessao: Annotated[Sessao, Depends(get_sessao)],
-        slug: Annotated[
-            str, Path(pattern=PADRAO_SLUG, max_length=80, description="Slug do cliente.")
-        ],
+        slug: SlugDaRota,
     ) -> ContextoAdmin:
         return verificar_admin(sessao, recurso, slug)
 

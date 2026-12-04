@@ -5,13 +5,10 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
-from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
-from app.core.cache import existe
-from app.core.db import Conexao
 from app.telas.calendario import ultimo_dia_do_mes
 
 # meses no filtro "Período"
@@ -77,10 +74,6 @@ def rotulo_mes(mes: date) -> str:
 SQL_CLIENTE = "select nome, logo_url from cfg.cliente where id = %s"
 
 
-def cliente(conn: Conexao, cliente_id: UUID) -> Cliente:
-    return cliente_da_linha(conn.execute(SQL_CLIENTE, (cliente_id,)).fetchone())
-
-
 def cliente_da_linha(linha: Mapping[str, Any] | None) -> Cliente:
     if linha is None:  # o vínculo já garantiu o cliente; RLS não deixaria faltar
         raise LookupError("cliente do vínculo não encontrado")
@@ -100,11 +93,6 @@ SQL_ULTIMA_CARGA = """
      order by cf.inicio desc, cf.id desc
      limit 1
 """
-
-
-def ultima_carga(conn: Conexao, cliente_id: UUID) -> UltimaCarga | None:
-    """Última fonte com carga 'ok' do cliente, de qualquer tipo; None se nunca houve."""
-    return carga_da_linha(conn.execute(SQL_ULTIMA_CARGA, (cliente_id,)).fetchone())
 
 
 def carga_da_linha(linha: Mapping[str, Any] | None) -> UltimaCarga | None:
@@ -135,17 +123,6 @@ def meses_disponiveis(meses: Iterable[date], data_snapshot: date | None) -> list
         )
         for m in sorted(todos, reverse=True)[:MESES_NA_LISTA]
     ]
-
-
-def meses_com_dados(
-    conn: Conexao, cliente_id: UUID, carga: UltimaCarga | None
-) -> list[MesComDados]:
-    """Meses com faturado no resumo mensal das tabelas f_vendas_* do cliente, mais o mês
-    do último snapshot (filtro "Período" do front)."""
-    meses: list[date] = []
-    if existe(conn, "mart.resumo_mensal"):  # sem a migration 8, só o mês do snapshot
-        meses = [r["mes"] for r in conn.execute(SQL_MESES, (cliente_id,))]
-    return meses_disponiveis(meses, carga.data_snapshot if carga else None)
 
 
 SQL_MESES = """

@@ -1,11 +1,12 @@
 -- Migration 28: o tempo de sessão parada sai do cadastro da pessoa (sessao_minutos ou o
 -- padrão do perfil). Ana: Cliente principal, 4 h. Dora: admin, 24 h. Bruno: 30 min próprios.
+-- Migration 39: as funções de 3 argumentos (limite passado por quem chama) não existem mais.
 begin;
 
 create extension if not exists pgtap with schema extensions;
 grant usage on schema extensions to api_site;
 
-select plan(15);
+select plan(19);
 
 update seg.usuario set sessao_minutos = 30 where id = 'd1000000-0000-4000-8000-00000000000b';
 
@@ -22,6 +23,13 @@ insert into seg.sessao_uso (sessao_id, id_autenticacao, ultimo_uso) values
     ('5e000000-0000-4000-8000-0000000000f1', '0d000000-0000-4000-8000-0000000000c0', now() - interval '30 hours');
 
 set local role api_site;
+
+select throws_ok($$select * from seg.sessao_uso$$, '42501', null,
+                 'api_site não lê seg.sessao_uso direto');
+select throws_ok(
+    $$insert into seg.sessao_uso (sessao_id, id_autenticacao)
+      values ('5e000000-0000-4000-8000-0000000000fe', '0d000000-0000-4000-8000-00000000000a')$$,
+    '42501', null, 'api_site não insere em seg.sessao_uso direto');
 
 select is(seg.limite_sessao('0d000000-0000-4000-8000-00000000000a'), interval '4 hours',
           'Cliente principal: padrão de 4 h');
@@ -74,8 +82,12 @@ select ok((select primeiro_acesso_em is not null from seg.usuario
 select is_empty(
     $$select 1 from seg.sessao_uso where sessao_id = '5e000000-0000-4000-8000-0000000000f1'$$,
     'o login apaga as sessões paradas há mais de 24 h');
-select has_function('seg', 'usar_sessao', array['uuid', 'uuid', 'interval'],
-                    'as funções de 3 argumentos continuam (API antiga)');
+select hasnt_function('seg', 'iniciar_sessao', array['uuid', 'uuid', 'interval'],
+                      'iniciar_sessao de 3 argumentos saiu (migration 39)');
+select hasnt_function('seg', 'usar_sessao', array['uuid', 'uuid', 'interval'],
+                      'usar_sessao de 3 argumentos saiu (migration 39)');
+select hasnt_function('seg', 'renovar_sessao', array['uuid', 'uuid', 'interval'],
+                      'renovar_sessao de 3 argumentos saiu (migration 39)');
 
 select * from finish();
 rollback;

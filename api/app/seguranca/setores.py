@@ -29,8 +29,7 @@ DISTRIBUIDORA = "distribuidora"
 SEM_SETOR = "sem-setor"
 ROTULO_SEM_SETOR = "Sem setor"
 
-# código da tela → setores em que ela vale. Os módulos seguintes do mockup com a etiqueta
-# "Dist." (Logística) entram aqui quando existirem.
+# código da tela → setores em que ela vale
 SETORES_DA_TELA: dict[str, frozenset[str]] = {
     # Carteira de clientes
     "COM-04": frozenset({DISTRIBUIDORA}),
@@ -38,6 +37,8 @@ SETORES_DA_TELA: dict[str, frozenset[str]] = {
     # Compras e Compra × preço
     "CMP-01": frozenset({DISTRIBUIDORA}),
     "CMP-02": frozenset({DISTRIBUIDORA}),
+    # Logística
+    "LOG-01": frozenset({DISTRIBUIDORA}),
 }
 
 

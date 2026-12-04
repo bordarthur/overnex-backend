@@ -15,7 +15,7 @@ from app.main import create_app
 from app.seguranca.auth import UsuarioToken
 from app.telas import preleitura
 from app.telas.moldura import Cliente, UltimaCarga
-from app.telas.paineis import compras
+from app.telas.paineis import base, compras
 from app.telas.paineis import router as paineis
 from app.telas.paineis.compras import (
     Caixa,
@@ -417,6 +417,43 @@ def test_rota_monta_o_compras_com_o_escopo(client: TestClient, estado: dict[str,
     assert r.json()["escopo"]["setores"] == ["distribuidora"]
     com_i = {c.id for c in corpo.cartoes if c.explicacao}
     assert com_i == {"concentracao", "negociar-prazo"}
+
+
+def test_trocar_o_horizonte_nao_le_de_novo_e_gravar_apaga(
+    estado: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Com o cache ligado, os dados lidos valem para todos os horizontes e simulações; a
+    resposta pronta de cada filtro, não. Depois de uma gravação do cliente, lê de novo."""
+    leituras: list[Any] = []
+    ler_antes = compras.ler_dados
+
+    def contar(ctx: Any, carga: Any) -> Any:
+        leituras.append(ctx.empresas)
+        return ler_antes(ctx, carga)
+
+    monkeypatch.setattr(compras, "ler_dados", contar)
+    app = create_app()
+    settings = get_settings().model_copy(update={"visao_geral_cache_segundos": 900})
+    app.dependency_overrides[get_sessao] = lambda: Sessao(
+        conn=_Conexao(estado),  # type: ignore[arg-type]
+        usuario=UsuarioToken(id_autenticacao=UUID(int=1)),
+    )
+    app.dependency_overrides[get_settings] = lambda: settings
+    c = TestClient(app)
+    paineis._respostas.limpar()
+    base._lidos.limpar()
+    try:
+        sete = c.get("/api/telas/compras", params={"horizonte": "7"}).json()
+        trinta = c.get("/api/telas/compras", params={"horizonte": "30"}).json()
+        assert len(leituras) == 1
+        assert sete["kpis"][1]["rotulo"] == "Sugestão de compra, 7 dias"
+        assert trinta["kpis"][1]["rotulo"] == "Sugestão de compra, 30 dias"
+        paineis.apagar_respostas_do_cliente(CLIENTE)
+        c.get("/api/telas/compras", params={"horizonte": "30"})
+        assert len(leituras) == 2
+    finally:
+        paineis._respostas.limpar()
+        base._lidos.limpar()
 
 
 def test_filtro_invalido_422(client: TestClient) -> None:

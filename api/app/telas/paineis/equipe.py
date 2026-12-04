@@ -69,6 +69,7 @@ from app.telas.paineis.contrato import (
     Celula,
     ColunaTabela,
     EixoDispersao,
+    FiltroTabela,
     GraficoCartao,
     GraficoDispersao,
     GraficoLinhas,
@@ -96,7 +97,11 @@ from app.telas.paineis.formato import (
 from app.telas.paineis.vendas import clientes_no_fim, lado_a_lado
 from app.telas.paralelo import em_paralelo
 from app.telas.visao_geral.contra_referencia import rotulos_meses
-from app.telas.visao_geral.financeiro import ultimo_vencimento_vencido
+from app.telas.visao_geral.financeiro import (
+    datas_do_titulo,
+    titulo_valido,
+    ultimo_vencimento_vencido,
+)
 from app.telas.visao_geral.texto import moeda, numero
 from app.telas.visao_geral.vendas import filtro_empresa, mes_menos
 
@@ -209,13 +214,9 @@ def ler_carteiras(
         sql.SQL(
             """
             with t as materialized (
-                select vendedor, emissao,
-                       coalesce(vencimento, emissao) as vencimento,
-                       -- antes de 1901: data vazia gravada como 1899/1900
-                       case when pagamento >= date '1901-01-01' then pagamento end as pagamento,
-                       valor
+                select vendedor, {datas}, valor
                   from ({titulos}) x
-                 where emissao is not null and valor > 0 and vendedor is not null
+                 where {valido} and vendedor is not null
             )
             select vendedor,
                    coalesce(sum(valor) filter (
@@ -230,7 +231,11 @@ def ler_carteiras(
               from t
              group by vendedor
             """
-        ).format(titulos=selecao(f.receber, campos, filtro_empresa(ctx))),
+        ).format(
+            datas=datas_do_titulo(),
+            valido=titulo_valido(),
+            titulos=selecao(f.receber, campos, filtro_empresa(ctx)),
+        ),
         parametros(
             ctx,
             hoje=posicao,
@@ -1027,4 +1032,5 @@ def cartao_report(
         nota=nota,
         colunas=colunas,
         linhas=tabela,
+        filtros=[FiltroTabela(coluna=1, rotulo="Canal", todos="Todos os canais")],
     )

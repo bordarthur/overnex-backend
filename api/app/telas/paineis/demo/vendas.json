@@ -1304,7 +1304,8 @@
               "tom": "critico"
             },
             {
-              "pill": "critico"
+              "pill": "critico",
+              "ordem": 3
             }
           ]
         },
@@ -1355,7 +1356,8 @@
               "tom": "saudavel"
             },
             {
-              "pill": "saudavel"
+              "pill": "saudavel",
+              "ordem": 1
             }
           ]
         },
@@ -1406,7 +1408,8 @@
               "tom": "saudavel"
             },
             {
-              "pill": "saudavel"
+              "pill": "saudavel",
+              "ordem": 1
             }
           ]
         },
@@ -1458,7 +1461,8 @@
               "tom": "critico"
             },
             {
-              "pill": "atencao"
+              "pill": "atencao",
+              "ordem": 2
             }
           ]
         },
@@ -1509,7 +1513,8 @@
               "tom": "saudavel"
             },
             {
-              "pill": "saudavel"
+              "pill": "saudavel",
+              "ordem": 1
             }
           ]
         },
@@ -1560,7 +1565,8 @@
               "tom": "saudavel"
             },
             {
-              "pill": "saudavel"
+              "pill": "saudavel",
+              "ordem": 1
             }
           ]
         },
@@ -1610,7 +1616,8 @@
               "comSinal": true
             },
             {
-              "pill": "saudavel"
+              "pill": "saudavel",
+              "ordem": 1
             }
           ]
         }

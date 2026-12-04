@@ -53,7 +53,7 @@ from psycopg import sql
 from app.core.db import em_uma_ida
 from app.farol.parametro import parametros_do_cliente, vigente
 from app.seguranca.acesso import ContextoConsolidado
-from app.telas.calendario import ultimo_dia_do_mes
+from app.telas.calendario import menos_meses, mes_parcial, um_ano_antes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis import estoque, fluxo_caixa, projecao
@@ -67,13 +67,14 @@ from app.telas.paineis.base import (
     coluna,
     em_fileiras,
     escolher,
+    lidos,
     mediana,
     parametros,
     rotulo,
     selecao,
     slug,
+    um_por_codigo,
 )
-from app.telas.paineis.carteira import menos_meses, um_ano_antes
 from app.telas.paineis.contrato import (
     AberturaLista,
     AlertaLista,
@@ -115,7 +116,20 @@ from app.telas.paineis.contrato import (
     ResumoLista,
     SecoesLista,
 )
-from app.telas.paineis.formato import CEM, brl, mes_ano, nome_mes, pct, pct_texto, q, qtd
+from app.telas.paineis.formato import (
+    CEM,
+    brl,
+    cru,
+    dia_mes,
+    dias_texto,
+    mes_ano,
+    nome_mes,
+    pct,
+    pct_texto,
+    plural,
+    q,
+    qtd,
+)
 from app.telas.visao_geral.contra_referencia import rotulo_eixo
 from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
 from app.telas.visao_geral.financeiro import COLUNAS_RECEBER
@@ -467,24 +481,8 @@ def no_aperto(s: Sugestao, efeito: EfeitoCaixa | None, fer: frozenset[date]) -> 
 # ---------- textos ----------
 
 
-def _dia(d: date) -> str:
-    return f"{d:%d/%m}"
-
-
-def _plural(n: int, um: str, varios: str) -> str:
-    return f"{numero(Decimal(n))} {um if n == 1 else varios}"
-
-
 def _kg(v: Decimal) -> str:
     return f"≈ {numero(v)} kg"
-
-
-def _dias_texto(d: Decimal) -> str:
-    return numero(d, 0 if d == d.to_integral_value() else 1)
-
-
-def _cru(v: Decimal) -> float:
-    return float(q(v, 4))
 
 
 def _pagamentos(lista: Sequence[Sugestao]) -> str | None:
@@ -492,12 +490,12 @@ def _pagamentos(lista: Sequence[Sugestao]) -> str | None:
     if not vencimentos:
         return None
     a, b = min(vencimentos), max(vencimentos)
-    return f"pagamentos em {_dia(a)}" if a == b else f"pagamentos de {_dia(a)} a {_dia(b)}"
+    return f"pagamentos em {dia_mes(a)}" if a == b else f"pagamentos de {dia_mes(a)} a {dia_mes(b)}"
 
 
 def _resumo(lista: Sequence[Sugestao], com_pagamentos: bool) -> ResumoLista:
     com = [s for s in lista if s.valor > 0]
-    partes = [f"em {_plural(len(com), 'produto', 'produtos')}"]
+    partes = [f"em {plural(len(com), 'produto', 'produtos')}"]
     if com_pagamentos and (pg := _pagamentos(lista)):
         partes.append(pg)
     else:
@@ -519,9 +517,9 @@ def alerta_caixa(lista: Sequence[Sugestao], efeito: EfeitoCaixa | None) -> Alert
     primeiro, ultimo = min(vencimentos), max(vencimentos)
     um = primeiro == ultimo
     vencem = (
-        f"O pagamento vence em {_dia(primeiro)}"
+        f"O pagamento vence em {dia_mes(primeiro)}"
         if um
-        else f"Os pagamentos vencem de {_dia(primeiro)} a {_dia(ultimo)}"
+        else f"Os pagamentos vencem de {dia_mes(primeiro)} a {dia_mes(ultimo)}"
     )
     cabeca = {
         "critico": "Não cabe no caixa. ",
@@ -541,10 +539,10 @@ def alerta_caixa(lista: Sequence[Sugestao], efeito: EfeitoCaixa | None) -> Alert
         Trecho(
             texto=(
                 f"{vencem}; com {'ele' if um else 'eles'}, o menor saldo projetado cai de "
-                f"{moeda_sinal(v0)} ({_dia(d0)}) para "
+                f"{moeda_sinal(v0)} ({dia_mes(d0)}) para "
             )
         ),
-        Trecho(texto=f"{moeda_sinal(v1)} em {_dia(d1)}", destaque=True),
+        Trecho(texto=f"{moeda_sinal(v1)} em {dia_mes(d1)}", destaque=True),
         Trecho(texto=fim),
     ]
     return AlertaLista(status=efeito.status, texto=texto)
@@ -590,10 +588,10 @@ def abertura(s: Sugestao, aperto: bool, com_unidade: bool, horizonte: int) -> Ab
     )
     linhas = [
         LinhaBloco(rotulo="Fornecedor", valor=s.fornecedor.nome if s.fornecedor else "—"),
-        LinhaBloco(rotulo="Prazo de pagamento", valor=_plural(s.prazo, "dia", "dias")),
+        LinhaBloco(rotulo="Prazo de pagamento", valor=plural(s.prazo, "dia", "dias")),
         LinhaBloco(
-            rotulo=f"Pedido em {_dia(s.pedido)} vence em",
-            valor=_dia(s.vencimento),
+            rotulo=f"Pedido em {dia_mes(s.pedido)} vence em",
+            valor=dia_mes(s.vencimento),
             tom="atencao" if aperto else None,
         ),
     ]
@@ -650,37 +648,37 @@ def lista_sugestao(
                         negrito=True,
                         ordem=p.nome,
                     ),
-                    Celula(valor=brl(p.estoque), ordem=_cru(p.estoque)),
+                    Celula(valor=brl(p.estoque), ordem=cru(p.estoque)),
                     Celula(
                         valor=brl(s.minimo),
-                        sub=f"{_dias_texto(s.dias_minimo)} dias",
-                        ordem=_cru(s.minimo),
+                        sub=f"{dias_texto(s.dias_minimo)} dias",
+                        ordem=cru(s.minimo),
                     ),
-                    Celula(valor=brl(s.transito), ordem=_cru(s.transito))
+                    Celula(valor=brl(s.transito), ordem=cru(s.transito))
                     if s.transito > 0
                     else Celula(valor="—", tom="apagado", ordem=0),
                     Celula(
                         valor=Valor(valor=q(s.cobertura, 1), unidade="dias", casas=1),
                         sub=situacao[0] if situacao else None,
                         tom=situacao[1] if situacao else None,
-                        ordem=_cru(s.cobertura),
+                        ordem=cru(s.cobertura),
                     ),
                     Celula(
-                        valor=Valor(valor=q(s.entrega, 1), unidade="dias"), ordem=_cru(s.entrega)
+                        valor=Valor(valor=q(s.entrega, 1), unidade="dias"), ordem=cru(s.entrega)
                     ),
                     Celula(
                         valor=Valor(valor=q(s.venda_simulada), unidade="brl", casas_mil=1),
-                        ordem=_cru(s.venda_simulada),
+                        ordem=cru(s.venda_simulada),
                     ),
                     Celula(
                         valor=brl(s.valor),
                         negrito=s.valor > 0,
                         tom="apagado" if s.valor <= 0 else None,
                         sub=_kg(kg) if kg is not None and s.valor > 0 else None,
-                        ordem=_cru(s.valor),
+                        ordem=cru(s.valor),
                     ),
                     Celula(
-                        valor=_dia(s.vencimento),
+                        valor=dia_mes(s.vencimento),
                         tom="atencao" if aperto else None,
                         ordem=float(s.prazo),
                     ),
@@ -760,10 +758,6 @@ def _status_mes(valor: Decimal, mediana_: Decimal | None) -> Status | None:
     return "atencao" if valor > mediana_ else None
 
 
-def _parcial(ref: date) -> bool:
-    return ref != ultimo_dia_do_mes(ref)
-
-
 def cartao_mensal(d: DadosCompras, s: SerieMensal) -> CartaoGraficos | None:
     if s.mediana is None:
         return None
@@ -779,11 +773,12 @@ def cartao_mensal(d: DadosCompras, s: SerieMensal) -> CartaoGraficos | None:
         )
         for m in s.meses
     ]
-    parcial = _parcial(d.ref)
+    parcial = mes_parcial(d.ref)
     pontos.append(
         PontoCombo(
-            rotulo=f"até {_dia(d.ref)}" if parcial else rotulo_eixo(s.atual),
-            titulo=f"{mes_ano(s.atual).capitalize()}" + (f", até {_dia(d.ref)}" if parcial else ""),
+            rotulo=f"até {dia_mes(d.ref)}" if parcial else rotulo_eixo(s.atual),
+            titulo=f"{mes_ano(s.atual).capitalize()}"
+            + (f", até {dia_mes(d.ref)}" if parcial else ""),
             valor=q(atual.valor),
             linha=q(atual.valor / med * CEM, 1),
             status="critico" if _status_mes(atual.valor, med) == "critico" else None,
@@ -826,7 +821,7 @@ def cartao_mensal(d: DadosCompras, s: SerieMensal) -> CartaoGraficos | None:
         titulo="Compras mês a mês contra a mediana",
         subtitulo=(
             f"Linha de cima: % da mediana mensal. A última barra é {nome_mes(s.atual)}"
-            + (f" até {_dia(d.ref)}." if parcial else ".")
+            + (f" até {dia_mes(d.ref)}." if parcial else ".")
         ),
         legenda=[
             ItemLegenda(nome="Comprado", marca="quadrado-medio"),
@@ -848,7 +843,7 @@ def cartao_mensal(d: DadosCompras, s: SerieMensal) -> CartaoGraficos | None:
             QuadroCartao(
                 rotulo=f"Comprado em {len(s.meses) + 1} meses",
                 titulo=moeda(doze),
-                texto=_plural(pedidos, "pedido", "pedidos"),
+                texto=plural(pedidos, "pedido", "pedidos"),
             ),
             QuadroCartao(
                 rotulo="Mediana mensal",
@@ -857,7 +852,7 @@ def cartao_mensal(d: DadosCompras, s: SerieMensal) -> CartaoGraficos | None:
             ),
             QuadroCartao(
                 rotulo=f"{nome_mes(s.atual).capitalize()}"
-                + (f" até {_dia(d.ref)}" if parcial else ""),
+                + (f" até {dia_mes(d.ref)}" if parcial else ""),
                 titulo=moeda(atual.valor),
                 texto=f"{pct_texto(atual.valor / med * CEM, 0)} da mediana",
                 status=status_atual,
@@ -895,22 +890,22 @@ def cartao_pareto(lista: Sequence[Fornecedor], ref: date) -> CartaoPareto | None
     topo = sum((f.valor for f in lista[:MAIORES]), ZERO) / total * CEM
     oitenta = corte or n
     maiores = "o maior" if min(n, MAIORES) == 1 else f"os {min(n, MAIORES)} maiores"
-    de_n = _plural(n, "fornecedor", "fornecedores")
+    de_n = plural(n, "fornecedor", "fornecedores")
     return CartaoPareto(
         id="concentracao",
         tipo="pareto",
         largura=5,
         titulo="Concentração de fornecedores",
         subtitulo=(
-            f"Compras dos últimos 12 meses até {_dia(ref)}: {moeda(total)} em "
-            f"{_plural(n, 'fornecedor', 'fornecedores')}"
+            f"Compras dos últimos 12 meses até {dia_mes(ref)}: {moeda(total)} em "
+            f"{plural(n, 'fornecedor', 'fornecedores')}"
         ),
         escala=Escala(unidade="brl"),
         destaque=ResumoLista(
             valor=pct(topo, 0),
             texto=[
                 Trecho(texto=f"das compras com {maiores}; "),
-                Trecho(texto=_plural(oitenta, "fornecedor", "fornecedores"), destaque=True),
+                Trecho(texto=plural(oitenta, "fornecedor", "fornecedores"), destaque=True),
                 Trecho(texto=" fazem 80%" if oitenta != 1 else " faz 80%"),
             ],
         ),
@@ -923,7 +918,7 @@ def cartao_pareto(lista: Sequence[Fornecedor], ref: date) -> CartaoPareto | None
         if oitenta < n
         else None,
         outros=OutrosPareto(
-            rotulo=f"Outros {_plural(len(fora), 'fornecedor', 'fornecedores')}",
+            rotulo=f"Outros {plural(len(fora), 'fornecedor', 'fornecedores')}",
             valor=q(sum((f.valor for f in fora), ZERO)),
             participacao=pct(sum((f.valor for f in fora), ZERO) / total * CEM),
         )
@@ -1132,14 +1127,14 @@ def kpis(
         contexto = "pedidos emitidos no mês, a custo"
     saida.append(
         Kpi(
-            rotulo=f"Comprado até {_dia(d.ref)}",
+            rotulo=f"Comprado até {dia_mes(d.ref)}",
             valor=brl(atual.valor),
             contexto=contexto,
             status=_status_mes(atual.valor, s.mediana),
         )
     )
     com = [x for x in lista if x.valor > 0]
-    partes = [_plural(len(com), "produto", "produtos")]
+    partes = [plural(len(com), "produto", "produtos")]
     if pg := _pagamentos(lista):
         partes.append(pg)
     saida.append(
@@ -1190,7 +1185,7 @@ def apoios(d: DadosCompras, lista: Sequence[Fornecedor], s: SerieMensal) -> list
     atual = d.meses.get(s.atual)
     saida.append(
         ItemValor(
-            rotulo=f"Pedidos de compra até {_dia(d.ref)}",
+            rotulo=f"Pedidos de compra até {dia_mes(d.ref)}",
             valor=qtd(Decimal(atual.pedidos if atual else 0)),
         )
     )
@@ -1381,14 +1376,11 @@ def _consultas(ctx: ContextoConsolidado, ref: date) -> tuple[dict[str, Consulta]
         )
     if cadastro:
         consultas["fornecedores"] = (
-            sql.SQL(
-                """
-                select distinct on (codigo) codigo, coalesce(nome, razao) as nome
-                  from ({f}) f
-                 where codigo is not null
-                 order by codigo, nome is null, razao is null
-                """
-            ).format(f=selecao(cadastro, CAMPOS_FORNECEDOR, filtro)),
+            um_por_codigo(
+                selecao(cadastro, CAMPOS_FORNECEDOR, filtro),
+                "coalesce(nome, razao) as nome",
+                ("nome", "razao"),
+            ),
             p,
         )
     if receber:
@@ -1453,7 +1445,7 @@ def dados_das_linhas(
 def ler_caixa(ctx: ContextoConsolidado, carga: UltimaCarga) -> Caixa | None:
     """O saldo projetado dos 60 dias, como na visão "Lançados + provisões" do Fluxo de
     caixa; None sem caixa."""
-    lido = fluxo_caixa.ler_fluxo(ctx, carga)
+    lido = lidos("fluxo", lambda: fluxo_caixa.ler_fluxo(ctx, carga))
     if lido is None or lido[2] is None:
         return None
     entrada = lido[2]
@@ -1469,16 +1461,18 @@ def ler_caixa(ctx: ContextoConsolidado, carga: UltimaCarga) -> Caixa | None:
 def ler_dados(ctx: ContextoConsolidado, carga: UltimaCarga) -> DadosCompras | None:
     """Tudo o que a tela lê: as compras, as vendas de 3 meses e os cadastros numa ida, os
     produtos do Estoque numa ida e o caixa (como no Fluxo de caixa). None sem compras por
-    produto."""
+    produto. Os produtos e o caixa são os mesmos das telas Estoque e Fluxo de caixa: vêm do
+    cache delas quando já foram lidos (base.lidos, com a pré-montagem quase sempre)."""
     ref = carga.data_snapshot
     montadas = _consultas(ctx, ref)
     if montadas is None:
         return None
     consultas, com_recebimento = montadas
     d = dados_das_linhas(ref, em_uma_ida(ctx.sessao.conn, consultas), com_recebimento)
-    lidos = estoque.ler_produtos(ctx, ref)
-    if lidos is not None:
-        d.produtos = lidos[0]
+    # o mesmo nome e a mesma data do estoque.montar
+    produtos = lidos("estoque", lambda: estoque.ler_produtos(ctx, ref))
+    if produtos is not None:
+        d.produtos = produtos[0]
     d.entrega_padrao, d.entrega = entrega(
         vigente(parametros_do_cliente(ctx.sessao.conn, ctx.cliente_id), PARAMETRO_ENTREGA, ref)
     )
@@ -1496,7 +1490,8 @@ def montar(
     """O painel do dia da carga (`escolhido` não vale: a tela não tem mês)."""
     escolher(FILTRO_HORIZONTE, pedidos.get("horizonte"))
     escolher(FILTRO_SIMULAR, pedidos.get("simular"))
-    dados = ler_dados(ctx, carga)
+    # o horizonte e a simulação não mudam a leitura: em cache, sem eles (ver base.lidos)
+    dados = lidos("compras", lambda: ler_dados(ctx, carga))
     if dados is None:
         return Conteudo(filtros=[FILTRO_HORIZONTE.filtro, FILTRO_SIMULAR.filtro])
     return montar_conteudo(dados, pedidos)

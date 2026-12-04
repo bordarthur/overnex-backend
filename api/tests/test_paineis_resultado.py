@@ -616,6 +616,8 @@ def test_tabela_financeira(leituras: dict[str, Any]) -> None:
     assert isinstance(tabela, CartaoTabela)
     # números curtos e farol claro no front
     assert tabela.variante == "tendencia"
+    # os indicadores numa ordem fixa: o cabeçalho não ordena
+    assert tabela.ordenar is False
     # out/25 a set/26: os meses cruzam anos, as colunas levam o ano
     colunas = [c.rotulo for c in tabela.colunas]
     assert (colunas[1], colunas[-2], colunas[-1]) == ("out-25", "set-26", "Média")

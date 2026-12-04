@@ -7,8 +7,9 @@ Ordem: setor pela ordem de cfg.setor (unidade sem setor no fim, em "Sem setor"),
 nome (sem grupo no fim do setor, em "Sem grupo") e unidade pelo nome, com ordem natural
 ("Lupo 2" antes de "Lupo 10"), sem diferença de acento nem de maiúsculas.
 
-`negocios` vem null quando as unidades formam um negócio só (um par setor + grupo, contando
-null como valor): aí o front mostra o chip "Unidade" no lugar da bandeja.
+`negocios` vem em toda empresa com pelo menos uma unidade liberada, mesmo com um negócio só (um
+setor e um grupo; decisão de 04/12/2026, que trocou a regra de 27/11/2026, em que um negócio
+só dava null e o front mostrava o chip "Unidade"). Só vem null sem nenhuma unidade.
 """
 
 import re
@@ -95,10 +96,6 @@ def id_grupo(setor: str | None, grupo: str | None) -> str:
     return f"{id_setor(setor)}/{grupo or SEM_GRUPO}"
 
 
-def um_negocio_so(unidades: Iterable[Unidade]) -> bool:
-    return len({(u.setor, u.grupo) for u in unidades}) <= 1
-
-
 def setores_negocio(unidades: Sequence[Unidade], rotulos: Mapping[str, str]) -> list[SetorNegocio]:
     """Setores e grupos das `unidades` (já em ordem: `ordenar`), cada unidade em um grupo."""
     arvore: dict[str, tuple[str, dict[str, tuple[str, list[str]]]]] = {}
@@ -130,8 +127,8 @@ def telas_por_setor(telas: Iterable[str]) -> dict[str, list[str]]:
 def negocios(
     unidades: Sequence[Unidade], rotulos: Mapping[str, str], telas: Iterable[str]
 ) -> NegociosSessao | None:
-    """`negocios` de GET /api/sessao; None com um negócio só (ou nenhuma unidade)."""
-    if um_negocio_so(unidades):
+    """`negocios` de GET /api/sessao; None só sem nenhuma unidade."""
+    if not unidades:
         return None
     return NegociosSessao(
         setores=setores_negocio(unidades, rotulos), telas_por_setor=telas_por_setor(telas)

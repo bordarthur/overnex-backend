@@ -18,6 +18,7 @@ from app.core.db import Sessao, get_sessao
 from app.main import create_app
 from app.negocios import router as negocios_router
 from app.negocios.arvore import natural, rotulo_valores
+from app.seguranca import acesso
 from app.seguranca.auth import UsuarioToken
 
 USUARIO = UUID("d1000000-0000-4000-8000-00000000000a")
@@ -94,8 +95,10 @@ def estado(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     }
 
     def em_uma_ida(conn: Any, consultas: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-        e["consultas"] = consultas
+        # a checagem manda os fatos e as leituras da rota numa ida só
+        e["consultas"] = {k: v for k, v in consultas.items() if k != acesso.FATOS}
         linhas: dict[str, list[dict[str, Any]]] = {
+            acesso.FATOS: [e["fatos"]],
             "unidades": e["unidades"],
             "setores": SETORES,
             "carga": [
@@ -106,7 +109,7 @@ def estado(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         }
         return {nome: linhas[nome] for nome in consultas}
 
-    monkeypatch.setattr(negocios_router, "em_uma_ida", em_uma_ida)
+    monkeypatch.setattr(acesso, "em_uma_ida", em_uma_ida)
     monkeypatch.setattr(negocios_router, "existe", lambda conn, nome: True)
     return e
 
@@ -168,20 +171,25 @@ def test_so_as_unidades_liberadas(client: TestClient, estado: dict[str, Any]) ->
     assert corpo["setores"] == {"varejo": _brl(1100000)}
 
 
-@pytest.mark.parametrize(
-    "unidades",
-    [
-        # um negócio só (o chip "Unidade" no front)
-        [_unidade(1, "Leao 1", "Leao"), _unidade(2, "Leao 2", "Leao")],
-        [],
-    ],
-)
-def test_um_negocio_so_mapas_vazios(
-    client: TestClient, estado: dict[str, Any], unidades: list[dict[str, Any]]
-) -> None:
-    estado["unidades"] = unidades
+def test_um_negocio_so_tem_os_valores(client: TestClient, estado: dict[str, Any]) -> None:
+    # desde 04/12/2026, a bandeja aparece também com um negócio só (um setor e um grupo)
+    estado["unidades"] = [_unidade(1, "Leao 1", "Leao"), _unidade(2, "Leao 2", "Leao")]
     corpo = client.get("/api/negocios").json()
-    assert (corpo["setores"], corpo["grupos"], corpo["unidades"]) == ({}, {}, {})
+    assert corpo["rotulo"].startswith("Valores: faturado")
+    assert corpo["setores"] == {"varejo": _brl(790000)}
+    assert corpo["grupos"] == {"varejo/Leao": _brl(790000)}
+    assert corpo["unidades"] == {str(_id(1)): _brl(410000), str(_id(2)): _brl(380000)}
+
+
+def test_sem_unidade_mapas_vazios(client: TestClient, estado: dict[str, Any]) -> None:
+    estado["unidades"] = []
+    corpo = client.get("/api/negocios").json()
+    assert corpo == {
+        "rotulo": "Sem faturado para mostrar.",
+        "setores": {},
+        "grupos": {},
+        "unidades": {},
+    }
 
 
 def test_sem_faturado_por_unidade_mapas_vazios(client: TestClient, estado: dict[str, Any]) -> None:
@@ -200,7 +208,8 @@ def test_sem_cliente_escolhido_mapas_vazios(client: TestClient, estado: dict[str
     r = client.get("/api/negocios")
     assert r.status_code == 200
     assert r.json()["unidades"] == {}
-    assert estado["consultas"] == {}
+    # as leituras vão junto com a checagem, com o cliente da transação (vazio aqui)
+    assert all(params is None for _, params in estado["consultas"].values())
 
 
 def test_cliente_fora_do_alcance_403(client: TestClient, estado: dict[str, Any]) -> None:

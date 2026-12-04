@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Literal
 
+import httpx
 import psycopg
 from pydantic import ValidationError
 
@@ -124,9 +125,15 @@ def _so_leitura(conn: Conexao) -> bool:
 
 
 def executar(settings: Settings, baixar: Callable[[str], bytes] | None = None) -> ResultadoCarga:
-    """Roda a carga inteira. `baixar` existe para teste; o padrão é o Supabase Storage."""
-    baixar = baixar or partial(storage.baixar, settings)
+    """Roda a carga inteira. `baixar` existe para teste; o padrão é o Supabase Storage, com
+    um cliente HTTP só para todas as fontes (a conexão TLS é aberta uma vez)."""
+    if baixar is not None:
+        return _executar(settings, baixar)
+    with httpx.Client(timeout=storage.TIMEOUT) as cliente:
+        return _executar(settings, partial(storage.baixar, settings, cliente=cliente))
 
+
+def _executar(settings: Settings, baixar: Callable[[str], bytes]) -> ResultadoCarga:
     with conectar(settings) as conn:
         if _so_leitura(conn):
             raise BancoSemEspaco(f"o banco está em modo só leitura. {BancoSemEspaco.DICA}")

@@ -47,7 +47,7 @@ Fora, por falta de fonte ou de regra: saldo bancário, PDD e ciclo de caixa (pre
 prazo de estoque).
 """
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -73,6 +73,7 @@ from app.telas.paineis.base import (
     selecao,
     slug,
     tem_papel,
+    um_por_codigo,
 )
 from app.telas.paineis.contrato import (
     AlertaJanelas,
@@ -90,6 +91,7 @@ from app.telas.paineis.contrato import (
     EstiloLinha,
     FaixaIdade,
     FiltroPainel,
+    FiltroTabela,
     GraficoCartao,
     GraficoEmpilhado,
     GraficoLinhas,
@@ -111,7 +113,9 @@ from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
 from app.telas.visao_geral.financeiro import (
     COLUNAS_PAGAR,
     COLUNAS_RECEBER,
+    datas_do_titulo,
     media_paga,
+    titulo_valido,
     ultimo_vencimento_vencido,
 )
 from app.telas.visao_geral.router import recorte
@@ -261,16 +265,17 @@ def _titulos(
     }
     return sql.SQL(
         """
-        select emissao,
-               coalesce(vencimento, emissao) as vencimento,
-               -- antes de 1901: data vazia gravada como 1899/1900
-               case when pagamento >= date '1901-01-01' then pagamento end as pagamento,
+        select {datas},
                valor, pessoa, vendedor,
                (%(vendedores)s::text[] is null or vendedor = any(%(vendedores)s)) as do_vendedor
           from ({linhas}) x
-         where emissao is not null and valor > 0
+         where {valido}
         """
-    ).format(linhas=selecao(tabelas, campos, filtro_empresa(ctx)))
+    ).format(
+        datas=datas_do_titulo(),
+        valido=titulo_valido(),
+        linhas=selecao(tabelas, campos, filtro_empresa(ctx)),
+    )
 
 
 # nomes das posições do array `v` de cada parte da consulta_lado
@@ -291,15 +296,20 @@ PAGOS = ("valor", "dias_valor")
 SAFRA = ("total", *(f"d{d}" for d in DIAS_SAFRA))
 
 
+PARTES_LADO = ("carteira", "serie", "pagos", "safra")
+
+
 def consulta_lado(
     ctx: ContextoConsolidado,
     tabelas: list[TabelaDoCliente],
     papel_pessoa: str,
     pos: Posicao,
     vendedores: Sequence[str] | None,
+    partes: Collection[str] | None = None,
 ) -> Consulta:
-    """Uma leitura dos títulos (CTE materializada) e quatro partes, cada uma com os
-    valores num array (nomes em CARTEIRA, SERIE, PAGOS e SAFRA):
+    """Uma leitura dos títulos (CTE materializada) e quatro partes (`partes`: só estas, de
+    PARTES_LADO; None, todas), cada uma com os valores num array (nomes em CARTEIRA, SERIE,
+    PAGOS e SAFRA):
     - carteira: em aberto hoje por faixa, a vencer nas janelas e nas semanas, pessoas;
     - serie: no fim de cada mês da série, vencido por faixa de atraso e em aberto;
     - pagos: por mês de pagamento, valor e dias até o pagamento × valor (prazo médio;
@@ -325,17 +335,9 @@ def consulta_lado(
         ).format(sql.Literal(d))
         for d in DIAS_SAFRA
     )
-    return sql.SQL(
-        """
-        with t as materialized (select * from ({titulos}) x where do_vendedor),
-        a as (
-            select %(hoje)s::date - vencimento as atraso,
-                   vencimento <= %(limite)s as vencido,
-                   valor, pessoa
-              from t
-             where emissao <= %(hoje)s and (pagamento is null or pagamento > %(hoje)s)
-        ),
-        fim as (select * from unnest(%(fins)s::date[], %(limites)s::date[]) as f (dia, limite))
+    trechos = {
+        "carteira": sql.SQL(
+            """
         select 'carteira' as parte, null::date as dia, array[
                    coalesce(sum(valor) filter (where atraso <= 0), 0),
                    coalesce(sum(valor) filter (where atraso > 0 and not vencido), 0),
@@ -349,8 +351,11 @@ def consulta_lado(
                    {semanas}
                ]::numeric[] as v
           from a
-        union all
-        select 'serie', fim.dia, array[
+            """
+        ).format(janelas=janelas, semanas=semanas),
+        "serie": sql.SQL(
+            """
+        select 'serie' as parte, fim.dia as dia, array[
                    coalesce(sum(t.valor) filter (
                        where t.vencimento <= fim.limite and fim.dia - t.vencimento <= 15), 0),
                    coalesce(sum(t.valor) filter (
@@ -365,29 +370,49 @@ def consulta_lado(
                    coalesce(sum(t.valor) filter (
                        where t.vencimento <= fim.limite and fim.dia - t.vencimento > 90), 0),
                    coalesce(sum(t.valor), 0)
-               ]::numeric[]
+               ]::numeric[] as v
           from fim
           left join t
             on t.emissao <= fim.dia and (t.pagamento is null or t.pagamento > fim.dia)
          group by fim.dia
-        union all
-        select 'pagos', date_trunc('month', pagamento)::date,
-               array[sum(valor), sum(greatest(pagamento - emissao, 0) * valor)]::numeric[]
+            """
+        ),
+        "pagos": sql.SQL(
+            """
+        select 'pagos' as parte, date_trunc('month', pagamento)::date as dia,
+               array[sum(valor), sum(greatest(pagamento - emissao, 0) * valor)]::numeric[] as v
           from t
          where pagamento >= %(de)s and pagamento <= %(hoje)s
          group by 2
-        union all
-        select 'safra', date_trunc('month', vencimento)::date,
-               array[sum(valor), {safra}]::numeric[]
+            """
+        ),
+        "safra": sql.SQL(
+            """
+        select 'safra' as parte, date_trunc('month', vencimento)::date as dia,
+               array[sum(valor), {safra}]::numeric[] as v
           from t
          where vencimento >= %(safra_de)s and vencimento < %(safra_ate)s
          group by 2
+            """
+        ).format(safra=safra),
+    }
+    escolhidas = [trechos[p] for p in PARTES_LADO if partes is None or p in partes]
+    return sql.SQL(
+        """
+        with t as materialized (select * from ({titulos}) x where do_vendedor),
+        a as (
+            select %(hoje)s::date - vencimento as atraso,
+                   vencimento <= %(limite)s as vencido,
+                   valor, pessoa
+              from t
+             where emissao <= %(hoje)s and (pagamento is null or pagamento > %(hoje)s)
+        ),
+        fim as (select * from unnest(%(fins)s::date[], %(limites)s::date[]) as f (dia, limite))
+        {partes}
         """
     ).format(
         titulos=_titulos(ctx, tabelas, papel_pessoa),
-        janelas=janelas,
-        semanas=semanas,
-        safra=safra,
+        partes=sql.SQL("union all").join(escolhidas),
     ), parametros(
         ctx,
         vendedores=None if vendedores is None else list(vendedores),
@@ -507,14 +532,11 @@ def _cadastro(
     if com_limite:
         campos["limite"] = ("limite", "numero")
     limite = sql.SQL("limite") if com_limite else sql.SQL("null::numeric")
-    return sql.SQL(
-        """
-        select distinct on (codigo) codigo, coalesce(nome, razao) as nome, {limite} as limite
-          from ({linhas}) x
-         where codigo is not null
-         order by codigo, coalesce(nome, razao) is null
-        """
-    ).format(limite=limite, linhas=selecao(tabelas, campos, filtro_empresa(ctx)))
+    return um_por_codigo(
+        selecao(tabelas, campos, filtro_empresa(ctx)),
+        sql.SQL("coalesce(nome, razao) as nome, {limite} as limite").format(limite=limite),
+        ("coalesce(nome, razao)",),
+    )
 
 
 def consulta_pessoas(
@@ -689,14 +711,7 @@ def _consulta_vendedores(ctx: ContextoConsolidado, f: Fontes) -> dict[str, Consu
             "nome": ("nome", "texto"),
         }
         consultas["cadastro"] = (
-            sql.SQL(
-                """
-                select distinct on (codigo) codigo, nome
-                  from ({linhas}) x
-                 where codigo is not null
-                 order by codigo, nome is null
-                """
-            ).format(linhas=selecao(f.vendedores, campos, filtro_empresa(ctx))),
+            um_por_codigo(selecao(f.vendedores, campos, filtro_empresa(ctx)), "nome"),
             parametros(ctx),
         )
     return consultas
@@ -751,21 +766,39 @@ def ler(
     atraso: tuple[int, int],
 ) -> Leitura:
     """Os dois lados e as pessoas, numa ida ao banco."""
-    com_limite = any(
-        "limite" in t.colunas and t.colunas["limite"] in t.existentes for t in f.clientes
+    return leitura_das_linhas(
+        em_uma_ida(conn, consultas_da_leitura(ctx, f, pos, vendedores, atraso)), f
     )
+
+
+def _com_limite(f: Fontes) -> bool:
+    return any("limite" in t.colunas and t.colunas["limite"] in t.existentes for t in f.clientes)
+
+
+def consultas_da_leitura(
+    ctx: ContextoConsolidado,
+    f: Fontes,
+    pos: Posicao,
+    vendedores: Sequence[str] | None,
+    atraso: tuple[int, int],
+) -> dict[str, Consulta]:
     consultas: dict[str, Consulta] = {}
     if f.receber:
         consultas["receber"] = consulta_lado(ctx, f.receber, "cliente", pos, vendedores)
         consultas["clientes"] = consulta_pessoas(
-            ctx, f.receber, "cliente", f.clientes, pos, vendedores, atraso, com_limite
+            ctx, f.receber, "cliente", f.clientes, pos, vendedores, atraso, _com_limite(f)
         )
     if f.pagar:
         consultas["pagar"] = consulta_lado(ctx, f.pagar, "fornecedor", pos, None)
         consultas["fornecedores"] = consulta_pessoas(
             ctx, f.pagar, "fornecedor", f.fornecedores, pos, None, TODOS_OS_ATRASOS, False
         )
-    linhas = em_uma_ida(conn, consultas)
+    return consultas
+
+
+def leitura_das_linhas(linhas: Mapping[str, list[Any]], f: Fontes) -> Leitura:
+    """As linhas de `consultas_da_leitura`."""
+    com_limite = _com_limite(f)
     leitura = Leitura()
     if f.receber:
         leitura.receber = lado_das_linhas(linhas["receber"])
@@ -808,21 +841,32 @@ def montar(
             escolher(None, valor)
         return Conteudo()
 
-    vendedor_o: Opcoes | None = None
-    nomes_vendedores: dict[str, str | None] = {}
-    if f.receber and tem_papel(f.receber, "vendedor"):
-        inicio = em_uma_ida(conn, _consulta_vendedores(ctx, f))
-        nomes_vendedores = {r["codigo"]: r["nome"] for r in inicio.get("cadastro", [])}
-        vendedor_o = opcoes_vendedor((r["vendedor"] for r in inicio["codigos"]), nomes_vendedores)
     atraso_o = ATRASO if f.receber else None
-    filtros = [o.filtro for o in (vendedor_o, atraso_o) if o is not None]
-    vendedores = escolher(vendedor_o, pedidos.get("vendedor"))
     faixa = escolher(atraso_o, pedidos.get("atraso"))
     atraso = ATRASOS[faixa[0]] if faixa else TODOS_OS_ATRASOS
-
     hoje = recorte(escolhido, carga.data_snapshot).posicao
     pos = posicao(conn, ctx, hoje)
-    leitura = ler(conn, ctx, f, pos, vendedores, atraso)
+
+    vendedor_o: Opcoes | None = None
+    nomes_vendedores: dict[str, str | None] = {}
+    leitura: Leitura | None = None
+    if f.receber and tem_papel(f.receber, "vendedor"):
+        if pedidos.get("vendedor") is None:
+            # sem vendedor escolhido, a leitura não depende da lista: as duas numa ida
+            consultas = {
+                **_consulta_vendedores(ctx, f),
+                **consultas_da_leitura(ctx, f, pos, None, atraso),
+            }
+            inicio = em_uma_ida(conn, consultas)
+            leitura = leitura_das_linhas(inicio, f)
+        else:
+            inicio = em_uma_ida(conn, _consulta_vendedores(ctx, f))
+        nomes_vendedores = {r["codigo"]: r["nome"] for r in inicio.get("cadastro", [])}
+        vendedor_o = opcoes_vendedor((r["vendedor"] for r in inicio["codigos"]), nomes_vendedores)
+    filtros = [o.filtro for o in (vendedor_o, atraso_o) if o is not None]
+    vendedores = escolher(vendedor_o, pedidos.get("vendedor"))
+    if leitura is None:
+        leitura = ler(conn, ctx, f, pos, vendedores, atraso)
     fs = farois(conn, ctx, hoje)
     calc = Calculo(pos=pos, leitura=leitura, farois=fs, por_vendedor=vendedores is not None)
 
@@ -1174,15 +1218,16 @@ def cartao_dois_lados(c: Calculo) -> CartaoDoisLados | None:
 
 
 def chance(p: Pessoa) -> Celula:
-    """Chance de receber pelo histórico do cliente."""
+    """Chance de receber pelo histórico do cliente. O `ordem` põe a maior chance primeiro na
+    ordem decrescente; "sem histórico" vai sem ele (para o fim)."""
     if not p.historico:
         return Celula(valor="sem histórico", tom="apagado")
     pago = (p.historico_pago or ZERO) / p.historico * CEM
     if pago >= CHANCE_ALTA:
-        return Celula(pill=PillComRotulo(status="saudavel", rotulo="Alta"))
+        return Celula(pill=PillComRotulo(status="saudavel", rotulo="Alta"), ordem=3)
     if pago >= CHANCE_MEDIA:
-        return Celula(pill=PillComRotulo(status="atencao", rotulo="Média"))
-    return Celula(pill=PillComRotulo(status="critico", rotulo="Baixa"))
+        return Celula(pill=PillComRotulo(status="atencao", rotulo="Média"), ordem=2)
+    return Celula(pill=PillComRotulo(status="critico", rotulo="Baixa"), ordem=1)
 
 
 def _fundo_atraso(dias: int) -> Status:
@@ -1233,6 +1278,9 @@ def cartao_quem_cobrar(
             nome = nome_vendedor(p.vendedor)
             celulas.append(Celula(valor=nome) if nome else Celula(valor="–", tom="apagado"))
         linhas.append(LinhaTabela(celulas=celulas))
+    filtros = [FiltroTabela(coluna=3, rotulo="Chance", todos="Todas as chances")]
+    if nome_vendedor is not None:
+        filtros.append(FiltroTabela(coluna=4, rotulo="Vendedor", todos="Todos os vendedores"))
     return CartaoTabela(
         id="quem-cobrar",
         tipo="tabela",
@@ -1243,6 +1291,7 @@ def cartao_quem_cobrar(
         colunas=colunas,
         linhas=linhas,
         vazio="Nenhum título vencido com esses filtros.",
+        filtros=filtros,
     )
 
 
@@ -1352,6 +1401,8 @@ def cartao_safra(c: Calculo) -> CartaoTabela | None:
             ColunaTabela(rotulo="90 dias", alinhar="centro"),
         ],
         linhas=linhas,
+        # as safras em sequência
+        ordenar=False,
     )
 
 
@@ -1541,11 +1592,14 @@ def indicadores_mensais(
     if not f.receber and not f.pagar:
         return None
     pos = posicao(conn, ctx, ultimo_dia_do_mes(ate) + timedelta(days=1))
+    # só o que a tabela usa: prazos (pagos) dos dois lados e inadimplência (série) do receber
     consultas: dict[str, Consulta] = {}
     if f.receber:
-        consultas["receber"] = consulta_lado(ctx, f.receber, "cliente", pos, None)
+        consultas["receber"] = consulta_lado(
+            ctx, f.receber, "cliente", pos, None, partes=("serie", "pagos")
+        )
     if f.pagar:
-        consultas["pagar"] = consulta_lado(ctx, f.pagar, "fornecedor", pos, None)
+        consultas["pagar"] = consulta_lado(ctx, f.pagar, "fornecedor", pos, None, partes=("pagos",))
     linhas = em_uma_ida(conn, consultas)
     receber = lado_das_linhas(linhas["receber"]) if f.receber else None
     pagar = lado_das_linhas(linhas["pagar"]) if f.pagar else None

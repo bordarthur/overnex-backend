@@ -25,6 +25,7 @@ from app.telas.paineis.contrato import (
     CartaoDoisLados,
     CartaoJanelas,
     CartaoTabela,
+    FiltroTabela,
     PainelPayload,
     PillComRotulo,
 )
@@ -196,15 +197,15 @@ def leituras(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
     def em_uma_ida(conn: Any, consultas: dict[str, Any]) -> dict[str, Any]:
         estado["chamadas"].append(sorted(consultas))
-        if "codigos" in consultas:
-            return {
-                "codigos": [{"vendedor": "1"}, {"vendedor": "2"}],
-                "cadastro": [{"codigo": "1", "nome": "DIEGO ALVES"}, {"codigo": "2", "nome": None}],
-            }
-        linhas = {"receber": estado["receber"], "clientes": CLIENTES}
-        if "pagar" in consultas:
-            linhas |= {"pagar": estado["pagar"], "fornecedores": FORNECEDORES}
-        return linhas
+        linhas = {
+            "codigos": [{"vendedor": "1"}, {"vendedor": "2"}],
+            "cadastro": [{"codigo": "1", "nome": "DIEGO ALVES"}, {"codigo": "2", "nome": None}],
+            "receber": estado["receber"],
+            "clientes": CLIENTES,
+            "pagar": estado["pagar"],
+            "fornecedores": FORNECEDORES,
+        }
+        return {nome: linhas[nome] for nome in consultas}
 
     monkeypatch.setattr(rp, "fontes", lambda conn, ctx: estado["fontes"])
     monkeypatch.setattr(rp, "em_uma_ida", em_uma_ida)
@@ -262,6 +263,8 @@ def test_chance_de_receber() -> None:
     assert chance(75).pill == PillComRotulo(status="atencao", rotulo="Média")
     assert chance(10).pill == PillComRotulo(status="critico", rotulo="Baixa")
     assert chance(None).valor == "sem histórico"
+    # o front ordena a pílula pelo `ordem`; sem histórico vai para o fim
+    assert [chance(x).ordem for x in (95, 75, 10, None)] == [3, 2, 1, None]
 
 
 def test_opcoes_de_vendedor_pelo_nome_do_cadastro() -> None:
@@ -319,7 +322,15 @@ def test_tela_completa(leituras: dict[str, Any]) -> None:
         "prazos",
         "limite-credito",
     ]
-    # só as duas idas: vendedores e a leitura principal
+    # sem vendedor escolhido, uma ida só: vendedores e a leitura principal juntos
+    assert leituras["chamadas"] == [
+        ["cadastro", "clientes", "codigos", "fornecedores", "pagar", "receber"],
+    ]
+
+
+def test_com_vendedor_escolhido_a_leitura_espera_a_lista(leituras: dict[str, Any]) -> None:
+    # o vendedor pedido é conferido contra a lista antes de filtrar a leitura: duas idas
+    _montar(pedidos={"vendedor": "diego-alves"})
     assert leituras["chamadas"] == [
         ["cadastro", "codigos"],
         ["clientes", "fornecedores", "pagar", "receber"],
@@ -433,6 +444,11 @@ def test_quem_cobrar(leituras: dict[str, Any]) -> None:
     assert sem_nome.celulas[0].etiqueta is None
     assert sem_nome.celulas[2].fundo == "critico"
     assert sem_nome.celulas[4].valor == "Vendedor 2"
+    assert tabela.filtros == [
+        FiltroTabela(coluna=3, rotulo="Chance", todos="Todas as chances"),
+        FiltroTabela(coluna=4, rotulo="Vendedor", todos="Todos os vendedores"),
+    ]
+    assert tabela.ordenar is None
 
 
 def test_pagar_por_semana(leituras: dict[str, Any]) -> None:
@@ -449,6 +465,8 @@ def test_pagar_por_semana(leituras: dict[str, Any]) -> None:
 def test_safra_ainda_nao(leituras: dict[str, Any]) -> None:
     tabela = _cartao(_montar(), "inadimplencia-safra")
     agosto, setembro = tabela.linhas[-2:]
+    # as safras ficam em sequência: o cabeçalho não ordena
+    assert tabela.ordenar is False
 
     assert agosto.celulas[0].valor == "ago-26"
     assert agosto.celulas[1].valor.valor == D("10.20")
@@ -500,6 +518,8 @@ def test_sem_vendedor_nos_titulos(leituras: dict[str, Any]) -> None:
     c = _montar()
     assert [f.id for f in c.filtros] == ["atraso"]
     assert [x.rotulo for x in _cartao(c, "quem-cobrar").colunas][-1] == "Chance"
+    # sem a coluna Vendedor, sem o filtro dela
+    assert [f.rotulo for f in _cartao(c, "quem-cobrar").filtros] == ["Chance"]
     with pytest.raises(HTTPException):
         _montar({"vendedor": "diego-alves"})
 

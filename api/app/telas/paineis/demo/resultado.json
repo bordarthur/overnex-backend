@@ -2955,6 +2955,7 @@
     {
       "id": "tabela-financeira",
       "tipo": "tabela",
+      "ordenar": false,
       "variante": "tendencia",
       "largura": 12,
       "titulo": "Tabela financeira mês a mês",

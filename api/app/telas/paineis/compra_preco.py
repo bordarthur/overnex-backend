@@ -12,8 +12,9 @@ regras D-09, D-10 e D-18; confirmar com a LANN, ver TODO.md):
 
 - **Meses:** do mês de um ano antes ao mês da carga (13 pontos; o último, aberto, até a
   data da carga). "Em 12 meses" é o mês da carga contra o mesmo mês de um ano antes; "3
-  meses", contra o terceiro mês antes. Se o mês da carga ainda não tem venda (dia 1º), tudo
-  vai até o fim do mês anterior, que passa a ser o "mês da carga".
+  meses", contra o terceiro mês antes. Se o mês da carga ainda não tem item para comparar
+  (nenhum vendido, com preço, nele e no mesmo mês de um ano antes: o começo do mês), tudo vai
+  até o fim do mês anterior, que passa a ser o "mês da carga".
 - **Preço e custo médios** de um item no mês: valor ÷ quantidade e custo ÷ quantidade das
   vendas. **Por kg:** por enquanto, a quantidade de todo item conta como kg (o cadastro ainda
   não diz a unidade de venda, regra D-10).
@@ -49,7 +50,7 @@ from psycopg import sql
 
 from app.core.db import em_uma_ida
 from app.seguranca.acesso import ContextoConsolidado
-from app.telas.calendario import ultimo_dia_do_mes
+from app.telas.calendario import menos_meses, ultimo_dia_do_mes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis.base import (
@@ -62,13 +63,19 @@ from app.telas.paineis.base import (
     coluna,
     em_fileiras,
     escolher,
+    lidos,
     mediana,
     parametros,
     rotulo,
     selecao,
     slug,
+    um_por_codigo,
 )
-from app.telas.paineis.carteira import COLUNAS_DEVOLUCAO, menos_meses
+from app.telas.paineis.carteira import (
+    COLUNAS_DEVOLUCAO,
+    DEVOLUCAO_ATENCAO,
+    status_devolucao,
+)
 from app.telas.paineis.compras import (
     CAMPOS_COMPRAS,
     CAMPOS_FORNECEDOR,
@@ -111,14 +118,13 @@ from app.telas.paineis.contrato import (
     Seletor,
 )
 from app.telas.paineis.estoque import CAMPOS_ITEM, COLUNAS_ITEM
-from app.telas.paineis.formato import CEM, brl, pct, pct_texto, q, qtd
+from app.telas.paineis.formato import CEM, brl, cru, pct, pct_texto, q, qtd
 from app.telas.visao_geral.contra_referencia import rotulo_eixo
 from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
 from app.telas.visao_geral.texto import moeda, numero
 from app.telas.visao_geral.vendas import filtro_empresa, mes_menos, tabelas_do_cliente
 
 ZERO = Decimal(0)
-UM = Decimal(1)
 MESES = 13
 CURVA_A = Decimal(80)
 # cada linha leva o gráfico de 13 meses e os fornecedores na abertura (~3,5 KB): 50 linhas
@@ -132,8 +138,6 @@ REPASSE_CRITICO = Decimal(55)
 REPASSE_ATENCAO = Decimal(90)
 # margem do mês até 2 p.p. abaixo da média: atenção; mais, crítico
 TOLERANCIA_MARGEM = Decimal(2)
-DEVOLUCAO_ATENCAO = Decimal(2)
-DEVOLUCAO_CRITICO = Decimal(5)
 MOTIVOS = 6
 NA_TABELA_DEVOLUCOES = 10
 SEM_MOTIVO = "Sem motivo"
@@ -318,11 +322,6 @@ def curva_a(d: DadosPreco) -> set[str]:
         saida.add(p)
         acumulado += venda[p]
     return saida
-
-
-def tem_venda_no_mes(d: DadosPreco) -> bool:
-    """Algum item com venda no mês da carga (sem isso, a lista de itens sai vazia)."""
-    return any(d.meses[-1] in serie for serie in d.vendas.values())
 
 
 def itens(d: DadosPreco) -> list[Item]:
@@ -756,10 +755,6 @@ COLUNAS_ITENS = [
 ]
 
 
-def _cru(v: Decimal) -> float:
-    return float(q(v, 4))
-
-
 def _tom_margem(i: Item) -> Status | None:
     queda = i.margem_antes - i.margem_hoje
     if queda >= TOLERANCIA_MARGEM:
@@ -879,27 +874,27 @@ def lista_itens(
                         com_sinal=True,
                         tom="critico" if i.alta_custo > i.alta_preco else None,
                         sub=_sub_unitario(i.hoje.custo_unitario, alta_custo3),
-                        ordem=_cru(i.alta_custo),
+                        ordem=cru(i.alta_custo),
                     ),
                     Celula(
                         valor=pct(i.alta_preco),
                         com_sinal=True,
                         sub=_sub_unitario(i.hoje.preco, alta_preco3),
-                        ordem=_cru(i.alta_preco),
+                        ordem=cru(i.alta_preco),
                     ),
                     Celula(
                         valor=pct(i.margem_hoje),
                         negrito=True,
                         tom=_tom_margem(i),
                         sub=f"era {pct_texto(i.margem_antes)}",
-                        ordem=_cru(i.margem_hoje),
+                        ordem=cru(i.margem_hoje),
                     ),
                     Celula(
                         valor=Valor(valor=q(efeito), unidade="brl", casas_mil=1),
                         com_sinal=True,
                         tom="critico" if efeito < 0 else "saudavel" if efeito > 0 else None,
                         sub="por mês",
-                        ordem=_cru(efeito),
+                        ordem=cru(efeito),
                     ),
                     Celula(
                         valor=d.nomes.get(p.fornecedor) or p.fornecedor,
@@ -1164,12 +1159,6 @@ def cartao_motivos(d: DadosPreco, devolucoes: Sequence[Devolucao]) -> CartaoBarr
     )
 
 
-def _status_devolucao(p: Decimal | None) -> Status | None:
-    if p is None or p < DEVOLUCAO_ATENCAO:
-        return None
-    return "critico" if p >= DEVOLUCAO_CRITICO else "atencao"
-
-
 def tabela_devolucoes(
     d: DadosPreco, devolucoes: Sequence[Devolucao], compras: Sequence[CompraFornecedorItem]
 ) -> CartaoTabela | None:
@@ -1203,7 +1192,7 @@ def tabela_devolucoes(
                         valor=Valor(valor=q(soma[p]), unidade="brl", casas_mil=1),
                         sub=f"{numero(quilos)} kg" if quilos > 0 else None,
                     ),
-                    Celula(valor=pct(parte), fundo=_status_devolucao(parte))
+                    Celula(valor=pct(parte), fundo=status_devolucao(parte))
                     if parte is not None
                     else Celula(valor="—", tom="apagado"),
                     Celula(valor=motivo, sub=principal.get(p)),
@@ -1224,7 +1213,7 @@ def tabela_devolucoes(
             ]
             if p in principal:
                 texto.append(Trecho(texto=f" Leve ao {principal[p]} junto com o preço."))
-            chamada = Chamada(status=_status_devolucao(parte) or "atencao", texto=texto)
+            chamada = Chamada(status=status_devolucao(parte) or "atencao", texto=texto)
     return CartaoTabela(
         id="devolucoes-produto",
         tipo="tabela",
@@ -1413,14 +1402,7 @@ def _consultas(ctx: ContextoConsolidado, ref: date) -> dict[str, Consulta] | Non
     }
     if itens_:
         consultas["itens"] = (
-            sql.SQL(
-                """
-                select distinct on (codigo) codigo, nome, secao
-                  from ({i}) i
-                 where codigo is not null
-                 order by codigo, nome is null
-                """
-            ).format(i=selecao(itens_, CAMPOS_CADASTRO, filtro)),
+            um_por_codigo(selecao(itens_, CAMPOS_CADASTRO, filtro), "nome, secao"),
             p,
         )
     if compras:
@@ -1440,14 +1422,11 @@ def _consultas(ctx: ContextoConsolidado, ref: date) -> dict[str, Consulta] | Non
         )
     if cadastro:
         consultas["fornecedores"] = (
-            sql.SQL(
-                """
-                select distinct on (codigo) codigo, coalesce(nome, razao) as nome
-                  from ({f}) f
-                 where codigo is not null
-                 order by codigo, nome is null, razao is null
-                """
-            ).format(f=selecao(cadastro, CAMPOS_FORNECEDOR, filtro)),
+            um_por_codigo(
+                selecao(cadastro, CAMPOS_FORNECEDOR, filtro),
+                "coalesce(nome, razao) as nome",
+                ("nome", "razao"),
+            ),
             p,
         )
     if devolucoes:
@@ -1517,6 +1496,14 @@ def ler_dados(ctx: ContextoConsolidado, ref: date) -> DadosPreco | None:
     return dados_das_linhas(ref, em_uma_ida(ctx.sessao.conn, consultas))
 
 
+def _ler_com_itens(ctx: ContextoConsolidado, ref: date) -> DadosPreco | None:
+    """Até `ref`; sem item para comparar nesse mês, até o fim do mês anterior."""
+    dados = ler_dados(ctx, ref)
+    if dados is not None and not itens(dados):
+        dados = ler_dados(ctx, ref.replace(day=1) - timedelta(days=1))
+    return dados
+
+
 def montar(
     ctx: ContextoConsolidado,
     escolhido: date | None,
@@ -1525,12 +1512,12 @@ def montar(
     a_decidir: bool = False,
 ) -> Conteudo:
     """O retrato até a carga (`escolhido` não vale: a tela não tem mês). Sem vendas com
-    quantidade: nenhum filtro vale. Mês da carga ainda sem venda (o dia 1º, ou o sistema do
-    cliente atrasado): o retrato vai até o fim do mês anterior, com uma ida a mais ao banco."""
-    ref = carga.data_snapshot
-    dados = ler_dados(ctx, ref)
-    if dados is not None and not tem_venda_no_mes(dados):
-        dados = ler_dados(ctx, ref.replace(day=1) - timedelta(days=1))
+    quantidade: nenhum filtro vale. Mês da carga ainda sem item para comparar (o começo do
+    mês, ou o sistema do cliente atrasado): o retrato vai até o fim do mês anterior, com uma ida
+    a mais ao banco. Não basta ter venda no mês: com um ou dois dias, pode haver venda sem
+    nenhum item que também tenha preço no mesmo mês de um ano antes (PJ Cortes, 02/12/2026)."""
+    # o recorte não muda a leitura: em cache, sem ele (ver base.lidos)
+    dados = lidos("compra-preco", lambda: _ler_com_itens(ctx, carga.data_snapshot))
     if dados is None:
         if pedidos.get("recorte") not in (None, TODAS):
             escolher(None, pedidos.get("recorte"))

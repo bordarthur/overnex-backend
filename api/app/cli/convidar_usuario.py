@@ -38,14 +38,14 @@ import psycopg
 from psycopg.rows import DictRow, dict_row
 from pydantic import ValidationError
 
+from app.admin.convites import EMAIL
 from app.auth.gotrue import GoTrue, GoTrueErro, GoTrueIndisponivel
 from app.core.config import DOMINIOS_ADMIN_PADRAO, ConfigCadastro, email_de_admin
 from app.seguranca import perfis
 
 PERFIS = tuple(p.id for p in perfis.PERFIS)
-SESSOES = (30, 60, 240, 480, 720, 1440)
-# acima disto, só Admin BORD
-SESSAO_MAXIMA_COMUM = 720
+SESSOES = perfis.SESSOES
+SESSAO_MAXIMA_COMUM = perfis.SESSAO_MAXIMA_COMUM
 
 
 class CadastroInvalido(Exception):
@@ -256,7 +256,8 @@ def _pedido(argv: Sequence[str] | None) -> Pedido | str:
     args = parser.parse_args(argv)
 
     email = args.email.strip().lower()
-    if "@" not in email:
+    # o mesmo formato mínimo da Gestão
+    if not EMAIL.fullmatch(email):
         parser.error("--email inválido")
     if args.reenviar:
         if args.nome or args.perfil or args.cliente or args.sessao:

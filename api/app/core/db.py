@@ -39,7 +39,7 @@ INSERIR_LOG_ACESSO = """
     values (%s, %s, %s, %s, %s, %s, %s, %s)
 """
 # último uso da sessão de login, dentro do limite da pessoa (migration 28; ver
-# app/auth/uso.py)
+# app/auth/cadastro.py)
 USAR_SESSAO = "select seg.usar_sessao(%s, %s)"
 SQL_RLS = "select set_config('app.usuario_id', %s, true), set_config('app.cliente_id', %s, true)"
 
@@ -107,14 +107,16 @@ class Sessao:
     # com ele (e o session_id no token), o commit registra o pedido como uso da sessão de
     # login, dentro do limite da pessoa. False = não registra (pré-montagem, testes)
     registrar_uso: bool = False
+    # o uso já registrado nesta requisição (por confirmar_agora): não se grava de novo no fim
+    uso_registrado: list[bool] = field(default_factory=list)
 
 
 def _gravar_logs_e_confirmar(sessao: Sessao) -> None:
-    """Insere os logs pendentes, registra o uso da sessão de login e faz o commit numa ida
-    ao banco só (pipeline)."""
+    """Insere os logs pendentes, registra o uso da sessão de login (uma vez por requisição) e
+    faz o commit numa ida ao banco só (pipeline)."""
     conn, logs = sessao.conn, sessao.logs
     sessao_id = sessao.usuario.sessao_id
-    usar = sessao.registrar_uso and sessao_id is not None
+    usar = sessao.registrar_uso and sessao_id is not None and not sessao.uso_registrado
     if not logs and not usar:
         conn.commit()
         return
@@ -125,6 +127,8 @@ def _gravar_logs_e_confirmar(sessao: Sessao) -> None:
             if usar:
                 cur.execute(USAR_SESSAO, (sessao_id, sessao.usuario.id_autenticacao))
         conn.commit()
+    if usar:
+        sessao.uso_registrado.append(True)
 
 
 def get_sessao(

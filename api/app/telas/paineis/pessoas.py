@@ -84,6 +84,7 @@ from app.telas.paineis.contrato import (
     ColunaTabela,
     DetalheLista,
     Escala,
+    FiltroTabela,
     GraficoBarras,
     GraficoCartao,
     GraficoEmpilhado,
@@ -1105,7 +1106,11 @@ def nomes_cargos(
             nomes = {r["pessoa"]: nome_exibido(r["nomes"]) for r in lido["nomes"]}
             linhas = linhas_nomes(folha, max(meses), nomes)
     return TabelaNomes(
-        subtitulo=SUBTITULO_NOMES, colunas=COLUNAS_NOMES, linhas=linhas, vazio=VAZIO_NOMES
+        subtitulo=SUBTITULO_NOMES,
+        colunas=COLUNAS_NOMES,
+        linhas=linhas,
+        vazio=VAZIO_NOMES,
+        filtros=[FiltroTabela(coluna=1, rotulo="Cargo", todos="Todos os cargos")],
     )
 
 
@@ -1319,7 +1324,8 @@ def cartao_produtividade(folha: Folha, p: Periodo, setores: list[str]) -> Cartao
             ColunaTabela(rotulo="Setor"),
             ColunaTabela(rotulo="Pessoas", ocultar_no_celular=True),
             ColunaTabela(rotulo="Indicador", alinhar="esquerda", ocultar_no_celular=True),
-            ColunaTabela(rotulo=nome_mes(p.ref).capitalize()),
+            # cada linha é um indicador diferente: os números não se comparam
+            ColunaTabela(rotulo=nome_mes(p.ref).capitalize(), ordenavel=False),
             ColunaTabela(rotulo=f"vs {MESES_MEDIA}m"),
             ColunaTabela(rotulo=f"{len(p.janela)} meses", ocultar_no_celular=True),
         ],

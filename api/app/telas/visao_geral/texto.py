@@ -24,11 +24,6 @@ def moeda(valor: Decimal) -> str:
     return f"R$ {_pt(a, 0)}"
 
 
-def inteiro(valor: int) -> str:
-    """12345 → "12.345"."""
-    return _pt(Decimal(valor), 0)
-
-
 def moeda_sinal(valor: Decimal) -> str:
     """Como `moeda`, com "-" na frente do valor negativo: -R$ 51 mil."""
     return ("-" if valor < 0 else "") + moeda(valor)

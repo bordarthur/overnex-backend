@@ -20,11 +20,15 @@ concurrency:
 jobs:
   snapshot:
     runs-on: ubuntu-24.04   # fixo: o driver ODBC da Microsoft depende da versão do Ubuntu
+    # sem ele, o padrão do GitHub é 6 h: um banco travado seguraria a carga do dia esse tempo
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: jobs/snapshot/requirements.txt
       - name: Instalar driver ODBC 18 (se não vier no runner)
         run: |
           if ! odbcinst -q -d -n "ODBC Driver 18 for SQL Server" > /dev/null 2>&1; then

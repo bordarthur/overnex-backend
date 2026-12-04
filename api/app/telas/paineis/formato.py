@@ -39,6 +39,26 @@ def dias(v: Decimal) -> Valor:
     return Valor(valor=q(v, 1), unidade="dias", casas=0)
 
 
+def cru(v: Decimal) -> float:
+    """O número sem unidade, para os pontos dos gráficos."""
+    return float(q(v, 4))
+
+
+def plural(n: int, um: str, varios: str) -> str:
+    """1 cliente, 1.250 clientes."""
+    return f"{numero(Decimal(n))} {um if n == 1 else varios}"
+
+
+def dias_texto(d: Decimal) -> str:
+    """12 → "12"; 7,5 → "7,5"."""
+    return numero(d, 0 if d == d.to_integral_value() else 1)
+
+
+def dia_mes(d: date) -> str:
+    """12/10."""
+    return f"{d:%d/%m}"
+
+
 def mais(v: Decimal) -> str:
     """Valor com sinal: +R$ 120 mil, -R$ 50 mil."""
     return ("-" if v < 0 else "+") + moeda(v)

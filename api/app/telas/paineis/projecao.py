@@ -43,7 +43,7 @@ from app.core.cache import existe
 from app.core.db import Conexao, em_uma_ida
 from app.farol.parametro import Farol, farol, parametros_do_cliente, vigente
 from app.seguranca.acesso import ContextoConsolidado
-from app.telas.calendario import feriados, mais_dias_uteis, ultimo_dia_do_mes
+from app.telas.calendario import feriados, mais_dias_uteis, ultimo_dia_do_mes, util
 from app.telas.contrato import Status
 from app.telas.moldura import MESES
 from app.telas.paineis.base import Opcoes, Tipo, meses_antes, parametros, selecao
@@ -80,7 +80,7 @@ from app.telas.paineis.contrato import (
     ReferenciaLinha,
     SerieLinha,
 )
-from app.telas.paineis.formato import SEMANA, brl, q
+from app.telas.paineis.formato import CEM, SEMANA, brl, dia_mes, q
 from app.telas.paineis.provisoes import (
     DIVIDA,
     GRUPOS,
@@ -99,8 +99,10 @@ from app.telas.visao_geral.financeiro import (
     COLUNAS_PAGAR,
     COLUNAS_RECEBER,
     DIAS_COMPENSACAO,
+    datas_do_titulo,
     media_paga,
     meses_pagos,
+    titulo_valido,
     ultimo_vencimento_vencido,
 )
 from app.telas.visao_geral.texto import moeda, moeda_sinal, numero
@@ -113,7 +115,6 @@ from app.telas.visao_geral.vendas import (
 )
 
 ZERO = Decimal(0)
-CEM = Decimal(100)
 DIAS = 60
 JANELA = 30
 # títulos carregados mais de tantos dias úteis depois de D0: nota no saldo projetado
@@ -165,8 +166,6 @@ class Titulos:
     pagos: Mapping[date, Decimal] = field(default_factory=dict)
     # fim de mês → (vencido, em aberto) do a receber
     serie_receber: Mapping[date, tuple[Decimal, Decimal]] = field(default_factory=dict)
-    tem_receber: bool = False
-    tem_pagar: bool = False
 
 
 @dataclass(frozen=True)
@@ -208,10 +207,6 @@ class Entrada:
     def meses_media(self, n: int) -> list[date]:
         """Os `n` meses fechados antes de `mes_aberto` que têm caixa no realizado."""
         return [m for m in meses_antes(self.mes_aberto, n) if m in self.meses_com_caixa]
-
-
-def util(dia: date, fer: Feriados) -> bool:
-    return dia.weekday() < 5 and dia not in fer
 
 
 def proximo_util(dia: date, fer: Feriados) -> date:
@@ -503,10 +498,6 @@ class Projecao:
 # ---------- textos ----------
 
 
-def _dia(d: date) -> str:
-    return f"{d:%d/%m}"
-
-
 def _periodo_texto(periodo: str) -> str:
     """ "do último mês", "de 6 meses"."""
     n = PERIODOS[periodo][1]
@@ -553,7 +544,9 @@ def cartao_saldo(p: Projecao, visao: Visao) -> CartaoGraficos:
         subtitulo = "Só títulos a receber e a pagar já lançados no sistema."
         if chamada is not None:
             subtitulo += " Como faltam saídas (veja o alerta), a linha tende a subir."
-    marcadores = [Marcador(serie=0, i=0, rotulo=f"{moeda_sinal(saldos[0])} em {_dia(p.dias[0])}")]
+    marcadores = [
+        Marcador(serie=0, i=0, rotulo=f"{moeda_sinal(saldos[0])} em {dia_mes(p.dias[0])}")
+    ]
     if visao == PROVISOES:
         i = min(range(len(saldos)), key=lambda k: saldos[k])
         if i != 0:
@@ -561,7 +554,7 @@ def cartao_saldo(p: Projecao, visao: Visao) -> CartaoGraficos:
                 Marcador(
                     serie=0,
                     i=i,
-                    rotulo=f"Menor saldo {moeda_sinal(saldos[i])} em {_dia(p.dias[i])}",
+                    rotulo=f"Menor saldo {moeda_sinal(saldos[i])} em {dia_mes(p.dias[i])}",
                 )
             )
     notas: list[str] = []
@@ -571,7 +564,7 @@ def cartao_saldo(p: Projecao, visao: Visao) -> CartaoGraficos:
         e.d0, DIAS_UTEIS_NOTA, set(e.feriados)
     ):
         notas.append(
-            f"O caixa realizado vai até {_dia(e.d0)}; os títulos, até {_dia(e.data_titulos)}."
+            f"O caixa realizado vai até {dia_mes(e.d0)}; os títulos, até {dia_mes(e.data_titulos)}."
         )
     return CartaoGraficos(
         id="saldo-projetado",
@@ -587,8 +580,8 @@ def cartao_saldo(p: Projecao, visao: Visao) -> CartaoGraficos:
                 grafico=GraficoLinhas(
                     tipo="linhas",
                     unidade="brl",
-                    rotulos=[_dia(d) for d in p.dias],
-                    titulos=[f"{_dia(d)} · {SEMANA[d.weekday()]}" for d in p.dias],
+                    rotulos=[dia_mes(d) for d in p.dias],
+                    titulos=[f"{dia_mes(d)} · {SEMANA[d.weekday()]}" for d in p.dias],
                     series=[
                         SerieLinha(
                             nome="Saldo projetado",
@@ -743,7 +736,7 @@ def cartao_semanas(p: Projecao, visao: Visao) -> CartaoTabela:
                 separar=True if novo_mes and mes_anterior is not None else None,
                 celulas=[
                     Celula(
-                        valor=f"{_dia(primeiro)} a {_dia(ultimo)}",
+                        valor=f"{dia_mes(primeiro)} a {dia_mes(ultimo)}",
                         marca=MESES_CURTOS[ultimo.month - 1] if novo_mes else None,
                     ),
                     Celula(valor=brl(entradas)),
@@ -773,6 +766,8 @@ def cartao_semanas(p: Projecao, visao: Visao) -> CartaoTabela:
             ColunaTabela(rotulo="Menor saldo"),
         ],
         linhas=linhas,
+        # as semanas em sequência
+        ordenar=False,
     )
 
 
@@ -780,7 +775,7 @@ def _personalizado(escolha: EscolhaGrupo) -> str | None:
     if escolha.valor is None:
         return None
     quem = f" por {escolha.por}" if escolha.por else ""
-    quando = f" em {_dia(escolha.em)}" if escolha.em else ""
+    quando = f" em {dia_mes(escolha.em)}" if escolha.em else ""
     return f"personalizado{quem}{quando}"
 
 
@@ -852,12 +847,12 @@ def cartao_pago_lancado(p: Projecao) -> CartaoGraficos | None:
     grupos += [
         GrupoBarras(
             rotulo=f"{JANELA} d",
-            titulo=f"Próximos {JANELA} dias ({_dia(j1[0])} a {_dia(j1[-1])})",
+            titulo=f"Próximos {JANELA} dias ({dia_mes(j1[0])} a {dia_mes(j1[-1])})",
             barras=[Barra(nome="Lançado", valor=q(p.pagar1, 0), estilo=status1)],
         ),
         GrupoBarras(
             rotulo=f"{DIAS} d",
-            titulo=f"{JANELA + 1} a {DIAS} dias ({_dia(j2[0])} a {_dia(j2[-1])})",
+            titulo=f"{JANELA + 1} a {DIAS} dias ({dia_mes(j2[0])} a {dia_mes(j2[-1])})",
             barras=[Barra(nome="Lançado", valor=q(p.pagar2, 0), estilo=status2)],
         ),
     ]
@@ -939,7 +934,7 @@ def cartao_para_onde(p: Projecao) -> CartaoBarrasHorizontais | None:
         largura=6,
         titulo=f"Para onde vai o caixa em {JANELA} dias",
         subtitulo=(
-            f"Saídas previstas de {_dia(p.janela1[0])} a {_dia(p.janela1[-1])}, lançadas e "
+            f"Saídas previstas de {dia_mes(p.janela1[0])} a {dia_mes(p.janela1[-1])}, lançadas e "
             "provisionadas"
         ),
         escala=Escala(unidade="brl"),
@@ -988,15 +983,12 @@ def consulta_por_dia(
 # a série do vencido ÷ em aberto nos fins de mês (vazia sem `dias`)
 SQL_TITULOS = """
     with t as materialized (
-        select t.emissao,
-               coalesce(t.vencimento, t.emissao) as vencimento,
-               -- antes de 1901: data vazia gravada como 1899/1900
-               case when t.pagamento >= date '1901-01-01' then t.pagamento end as pagamento,
+        select {datas},
                t.valor,
                {conta} as conta
           from ({linhas}) t
           {juncao}
-         where t.emissao is not null and t.valor > 0
+         where {valido}
     ),
     fim as (
         select * from unnest(%(dias)s::date[], %(limites)s::date[]) as f (dia, limite)
@@ -1046,7 +1038,11 @@ def consulta_titulos(
             "left join cfg.conta_dre g on g.cliente_id = %(cliente)s and g.conta = t.conta"
         )
     return sql.SQL(SQL_TITULOS).format(
-        linhas=de_todas(tabelas, campos, filtro_empresa(ctx)), conta=conta, juncao=juncao
+        datas=datas_do_titulo("t"),
+        valido=titulo_valido("t"),
+        linhas=de_todas(tabelas, campos, filtro_empresa(ctx)),
+        conta=conta,
+        juncao=juncao,
     ), {
         "cliente": ctx.cliente_id,
         "empresas": list(ctx.empresas),
@@ -1084,8 +1080,6 @@ def titulos_das_linhas(
         pagar=a_pagar,
         pagos=pagos,
         serie_receber=serie,
-        tem_receber=receber is not None,
-        tem_pagar=pagar is not None,
     )
 
 

@@ -86,7 +86,7 @@ from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import dias_uteis, feriados, ultimo_dia_do_mes
 from app.telas.contrato import Status
 from app.telas.moldura import MESES, UltimaCarga
-from app.telas.paineis.base import Conteudo, Opcoes, em_fileiras, escolher, slug
+from app.telas.paineis.base import Conteudo, Opcoes, em_fileiras, escolher, lidos, slug
 from app.telas.paineis.contrato import (
     Aviso,
     Cartao,
@@ -116,18 +116,16 @@ from app.telas.paineis.contrato import (
     PontoCombo,
     TendenciaDre,
 )
-from app.telas.paineis.formato import CEM, brl, mais, nome_mes, pct, pct_texto, q
+from app.telas.paineis.formato import CEM, brl, dias, mais, nome_mes, pct, pct_texto, q
 from app.telas.paineis.receber_pagar import indicadores_mensais
 from app.telas.plano import Plano, ler_plano, normalizar
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS, rotulo_eixo, rotulos_meses
 from app.telas.visao_geral.contrato import Trecho, Valor
 from app.telas.visao_geral.resultado import (
     CONTA_INADIMPLENCIA,
-    PARAMETRO_CENARIO,
     ForaDaDre,
-    avisar_uma_vez,
-    cenario_do_orcamento,
     cenario_escolhido,
+    cenario_ou_aviso,
     consultas,
     fora_da_dre,
     tabelas_agrupados,
@@ -201,7 +199,6 @@ TOLERANCIA_GRAFICO = Decimal("0.02")
 TOLERANCIA_TABELA = Decimal("0.03")
 DESVIOS_POR_GRUPO = 4
 
-VISOES = ("mes", "ano", "projecao")
 Comparar = Literal["orcado", "mes-anterior"]
 COMPARAR = Opcoes(
     filtro=FiltroPainel(
@@ -1380,10 +1377,6 @@ def _celulas(linha: LinhaFinanceira) -> list[Celula]:
     return celulas
 
 
-def _dias(v: Decimal) -> Valor:
-    return Valor(valor=q(v, 1), unidade="dias", casas=0)
-
-
 def _dias_media(v: Decimal) -> Valor:
     return Valor(valor=q(v, 2), unidade="dias", casas=1)
 
@@ -1418,15 +1411,23 @@ def cartao_tabela_financeira(
     ]
     # o mês em aberto (projeção) não tem posição fechada dos títulos
     fechados = [m for m in meses if not (k.periodo.visao == "projecao" and m == k.periodo.fim)]
-    titulos = indicadores_mensais(conn, ctx, fechados[-1]) if fechados else None
+    titulos = (
+        lidos(
+            "resultado.titulos",
+            lambda: indicadores_mensais(conn, ctx, fechados[-1]),
+            fechados[-1],
+        )
+        if fechados
+        else None
+    )
     if titulos is not None:
         for nome, serie, valor, maior_melhor in (
-            ("Prazo médio de recebimento", titulos.recebimento, _dias, False),
-            ("Prazo médio de pagamento", titulos.pagamento, _dias, True),
+            ("Prazo médio de recebimento", titulos.recebimento, dias, False),
+            ("Prazo médio de pagamento", titulos.pagamento, dias, True),
             ("Inadimplência", titulos.inadimplencia, pct, False),
         ):
             if serie:
-                media = _dias_media if valor is _dias else None
+                media = _dias_media if valor is dias else None
                 linhas.append(
                     LinhaFinanceira(nome, [serie.get(m) for m in meses], valor, maior_melhor, media)
                 )
@@ -1444,6 +1445,8 @@ def cartao_tabela_financeira(
             ColunaTabela(rotulo="Média"),
         ],
         linhas=[LinhaTabela(celulas=_celulas(x)) for x in linhas],
+        # os indicadores numa ordem fixa
+        ordenar=False,
     )
 
 
@@ -1494,17 +1497,10 @@ def montar(
     projetavel = not r.fechado
     de = min(date(limite.year - 1, 1, 1), mes_menos(limite, MESES_GRAFICO + MESES_TENDENCIA))
     ate = aberto if projetavel else limite
-    linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate))
-    if "agrupados" in linhas and not linhas["agrupados"]:
-        # tabela de agrupados vazia (ex.: a carga dela falhou): a regra sem ela
-        linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate, com_agrupados=False))
     plano = ler_plano(conn)
-    dados = dados_das_linhas(
-        linhas,
-        plano,
-        lambda m: taxa_inadimplencia(conn, ctx.cliente_id, m),
-        fora_da_dre(conn, ctx.cliente_id),
-    )
+    # a visão, o cenário e a comparação não mudam a leitura: em cache, sem eles (ver
+    # base.lidos)
+    dados = lidos("resultado", lambda: ler_dre(ctx, plano, de, ate), de, ate)
     fechados = sorted(
         m for m, c in dados.real.items() if m <= limite and totais(c).receita_bruta > 0
     )
@@ -1577,6 +1573,22 @@ def montar(
     )
 
 
+def ler_dre(ctx: ContextoConsolidado, plano: Plano, de: date, ate: date) -> Dados:
+    """Realizado e orçado de `de` até `ate`, numa ida ao banco (duas, com a tabela de
+    agrupados vazia)."""
+    conn = ctx.sessao.conn
+    linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate))
+    if "agrupados" in linhas and not linhas["agrupados"]:
+        # tabela de agrupados vazia (ex.: a carga dela falhou): a regra sem ela
+        linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate, com_agrupados=False))
+    return dados_das_linhas(
+        linhas,
+        plano,
+        lambda m: taxa_inadimplencia(conn, ctx.cliente_id, m),
+        fora_da_dre(conn, ctx.cliente_id),
+    )
+
+
 def _vazio(pedidos: Mapping[str, str | None]) -> Conteudo:
     """Sem DRE: nada a mostrar, e nenhum filtro próprio vale (`comparar` já foi conferido)."""
     for id_filtro, valor in pedidos.items():
@@ -1592,18 +1604,8 @@ def _cenario(
     nomeados = [c for c in dados.orcamento if c]
     if not nomeados:
         return None, "" if "" in dados.orcamento else None
-    escolhido = cenario_escolhido(conn, ctx, ref)
-    padrao = cenario_do_orcamento(nomeados, escolhido)
+    padrao = cenario_ou_aviso(nomeados, cenario_escolhido(conn, ctx, ref), ctx.cliente_id)
     if padrao is None:
-        avisar_uma_vez(
-            (ctx.cliente_id, escolhido, tuple(sorted(nomeados))),
-            "Orçamento do cliente %s sem cenário escolhido (%s em %s; cenários: %s): sem "
-            "orçado no Resultado. Cadastre o cenário em cfg.parametro_cliente.",
-            ctx.cliente_id,
-            repr(escolhido) if escolhido else "nenhum",
-            PARAMETRO_CENARIO,
-            ", ".join(sorted(nomeados)),
-        )
         return None, None
     if len(nomeados) < 2:
         return None, padrao
