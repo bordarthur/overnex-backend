@@ -21,6 +21,23 @@ def ultimo_dia_do_mes(mes: date) -> date:
     return proximo - timedelta(days=1)
 
 
+def menos_meses(d: date, n: int) -> date:
+    """O mesmo dia `n` meses antes (31/05 − 3 = 28/02 ou 29/02)."""
+    indice = d.year * 12 + d.month - 1 - n
+    m = date(indice // 12, indice % 12 + 1, 1)
+    return m.replace(day=min(d.day, ultimo_dia_do_mes(m).day))
+
+
+def um_ano_antes(d: date) -> date:
+    """A janela de 12 meses é (um ano antes, d]: 29/02 vira 28/02."""
+    return menos_meses(d, 12)
+
+
+def mes_parcial(d: date) -> bool:
+    """`d` não é o último dia do mês (o mês ainda não fechou)."""
+    return d != ultimo_dia_do_mes(d)
+
+
 def feriados_nacionais(ano: int) -> set[date]:
     return set(holidays.country_holidays("BR", years=ano))
 

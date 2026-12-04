@@ -24,17 +24,18 @@ referência vem da própria tabela de vendas ou, fora da janela dela, também do
 
 import logging
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from psycopg import sql
 from pydantic import BaseModel, ValidationError
 
 from app.core.cache import existe_coluna
-from app.core.db import Conexao
+from app.core.db import Conexao, Consulta
 from app.farol.parametro import Farol, deslocado, farol, parametros_do_cliente, vigente
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.contrato import Status
@@ -234,33 +235,71 @@ def nome_outros(quantas: int, a: Abertura) -> str:
     return f"Outros ({quantas} {a.nome if quantas == 1 else a.plural})"
 
 
+MEDIDAS_RAMO = {"faturado_ramo": "faturado", "custo_ramo": "custo"}
+
+
+def _consulta_ramos_do_mes(
+    ctx: ContextoConsolidado, tabelas: list[TabelaDoCliente], mes: date
+) -> Consulta:
+    """Faturado e custo do mês por ramo (abertura), das próprias tabelas de vendas."""
+    campos = {"dia": "data", "ramo": "abertura", "valor": "valor", "custo": "custo"}
+    return sql.SQL(
+        """
+        with v as ({vendas})
+        select coalesce(nullif(ramo, ''), %(sem_ramo)s) as ramo,
+               coalesce(sum(valor), 0) as faturado,
+               coalesce(sum(custo), 0) as custo
+          from v
+         where dia >= %(mes)s and dia < %(mes)s::date + interval '1 month'
+         group by 1
+        """
+    ).format(vendas=de_todas(tabelas, campos, filtro_empresa(ctx))), {
+        "cliente": ctx.cliente_id,
+        "empresas": list(ctx.empresas),
+        "mes": mes,
+        "sem_ramo": SEM_RAMO,
+    }
+
+
+def _ramos_das_linhas(linhas: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, Decimal]]:
+    return {r["ramo"]: {"faturado": r["faturado"], "custo": r["custo"]} for r in linhas}
+
+
 def _ramos_do_mes(
     conn: Conexao, ctx: ContextoConsolidado, tabelas: list[TabelaDoCliente], mes: date
 ) -> dict[str, dict[str, Decimal]]:
-    """Faturado e custo do mês por ramo (abertura), das próprias tabelas de vendas."""
-    campos = {"dia": "data", "ramo": "abertura", "valor": "valor", "custo": "custo"}
-    return {
-        r["ramo"]: {"faturado": r["faturado"], "custo": r["custo"]}
-        for r in conn.execute(
-            sql.SQL(
-                """
-                with v as ({vendas})
-                select coalesce(nullif(ramo, ''), %(sem_ramo)s) as ramo,
-                       coalesce(sum(valor), 0) as faturado,
-                       coalesce(sum(custo), 0) as custo
-                  from v
-                 where dia >= %(mes)s and dia < %(mes)s::date + interval '1 month'
-                 group by 1
-                """
-            ).format(vendas=de_todas(tabelas, campos, filtro_empresa(ctx))),
-            {
-                "cliente": ctx.cliente_id,
-                "empresas": list(ctx.empresas),
-                "mes": mes,
-                "sem_ramo": SEM_RAMO,
-            },
-        )
+    return _ramos_das_linhas(conn.execute(*_consulta_ramos_do_mes(ctx, tabelas, mes)))
+
+
+def _consulta_historico_por_ramo(
+    ctx: ContextoConsolidado, tabelas: list[TabelaDoCliente], de: date, ate: date
+) -> Consulta:
+    """faturado_ramo e custo_ramo do resumo mensal (só com a migration 10)."""
+    return sql.SQL(
+        """
+        select dimensao, mes, medida, sum(valor) as valor
+          from mart.resumo_mensal
+         where cliente_id = %(cliente)s and tabela = any(%(tabelas)s) and {filtro}
+           and medida = any(%(medidas)s) and dimensao <> ''
+           and mes between %(de)s and %(ate)s
+         group by dimensao, mes, medida
+        """
+    ).format(filtro=filtro_empresa(ctx, "empresa_id")), {
+        "cliente": ctx.cliente_id,
+        "empresas": list(ctx.empresas),
+        "tabelas": [t.tabela for t in tabelas],
+        "medidas": list(MEDIDAS_RAMO),
+        "de": de,
+        "ate": ate,
     }
+
+
+def _historico_das_linhas(linhas: Iterable[Mapping[str, Any]]) -> dict[str, Mensal]:
+    por_ramo: dict[str, Mensal] = {}
+    for r in linhas:
+        mes = por_ramo.setdefault(r["dimensao"], {}).setdefault(r["mes"], {})
+        mes[MEDIDAS_RAMO[r["medida"]]] = r["valor"]
+    return por_ramo
 
 
 def _historico_por_ramo(
@@ -269,31 +308,30 @@ def _historico_por_ramo(
     """faturado_ramo e custo_ramo do resumo mensal; vazio sem a migration 10."""
     if not existe_coluna(conn, "mart.resumo_mensal", "dimensao"):
         return {}
-    medidas = {"faturado_ramo": "faturado", "custo_ramo": "custo"}
-    por_ramo: dict[str, Mensal] = {}
-    for r in conn.execute(
-        sql.SQL(
-            """
-            select dimensao, mes, medida, sum(valor) as valor
-              from mart.resumo_mensal
-             where cliente_id = %(cliente)s and tabela = any(%(tabelas)s) and {filtro}
-               and medida = any(%(medidas)s) and dimensao <> ''
-               and mes between %(de)s and %(ate)s
-             group by dimensao, mes, medida
-            """
-        ).format(filtro=filtro_empresa(ctx, "empresa_id")),
-        {
-            "cliente": ctx.cliente_id,
-            "empresas": list(ctx.empresas),
-            "tabelas": [t.tabela for t in tabelas],
-            "medidas": list(medidas),
-            "de": de,
-            "ate": ate,
-        },
-    ):
-        mes = por_ramo.setdefault(r["dimensao"], {}).setdefault(r["mes"], {})
-        mes[medidas[r["medida"]]] = r["valor"]
-    return por_ramo
+    return _historico_das_linhas(conn.execute(*_consulta_historico_por_ramo(ctx, tabelas, de, ate)))
+
+
+def consultas_de_custos(
+    ctx: ContextoConsolidado,
+    tabelas: list[TabelaDoCliente],
+    inicio: date,
+    ref: date,
+    do_mes_das_tabelas: bool,
+) -> dict[str, Consulta]:
+    """As consultas de `secao_custos`, para irem na mesma ida das da seção Vendas (ver
+    `secao_vendas`): o histórico por ramo e, com o mês de referência das tabelas de vendas,
+    o mês por ramo."""
+    consultas: dict[str, Consulta] = {}
+    if existe_coluna(ctx.sessao.conn, "mart.resumo_mensal", "dimensao"):
+        consultas[LIDA_HISTORICO] = _consulta_historico_por_ramo(ctx, tabelas, inicio, ref)
+    if do_mes_das_tabelas:
+        consultas[LIDA_RAMOS] = _consulta_ramos_do_mes(ctx, tabelas, ref)
+    return consultas
+
+
+# nomes das linhas lidas junto com a seção Vendas (BaseVendas.lidas)
+LIDA_HISTORICO = "custos.historico"
+LIDA_RAMOS = "custos.ramos"
 
 
 def _somar(mensais: list[Mensal]) -> Mensal:
@@ -382,11 +420,18 @@ def secao_custos(ctx: ContextoConsolidado, base: BaseVendas) -> SecaoDoMes | Non
     f = farol(conn, ctx.cliente_id, INDICADOR, v.mes)
 
     a = abertura(conn, ctx.cliente_id)
-    historico = _historico_por_ramo(conn, ctx, base.tabelas, base.inicio, v.mes)
+    # lidas na mesma ida da seção Vendas (consultas_de_custos); sem elas, lê aqui
+    if base.lidas is not None:
+        historico = _historico_das_linhas(base.lidas.get(LIDA_HISTORICO, []))
+    else:
+        historico = _historico_por_ramo(conn, ctx, base.tabelas, base.inicio, v.mes)
     if base.do_resumo:
         do_mes = {ramo: m[v.mes] for ramo, m in historico.items() if v.mes in m}
     else:
-        do_mes = _ramos_do_mes(conn, ctx, base.tabelas, v.mes)
+        if base.lidas is not None and LIDA_RAMOS in base.lidas:
+            do_mes = _ramos_das_linhas(base.lidas[LIDA_RAMOS])
+        else:
+            do_mes = _ramos_do_mes(conn, ctx, base.tabelas, v.mes)
         for ramo, medidas in do_mes.items():
             historico.setdefault(ramo, {})[v.mes] = medidas
 

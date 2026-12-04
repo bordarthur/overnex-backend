@@ -25,13 +25,11 @@ from psycopg import sql
 from carga import janela, resumo
 from carga.arquivo import Baixar, Progresso, baixar_e_validar_data, listar_valores
 from carga.config import Settings
-from carga.db import Conexao
+from carga.db import Conexao, copiar
 from carga.erros import ErroCarga
 from carga.esquema import COLUNAS_SISTEMA
 from carga.fontes import Fonte
 from carga.validacao import conferir_colunas
-
-LOTE_COPY = 50_000
 
 
 def tipos_da_tabela(conn: Conexao, tabela: str) -> dict[str, str]:
@@ -191,18 +189,12 @@ def _gravar(
                 "select _linha, {lista} from {alvo} with no data"
             ).format(lista=lista, alvo=alvo)
         )
-        with (
-            conn.cursor() as cur,
-            cur.copy(
-                sql.SQL("copy tmp_dados (_linha, {lista}) from stdin").format(lista=lista)
-            ) as copy,
-        ):
-            numero = 0
-            for lote in dados.to_batches(max_chunksize=LOTE_COPY):
-                valores = [lote.column(i).to_pylist() for i in range(lote.num_columns)]
-                for linha in zip(*valores, strict=True):
-                    numero += 1
-                    copy.write_row((numero, *linha))
+        copiar(
+            conn,
+            sql.SQL("tmp_dados (_linha, {lista})").format(lista=lista),
+            dados.select(colunas),
+            numerar=True,
+        )
 
         if fonte.coluna_empresa:
             col = sql.Identifier(fonte.coluna_empresa)
@@ -252,18 +244,13 @@ def _gravar(
 
         # o resumo troca na mesma transação: tabela e resumo sempre do mesmo arquivo
         if totais is not None and progresso.data_snapshot is not None:
-            if resumo.tabela_existe(conn):
-                n = resumo.gravar(
-                    conn,
-                    fonte.cliente_id,
-                    tabela,
-                    totais,
-                    progresso.data_snapshot,
-                    progresso.avisos,
-                )
-                progresso.avisos.append(f"resumo mensal: {n} totais gravados")
-            else:
-                progresso.avisos.append(
-                    "resumo mensal não gravado: mart.resumo_mensal não existe (migration 8)"
-                )
+            n = resumo.gravar(
+                conn,
+                fonte.cliente_id,
+                tabela,
+                totais,
+                progresso.data_snapshot,
+                progresso.avisos,
+            )
+            progresso.avisos.append(f"resumo mensal: {n} totais gravados")
         return gravadas

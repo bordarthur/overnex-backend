@@ -495,6 +495,18 @@
     {
       "id": "quem-cobrar",
       "tipo": "tabela",
+      "filtros": [
+        {
+          "coluna": 3,
+          "rotulo": "Chance",
+          "todos": "Todas as chances"
+        },
+        {
+          "coluna": 4,
+          "rotulo": "Vendedor",
+          "todos": "Todos os vendedores"
+        }
+      ],
       "largura": 7,
       "titulo": "Quem cobrar hoje",
       "subtitulo": "Maiores vencidos. A chance de receber vem do histórico de pagamento de cada cliente.",
@@ -543,7 +555,8 @@
               "pill": {
                 "status": "atencao",
                 "rotulo": "Média"
-              }
+              },
+              "ordem": 2
             },
             {
               "valor": "Diego"
@@ -572,7 +585,8 @@
               "pill": {
                 "status": "saudavel",
                 "rotulo": "Alta"
-              }
+              },
+              "ordem": 3
             },
             {
               "valor": "Bruno"
@@ -603,7 +617,8 @@
               "pill": {
                 "status": "atencao",
                 "rotulo": "Média"
-              }
+              },
+              "ordem": 2
             },
             {
               "valor": "Fábio"
@@ -632,7 +647,8 @@
               "pill": {
                 "status": "saudavel",
                 "rotulo": "Alta"
-              }
+              },
+              "ordem": 3
             },
             {
               "valor": "Ana"
@@ -663,7 +679,8 @@
               "pill": {
                 "status": "critico",
                 "rotulo": "Baixa"
-              }
+              },
+              "ordem": 1
             },
             {
               "valor": "Bruno"
@@ -692,7 +709,8 @@
               "pill": {
                 "status": "atencao",
                 "rotulo": "Média"
-              }
+              },
+              "ordem": 2
             },
             {
               "valor": "Fábio"
@@ -721,7 +739,8 @@
               "pill": {
                 "status": "critico",
                 "rotulo": "Baixa"
-              }
+              },
+              "ordem": 1
             },
             {
               "valor": "Elisa"
@@ -809,6 +828,7 @@
     {
       "id": "inadimplencia-safra",
       "tipo": "tabela",
+      "ordenar": false,
       "variante": "calor",
       "largura": 7,
       "titulo": "Inadimplência por mês de vencimento",

@@ -8,14 +8,16 @@ Diz, para cada Id_Descritivo, em que demonstrativo a conta entra, com que fator 
 - nomes: nível 1 e nível 2 (o nome mais comum de cada id, sem o "(+)" do plano) e nível 3
   (descritivo).
 
-Lido uma vez por requisição, na pré-leitura (app/telas/preleitura.py). Sem a migration 17
+A pré-leitura (app/telas/preleitura.py) traz só a assinatura do plano a cada requisição; o
+plano montado fica guardado no processo por assinatura (`plano_da_versao`). Sem a migration 17
 ou com a tabela vazia, o plano fica vazio e vale a regra antiga: toda conta de um grupo da
 DRE entra, com o sinal do grupo.
 """
 
 import re
+import threading
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
@@ -147,6 +149,38 @@ def plano_das_linhas(linhas: Iterable[Mapping[str, Any]]) -> Plano:
             nivel_1=r.get("nivel_1") or "",
         )
     return Plano(contas)
+
+
+# Assinatura do plano inteiro, pronta do banco: a pré-leitura traz só ela, e o plano montado
+# fica guardado no processo por assinatura (o plano é o mesmo para todos os clientes e muda
+# raramente; trazer e montar as ~640 linhas a cada requisição custava uns 5 ms de CPU).
+SQL_VERSAO_PLANO = """
+    select md5(coalesce(string_agg(
+               concat_ws('|', id_descritivo, descritivo, id_nivel_1, nivel_1, id_nivel_2,
+                         nivel_2, fator::text, coalesce(caixa, ''), coalesce(competencia, '')),
+               ',' order by id_descritivo), '')) as versao
+      from cfg.plano_conta
+"""
+
+_guardado: tuple[str, Plano] | None = None
+_trava = threading.Lock()
+
+
+def plano_guardado() -> bool:
+    """Já há um plano montado no processo (a pré-leitura só pede as linhas quando não há)."""
+    return _guardado is not None
+
+
+def plano_da_versao(versao: str, ler: Callable[[], Plano]) -> Plano:
+    """O plano montado da `versao`; outra versão (ou nenhuma guardada): `ler()` e guarda."""
+    global _guardado
+    atual = _guardado
+    if atual is not None and atual[0] == versao:
+        return atual[1]
+    plano = ler()
+    with _trava:
+        _guardado = (versao, plano)
+    return plano
 
 
 def ler_plano(conn: Conexao) -> Plano:

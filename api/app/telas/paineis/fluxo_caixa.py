@@ -64,6 +64,7 @@ from app.telas.paineis.base import (
     Tipo,
     em_fileiras,
     escolher,
+    lidos,
     meses_antes,
     parametros,
     rotulo,
@@ -877,7 +878,8 @@ def montar(
     pedidos: Mapping[str, str | None],
     a_decidir: bool = False,
 ) -> Conteudo:
-    lido = ler_fluxo(ctx, carga)
+    # a visão e a projeção não mudam a leitura: em cache, sem elas (ver base.lidos)
+    lido = lidos("fluxo", lambda: ler_fluxo(ctx, carga))
     if lido is None:
         return _vazio(pedidos)
     fluxo, plano, entrada = lido

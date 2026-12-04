@@ -49,7 +49,7 @@ from app.telas.preleitura import Inicio, exigir_tela_com_inicio, preler
 from app.telas.visao_geral import preferencias
 from app.telas.visao_geral.cheios import secoes_cheias
 from app.telas.visao_geral.contrato import Periodo, Secao, VisaoGeralPayload
-from app.telas.visao_geral.custos import secao_custos
+from app.telas.visao_geral.custos import consultas_de_custos, secao_custos
 from app.telas.visao_geral.financeiro import secao_financeiro
 from app.telas.visao_geral.resultado import secao_resultado
 from app.telas.visao_geral.vendas import SecaoDoMes, mes_menos, secao_vendas
@@ -131,7 +131,15 @@ def _secoes(ctx: ContextoConsolidado, r: Recorte) -> list[Secao]:
     # TODO(regra): Compras e Estoque, e a lista de seções do cliente em cfg.painel. Ver TODO.md.
 
     def vendas_e_custos(c: ContextoConsolidado) -> list[SecaoDoMes]:
-        vendas = secao_vendas(c, r.mes, fechado=r.fechado)
+        # as consultas de Custos vão na mesma ida do histórico de Vendas
+        vendas = secao_vendas(
+            c,
+            r.mes,
+            fechado=r.fechado,
+            junto=lambda tabelas, inicio, ref, do_mes: consultas_de_custos(
+                c, tabelas, inicio, ref, do_mes
+            ),
+        )
         if vendas is None:
             return []
         secao, base = vendas

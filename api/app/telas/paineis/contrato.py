@@ -1,6 +1,6 @@
 """Contrato dos painéis por cartões (Vendas, Equipe comercial, Clientes e atendimentos,
-Carteira de clientes, Resultado, Receber e pagar, Fluxo de caixa, Pessoas e Estoque), espelho
-de src/contracts/painel.ts do overnex-frontend.
+Carteira de clientes, Resultado, Receber e pagar, Fluxo de caixa, Pessoas, Estoque, Compras,
+Compra × preço e Logística), espelho de src/contracts/painel.ts do overnex-frontend.
 
 Como na Visão geral, o front só desenha: todo número, status, texto, rótulo, média,
 projeção e diferença vem pronto. Mudou aqui, mude lá (ou gere os tipos do front a partir
@@ -14,7 +14,7 @@ recebe também como `false` (ex.: `diferencaRuim`) tem padrão None, para o `fal
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, TypeAdapter
 
 from app.telas.contrato import Status
 from app.telas.contrato import Valor as Numero
@@ -33,6 +33,7 @@ TelaPainel = Literal[
     "estoque",
     "compras",
     "compra-preco",
+    "logistica",
 ]
 
 # número a formatar pela unidade, ou texto já pronto ("2 de 6")
@@ -389,8 +390,47 @@ class GraficoPrecoCusto(Escala):
     pontos: list[PontoPrecoCusto]
 
 
+class FaixaPrazo(ModeloCamel):
+    id: str
+    nome: str
+    # a cor da faixa: as do prazo em azul (forte e claro), depois âmbar e vermelho
+    estilo: Literal["saudavel", "saudavel-claro", "atencao", "critico"]
+
+
+class LinhaPrazo(ModeloCamel):
+    # "No prazo"
+    nome: str
+
+
+class PontoPrazo(ModeloCamel):
+    rotulo: str
+    titulo: str | None = None
+    # um por faixa, em %, somando 100
+    valores: list[float]
+    # o % no prazo
+    linha: float
+    entregas: int | None = None
+    # o mês aberto, claro e hachurado
+    parcial: bool | None = None
+    # embaixo do rótulo do mês aberto ("até 12/10")
+    marca: str | None = None
+
+
+class GraficoPrazo(Escala):
+    """Prazo de entrega mês a mês: barras 100% empilhadas por faixa de prazo (de baixo para
+    cima, na ordem de `faixas`), com a linha do "% no prazo" numa faixa própria em cima."""
+
+    tipo: Literal["prazo"]
+    faixas: list[FaixaPrazo]
+    linha: LinhaPrazo
+    # o nome do número de entregas, na dica ("Entregas")
+    rotulo_entregas: str | None = None
+    pontos: list[PontoPrazo]
+
+
 Grafico = Annotated[
-    GraficoPrecoCusto
+    GraficoPrazo
+    | GraficoPrecoCusto
     | GraficoBarras
     | GraficoCombo
     | GraficoLinhas
@@ -432,6 +472,9 @@ MarcaLegenda = Literal[
     # a alta do custo não repassada (laranja claro) e a margem por kg (cinza)
     "area-alta",
     "area-margem",
+    # o azul claro (D+1 no prazo) e o mês parcial hachurado (o prazo de entrega)
+    "quadrado-saudavel-claro",
+    "hachura",
 ]
 
 # tons das faixas de saúde do estoque, que também pintam a barra pequena das listas: o
@@ -614,7 +657,9 @@ class Celula(ModeloCamel):
     barra: BarraCelula | None = None
     # atalho depois do conteúdo ("Comprar →")
     link: LinkTela | None = None
-    # valor cru para ordenar a coluna (só nas colunas `ordenavel`): número ou texto
+    # valor cru para ordenar a coluna: número ou texto. Se alguma célula da coluna o traz, a
+    # coluna ordena só por ele (a célula sem ele vai para o fim); sem ele, o front ordena pelo
+    # número do `valor` ou pelo texto. Pílula sem número (farol, "Chance") só ordena com ele
     ordem: float | str | None = None
     # quadradinho antes do texto, na cor de um segmento da Matriz RFV ("Campeões")
     amostra: EstiloSegmento | None = None
@@ -624,7 +669,8 @@ class ColunaTabela(ModeloCamel):
     rotulo: str
     alinhar: Literal["esquerda", "direita", "centro"] | None = None
     ocultar_no_celular: bool = False
-    # o cabeçalho ordena a tabela pelo `ordem` das células desta coluna
+    # false: o cabeçalho não ordena esta coluna; sem ele, o front ordena quando as células têm
+    # o que ordenar (o `ordem`, o número do `valor` ou o texto)
     ordenavel: bool | None = None
 
 
@@ -638,6 +684,22 @@ class LinhaTabela(ModeloCamel):
 
 class NomesCartao(ModeloCamel):
     rotulo: str
+
+
+class BuscaLista(ModeloCamel):
+    rotulo: str
+
+
+class FiltroTabela(ModeloCamel):
+    """Lista suspensa da tabela pelo texto de uma coluna: as opções são os textos diferentes
+    das células dela, e o front as tira e filtra."""
+
+    # a posição da coluna, a partir de 0
+    coluna: int
+    # "Vendedor"
+    rotulo: str
+    # a opção sem filtro ("Todos os vendedores")
+    todos: str
 
 
 class CartaoTabela(CartaoBase):
@@ -658,6 +720,14 @@ class CartaoTabela(CartaoBase):
     rodape: list[Trecho] | None = None
     # atalho no cabeçalho do cartão ("Ver sugestão de compra em Compras →")
     link: LinkTela | None = None
+    # false: a tabela fica na ordem da API, sem ordenar pelo cabeçalho e sem busca (a ordem é o
+    # sentido dela: as safras, os indicadores fixos, o acumulado); sem ele, ordena
+    ordenar: bool | None = None
+    # o texto do campo de busca ("Procurar cliente"); sem ele, a tabela com mais de 8 linhas
+    # ganha a busca com o texto do front
+    busca: BuscaLista | None = None
+    # listas suspensas pelo texto de uma coluna
+    filtros: list[FiltroTabela] | None = None
 
 
 class ItemRealIdeal(ModeloCamel):
@@ -747,6 +817,9 @@ class TabelaNomes(ModeloCamel):
     colunas: list[ColunaTabela]
     linhas: list[LinhaTabela]
     vazio: str | None = None
+    # como no cartão `tabela`
+    busca: BuscaLista | None = None
+    filtros: list[FiltroTabela] | None = None
 
 
 class ItemDestaque(ModeloCamel):
@@ -1119,8 +1192,10 @@ class CartaoListaDetalhe(CartaoBase):
     primeira linha começa escolhida."""
 
     tipo: Literal["lista-detalhe"]
+    # `ordenavel` e `ordenar` como no cartão `tabela`; a última coluna (a tendência) não ordena
     colunas: list[ColunaTabela]
     itens: list[ItemListaDetalhe]
+    ordenar: bool | None = None
 
 
 class TrechoCiclo(ModeloCamel):
@@ -1399,7 +1474,8 @@ class BlocoAbertura(ModeloCamel):
 
 class AberturaLista(ModeloCamel):
     """O que abre embaixo de uma linha da lista: um gráfico com os números ao lado (o
-    cliente sem comprar) ou blocos de rótulo e valor, e os atalhos."""
+    cliente sem comprar), blocos de rótulo e valor ou uma sublista (as viagens da rota, os
+    pedidos da viagem), e os atalhos."""
 
     titulo: str | None = None
     subtitulo: str | None = None
@@ -1411,6 +1487,12 @@ class AberturaLista(ModeloCamel):
     acao: list[Trecho] | None = None
     blocos: list[BlocoAbertura] | None = None
     links: list[LinkTela] | None = None
+    # a sublista no lugar do gráfico: as linhas abrem de novo, uma por vez, até dois níveis;
+    # sem busca, filtro nem ordenação, na ordem da API
+    colunas: list[ColunaLista] | None = None
+    linhas: list["LinhaLista"] | None = None
+    # texto pequeno embaixo da sublista
+    rodape: str | None = None
 
 
 class LinhaLista(ModeloCamel):
@@ -1424,13 +1506,13 @@ class LinhaLista(ModeloCamel):
     abre: AberturaLista | None = None
 
 
+# a sublista da abertura usa a LinhaLista, que vem depois
+AberturaLista.model_rebuild()
+
+
 class OrdenacaoLista(ModeloCamel):
     coluna: int
     direcao: Literal["asc", "desc"]
-
-
-class BuscaLista(ModeloCamel):
-    rotulo: str
 
 
 class FiltroLista(ModeloCamel):
@@ -1554,8 +1636,89 @@ class CartaoPareto(CartaoBase):
     link: LinkTela | None = None
 
 
+# ---------- Logística (LOG-01) ----------
+
+
+class EtapaPrazo(ModeloCamel):
+    id: str
+    # "Separação", "Estrada"
+    nome: str
+    # na legenda: "pedido → saída"
+    detalhe: str | None = None
+
+
+class LimiteEtapas(ModeloCamel):
+    # a linha tracejada do prazo
+    valor: float
+    # "prazo: 1 dia útil"
+    rotulo: str
+
+
+class ItemEtapas(ModeloCamel):
+    rotulo: str
+    sub: str | None = None
+    # um por etapa
+    valores: list[float]
+    total: Valor
+    status: Status | None = None
+
+
+class CartaoEtapas(CartaoBase):
+    """Uma barra por item (rota) dividida em etapas (separação e estrada), na mesma escala
+    para todas, com a linha tracejada do prazo. As cores seguem a posição da etapa."""
+
+    tipo: Literal["etapas"]
+    # { unidade: "dias", casas: 1 }
+    escala: Escala
+    # da esquerda para a direita
+    etapas: list[EtapaPrazo]
+    limite: LimiteEtapas | None = None
+    # na ordem da API (o maior total primeiro)
+    itens: list[ItemEtapas]
+
+
+class EscalaOcupacao(ModeloCamel):
+    unidade: Unidade
+    # o fim do trilho (110): a escala é fixa
+    max: float
+
+
+class FaixaOcupacao(ModeloCamel):
+    # o `ate` de cada faixa (menos a última) vira uma marca no trilho; a última é a sobrecarga
+    ate: float
+    status: Status
+    rotulo: str
+
+
+class ItemOcupacao(ModeloCamel):
+    id: str
+    rotulo: str
+    # "RIX-2B41 · 1,6 t"
+    sub: str | None = None
+    valor: Valor
+    # "46 viagens"
+    detalhe: str | None = None
+    status: Status | None = None
+    # acima da capacidade: a barra fica hachurada
+    sobrecarga: bool | None = None
+
+
+class CartaoOcupacao(CartaoBase):
+    """Ocupação dos veículos: uma barra por veículo num trilho de escala fixa (de 0 a
+    `escala.max`), com as marcas das faixas e a cor do status de cada um."""
+
+    tipo: Literal["ocupacao"]
+    escala: EscalaOcupacao
+    # em ordem; fazem as marcas do trilho e a legenda
+    faixas: list[FaixaOcupacao]
+    # na ordem da API (a maior ocupação primeiro)
+    itens: list[ItemOcupacao]
+
+
 Cartao = Annotated[
-    CartaoAndamentoMes
+    CartaoEtapas
+    | CartaoOcupacao
+    | CartaoAndamentoMes
     | CartaoFatores
     | CartaoContraMeta
     | CartaoTabela
@@ -1585,6 +1748,10 @@ Cartao = Annotated[
     | CartaoPareto,
     Field(discriminator="tipo"),
 ]
+
+
+# os cartões de uma variante do demo (um filtro escolhido; ver router.demo_variante)
+CartoesDemo: TypeAdapter[list[Cartao]] = TypeAdapter(list[Cartao])
 
 
 class EscopoSetor(ModeloCamel):

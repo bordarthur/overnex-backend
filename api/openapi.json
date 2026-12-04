@@ -153,7 +153,7 @@
           "auth"
         ],
         "summary": "Sair",
-        "description": "Encerra a sessão no GoTrue (se veio o access token) e apaga o cookie. Sempre 204.\n\nO logout (scope=local) revoga os refresh tokens desta sessão no Supabase, não só o\ncookie. Com o access token vencido, o GoTrue recusa o logout; o cookie some do mesmo\njeito, e a sessão parada não renova (ver app/auth/uso.py).",
+        "description": "Encerra a sessão no GoTrue (se veio o access token) e apaga o cookie. Sempre 204.\n\nO logout (scope=local) revoga os refresh tokens desta sessão no Supabase, não só o\ncookie. Com o access token vencido, o GoTrue recusa o logout; o cookie some do mesmo\njeito, e a sessão parada não renova (ver app/auth/cadastro.py).",
         "operationId": "sair_api_auth_sair_post",
         "requestBody": {
           "content": {
@@ -1951,6 +1951,177 @@
         }
       }
     },
+    "/api/telas/logistica": {
+      "get": {
+        "tags": [
+          "telas"
+        ],
+        "summary": "Tela Logistica",
+        "description": "Só Distribuidora. Sem `mes`: os 30 dias até a carga e o último mês fechado dos custos\n(o `aviso` diz os dois). Por enquanto, com dado só no demo (ver logistica.py).",
+        "operationId": "tela_logistica_api_telas_logistica_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rota",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rota: um `id` das opções do filtro na resposta. Sem ele, todas.",
+              "title": "Rota"
+            },
+            "description": "Rota: um `id` das opções do filtro na resposta. Sem ele, todas."
+          },
+          {
+            "name": "veiculo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Veículo: um `id` das opções do filtro na resposta. Sem ele, todos.",
+              "title": "Veiculo"
+            },
+            "description": "Veículo: um `id` das opções do filtro na resposta. Sem ele, todos."
+          },
+          {
+            "name": "motorista",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Motorista: um `id` das opções do filtro na resposta. Sem ele, todos.",
+              "title": "Motorista"
+            },
+            "description": "Motorista: um `id` das opções do filtro na resposta. Sem ele, todos."
+          },
+          {
+            "name": "cidade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cidade: um `id` das opções do filtro na resposta. Sem ele, todas.",
+              "title": "Cidade"
+            },
+            "description": "Cidade: um `id` das opções do filtro na resposta. Sem ele, todas."
+          },
+          {
+            "name": "devolucao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Onde mais volta: por rotas ou motoristas: um `id` das opções do filtro na resposta. Sem ele, rotas.",
+              "title": "Devolucao"
+            },
+            "description": "Onde mais volta: por rotas ou motoristas: um `id` das opções do filtro na resposta. Sem ele, rotas."
+          },
+          {
+            "name": "unidades",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opcional: ids das unidades marcadas (os de `empresas` em /api/sessao), separados por vírgula. Sem valor: todas as liberadas. Unidade fora do alcance: 403; id que não é UUID ou lista vazia: 422 \"Filtro inválido.\".",
+              "title": "Unidades"
+            },
+            "description": "Opcional: ids das unidades marcadas (os de `empresas` em /api/sessao), separados por vírgula. Sem valor: todas as liberadas. Unidade fora do alcance: 403; id que não é UUID ou lista vazia: 422 \"Filtro inválido.\"."
+          },
+          {
+            "name": "cliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opcional: slug do cliente (a empresa escolhida no front). Só vale entre os clientes que o usuário pode abrir. Sem valor: o único cliente de quem tem um só.",
+              "title": "Cliente"
+            },
+            "description": "Opcional: slug do cliente (a empresa escolhida no front). Só vale entre os clientes que o usuário pode abrir. Sem valor: o único cliente de quem tem um só."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelPayload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado."
+          },
+          "403": {
+            "description": "Acesso negado."
+          },
+          "422": {
+            "description": "`mes` fora do formato AAAA-MM, mês sem dados ou filtro inválido."
+          }
+        }
+      }
+    },
     "/api/telas/{tela}/cartoes/{cartao}/nomes": {
       "get": {
         "tags": [
@@ -2857,7 +3028,7 @@
           "admin"
         ],
         "summary": "Mudar Matriz",
-        "description": "Define se o perfil vê o painel nesta empresa. O Admin BORD não muda (422).",
+        "description": "Define se o perfil vê o painel nesta empresa. O Admin BORD não muda (422), e o\nCliente usuário é marcado pessoa a pessoa (422; ver /pessoas/{id}/paineis/{codigo}).",
         "operationId": "mudar_matriz_api_admin_clientes__slug__perfis__perfil__paineis__codigo__put",
         "security": [
           {
@@ -2938,7 +3109,7 @@
           "admin"
         ],
         "summary": "Mudar Nomes",
-        "description": "Define se o perfil vê os nomes do painel nesta empresa (chave \"Mostrar nomes\" dos\ncartões; hoje, os de Pessoas). 422 se o painel não tem essa chave, se o perfil não vê o\npainel ou se é o Admin BORD (que sempre vê).",
+        "description": "Define se o perfil vê os nomes do painel nesta empresa (chave \"Mostrar nomes\" dos\ncartões; hoje, os de Pessoas). 422 se o painel não tem essa chave, se o perfil não vê o\npainel, se é o Admin BORD (que sempre vê) ou o Cliente usuário (marcado pessoa a\npessoa).",
         "operationId": "mudar_nomes_api_admin_clientes__slug__perfis__perfil__paineis__codigo__nomes_put",
         "security": [
           {
@@ -2990,6 +3161,168 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MudancaNomesPerfil"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Não autenticado."
+          },
+          "403": {
+            "description": "Acesso negado (só o Admin BORD)."
+          },
+          "404": {
+            "description": "\"Empresa não encontrada.\" ou item da rota não encontrado."
+          },
+          "422": {
+            "description": "Regra da Gestão quebrada; o texto vem pronto em `detail`."
+          }
+        }
+      }
+    },
+    "/api/admin/clientes/{slug}/pessoas/{id}/paineis/{codigo}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Mudar Matriz Pessoa",
+        "description": "Define se a pessoa do Cliente usuário vê o painel nesta empresa; tirar apaga a marca\nde nomes dela no painel. 404 \"Pessoa não encontrada.\" se a pessoa não está ligada à\nempresa; 422 se ela não é do Cliente usuário (o acesso vem do perfil).",
+        "operationId": "mudar_matriz_pessoa_api_admin_clientes__slug__pessoas__id__paineis__codigo__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "`id` da pessoa (uma coluna de `acesso.pessoas`).",
+              "title": "Id"
+            },
+            "description": "`id` da pessoa (uma coluna de `acesso.pessoas`)."
+          },
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2,5}-[0-9]{2}$",
+              "description": "Código do painel (ex.: COM-01).",
+              "title": "Codigo"
+            },
+            "description": "Código do painel (ex.: COM-01)."
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "description": "Slug do cliente.",
+              "title": "Slug"
+            },
+            "description": "Slug do cliente."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MudancaAcessoPessoa"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Não autenticado."
+          },
+          "403": {
+            "description": "Acesso negado (só o Admin BORD)."
+          },
+          "404": {
+            "description": "\"Empresa não encontrada.\" ou item da rota não encontrado."
+          },
+          "422": {
+            "description": "Regra da Gestão quebrada; o texto vem pronto em `detail`."
+          }
+        }
+      }
+    },
+    "/api/admin/clientes/{slug}/pessoas/{id}/paineis/{codigo}/nomes": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Mudar Nomes Pessoa",
+        "description": "Define se a pessoa do Cliente usuário vê os nomes do painel nesta empresa. 422 se o\npainel não tem a chave, se a pessoa não vê o painel ou se ela não é do Cliente usuário;\n404 se ela não está ligada à empresa.",
+        "operationId": "mudar_nomes_pessoa_api_admin_clientes__slug__pessoas__id__paineis__codigo__nomes_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "`id` da pessoa (uma coluna de `acesso.pessoas`).",
+              "title": "Id"
+            },
+            "description": "`id` da pessoa (uma coluna de `acesso.pessoas`)."
+          },
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2,5}-[0-9]{2}$",
+              "description": "Código do painel (ex.: COM-01).",
+              "title": "Codigo"
+            },
+            "description": "Código do painel (ex.: COM-01)."
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "description": "Slug do cliente.",
+              "title": "Slug"
+            },
+            "description": "Slug do cliente."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MudancaNomesPessoa"
               }
             }
           }
@@ -3634,6 +3967,9 @@
               {
                 "oneOf": [
                   {
+                    "$ref": "#/components/schemas/GraficoPrazo"
+                  },
+                  {
                     "$ref": "#/components/schemas/GraficoPrecoCusto"
                   },
                   {
@@ -3672,6 +4008,7 @@
                     "empilhado": "#/components/schemas/GraficoEmpilhado",
                     "entra-sai": "#/components/schemas/GraficoEntraSai",
                     "linhas": "#/components/schemas/GraficoLinhas",
+                    "prazo": "#/components/schemas/GraficoPrazo",
                     "preco-custo": "#/components/schemas/GraficoPrecoCusto"
                   }
                 }
@@ -3737,12 +4074,51 @@
               }
             ],
             "title": "Links"
+          },
+          "colunas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ColunaLista"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colunas"
+          },
+          "linhas": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LinhaLista"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linhas"
+          },
+          "rodape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rodape"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "AberturaLista",
-        "description": "O que abre embaixo de uma linha da lista: um gráfico com os números ao lado (o\ncliente sem comprar) ou blocos de rótulo e valor, e os atalhos."
+        "description": "O que abre embaixo de uma linha da lista: um gráfico com os números ao lado (o\ncliente sem comprar), blocos de rótulo e valor ou uma sublista (as viagens da rota, os\npedidos da viagem), e os atalhos."
       },
       "AcaoConvite": {
         "properties": {
@@ -6196,6 +6572,148 @@
         "title": "CartaoDre",
         "description": "DRE em árvore: abre por nível, filtra os desvios e mostra a tendência de cada conta."
       },
+      "CartaoEtapas": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "largura": {
+            "type": "integer",
+            "enum": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              12
+            ],
+            "title": "Largura"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "subtitulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitulo"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "saudavel",
+                  "atencao",
+                  "critico"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "legenda": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemLegenda"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legenda"
+          },
+          "chamada": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Chamada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "explicacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explicacao"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "etapas",
+            "title": "Tipo"
+          },
+          "escala": {
+            "$ref": "#/components/schemas/Escala"
+          },
+          "etapas": {
+            "items": {
+              "$ref": "#/components/schemas/EtapaPrazo"
+            },
+            "type": "array",
+            "title": "Etapas"
+          },
+          "limite": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LimiteEtapas"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemEtapas"
+            },
+            "type": "array",
+            "title": "Itens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "largura",
+          "titulo",
+          "tipo",
+          "escala",
+          "etapas",
+          "itens"
+        ],
+        "title": "CartaoEtapas",
+        "description": "Uma barra por item (rota) dividida em etapas (separação e estrada), na mesma escala\npara todas, com a linha tracejada do prazo. As cores seguem a posição da etapa."
+      },
       "CartaoFaixas": {
         "properties": {
           "id": {
@@ -7231,6 +7749,17 @@
             },
             "type": "array",
             "title": "Itens"
+          },
+          "ordenar": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordenar"
           }
         },
         "additionalProperties": false,
@@ -7491,6 +8020,9 @@
           "grafico": {
             "oneOf": [
               {
+                "$ref": "#/components/schemas/GraficoPrazo"
+              },
+              {
                 "$ref": "#/components/schemas/GraficoPrecoCusto"
               },
               {
@@ -7530,6 +8062,7 @@
                 "empilhado": "#/components/schemas/GraficoEmpilhado",
                 "entra-sai": "#/components/schemas/GraficoEntraSai",
                 "linhas": "#/components/schemas/GraficoLinhas",
+                "prazo": "#/components/schemas/GraficoPrazo",
                 "preco-custo": "#/components/schemas/GraficoPrecoCusto"
               }
             }
@@ -7547,6 +8080,138 @@
         ],
         "title": "CartaoNumeroGrafico",
         "description": "Um número grande com o texto que o explica, ao lado de um gráfico (faturamento por\ncolaborador)."
+      },
+      "CartaoOcupacao": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "largura": {
+            "type": "integer",
+            "enum": [
+              4,
+              5,
+              6,
+              7,
+              8,
+              12
+            ],
+            "title": "Largura"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "subtitulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitulo"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "saudavel",
+                  "atencao",
+                  "critico"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "legenda": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ItemLegenda"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legenda"
+          },
+          "chamada": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Chamada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "explicacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explicacao"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "ocupacao",
+            "title": "Tipo"
+          },
+          "escala": {
+            "$ref": "#/components/schemas/EscalaOcupacao"
+          },
+          "faixas": {
+            "items": {
+              "$ref": "#/components/schemas/FaixaOcupacao"
+            },
+            "type": "array",
+            "title": "Faixas"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemOcupacao"
+            },
+            "type": "array",
+            "title": "Itens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "largura",
+          "titulo",
+          "tipo",
+          "escala",
+          "faixas",
+          "itens"
+        ],
+        "title": "CartaoOcupacao",
+        "description": "Ocupação dos veículos: uma barra por veículo num trilho de escala fixa (de 0 a\n`escala.max`), com as marcas das faixas e a cor do status de cada um."
       },
       "CartaoOrigemProjecao": {
         "properties": {
@@ -8783,6 +9448,41 @@
                 "type": "null"
               }
             ]
+          },
+          "ordenar": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordenar"
+          },
+          "busca": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuscaLista"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filtros": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FiltroTabela"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filtros"
           }
         },
         "additionalProperties": false,
@@ -10008,6 +10708,33 @@
         ],
         "title": "Escala"
       },
+      "EscalaOcupacao": {
+        "properties": {
+          "unidade": {
+            "type": "string",
+            "enum": [
+              "brl",
+              "pct",
+              "pp",
+              "dias",
+              "vezes",
+              "qtd"
+            ],
+            "title": "Unidade"
+          },
+          "max": {
+            "type": "number",
+            "title": "Max"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unidade",
+          "max"
+        ],
+        "title": "EscalaOcupacao"
+      },
       "EscalaPartes": {
         "properties": {
           "inicio": {
@@ -10063,6 +10790,36 @@
         ],
         "title": "EscopoSetor",
         "description": "O painel só vale em alguns setores e soma só as unidades deles (o Estoque: só a\nDistribuidora). Na bandeja \"Negócios\", o front trava os outros setores e mostra o\n`rotulo` no rodapé."
+      },
+      "EtapaPrazo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhe"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "nome"
+        ],
+        "title": "EtapaPrazo"
       },
       "EtiquetaOrigem": {
         "properties": {
@@ -10166,6 +10923,65 @@
           "participacao"
         ],
         "title": "FaixaIdade"
+      },
+      "FaixaOcupacao": {
+        "properties": {
+          "ate": {
+            "type": "number",
+            "title": "Ate"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "saudavel",
+              "atencao",
+              "critico"
+            ],
+            "title": "Status"
+          },
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ate",
+          "status",
+          "rotulo"
+        ],
+        "title": "FaixaOcupacao"
+      },
+      "FaixaPrazo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "estilo": {
+            "type": "string",
+            "enum": [
+              "saudavel",
+              "saudavel-claro",
+              "atencao",
+              "critico"
+            ],
+            "title": "Estilo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "estilo"
+        ],
+        "title": "FaixaPrazo"
       },
       "FaixaSaude": {
         "properties": {
@@ -10389,6 +11205,31 @@
         ],
         "title": "FiltroPainel",
         "description": "Filtro próprio da tela; o valor escolhido vem na consulta: ?{id}={opcao.id}."
+      },
+      "FiltroTabela": {
+        "properties": {
+          "coluna": {
+            "type": "integer",
+            "title": "Coluna"
+          },
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          },
+          "todos": {
+            "type": "string",
+            "title": "Todos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "coluna",
+          "rotulo",
+          "todos"
+        ],
+        "title": "FiltroTabela",
+        "description": "Lista suspensa da tabela pelo texto de uma coluna: as opções são os textos diferentes\ndas células dela, e o front as tira e filtra."
       },
       "FiltroUsuarios": {
         "properties": {
@@ -10725,6 +11566,9 @@
           "grafico": {
             "oneOf": [
               {
+                "$ref": "#/components/schemas/GraficoPrazo"
+              },
+              {
                 "$ref": "#/components/schemas/GraficoPrecoCusto"
               },
               {
@@ -10764,6 +11608,7 @@
                 "empilhado": "#/components/schemas/GraficoEmpilhado",
                 "entra-sai": "#/components/schemas/GraficoEntraSai",
                 "linhas": "#/components/schemas/GraficoLinhas",
+                "prazo": "#/components/schemas/GraficoPrazo",
                 "preco-custo": "#/components/schemas/GraficoPrecoCusto"
               }
             }
@@ -11439,6 +12284,99 @@
           "series"
         ],
         "title": "GraficoLinhas"
+      },
+      "GraficoPrazo": {
+        "properties": {
+          "unidade": {
+            "type": "string",
+            "enum": [
+              "brl",
+              "pct",
+              "pp",
+              "dias",
+              "vezes",
+              "qtd"
+            ],
+            "title": "Unidade"
+          },
+          "casas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casas"
+          },
+          "casasMil": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casasmil"
+          },
+          "sufixo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sufixo"
+          },
+          "tipo": {
+            "type": "string",
+            "const": "prazo",
+            "title": "Tipo"
+          },
+          "faixas": {
+            "items": {
+              "$ref": "#/components/schemas/FaixaPrazo"
+            },
+            "type": "array",
+            "title": "Faixas"
+          },
+          "linha": {
+            "$ref": "#/components/schemas/LinhaPrazo"
+          },
+          "rotuloEntregas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotuloentregas"
+          },
+          "pontos": {
+            "items": {
+              "$ref": "#/components/schemas/PontoPrazo"
+            },
+            "type": "array",
+            "title": "Pontos"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unidade",
+          "tipo",
+          "faixas",
+          "linha",
+          "pontos"
+        ],
+        "title": "GraficoPrazo",
+        "description": "Prazo de entrega mês a mês: barras 100% empilhadas por faixa de prazo (de baixo para\ncima, na ordem de `faixas`), com a linha do \"% no prazo\" numa faixa própria em cima."
       },
       "GraficoPrecoCusto": {
         "properties": {
@@ -12234,6 +13172,59 @@
         ],
         "title": "ItemDoMenu"
       },
+      "ItemEtapas": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          },
+          "valores": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Valores"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Valor"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "saudavel",
+                  "atencao",
+                  "critico"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rotulo",
+          "valores",
+          "total"
+        ],
+        "title": "ItemEtapas"
+      },
       "ItemLegenda": {
         "properties": {
           "nome": {
@@ -12265,7 +13256,9 @@
               "linha-laranja",
               "linha-tracejada",
               "area-alta",
-              "area-margem"
+              "area-margem",
+              "quadrado-saudavel-claro",
+              "hachura"
             ],
             "title": "Marca"
           }
@@ -12341,6 +13334,78 @@
           "participacao"
         ],
         "title": "ItemMaior"
+      },
+      "ItemOcupacao": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          },
+          "valor": {
+            "$ref": "#/components/schemas/Valor"
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhe"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "saudavel",
+                  "atencao",
+                  "critico"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "sobrecarga": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sobrecarga"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "rotulo",
+          "valor"
+        ],
+        "title": "ItemOcupacao"
       },
       "ItemOrigem": {
         "properties": {
@@ -12851,6 +13916,25 @@
           "falta"
         ],
         "title": "LegendaProximosDias"
+      },
+      "LimiteEtapas": {
+        "properties": {
+          "valor": {
+            "type": "number",
+            "title": "Valor"
+          },
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "valor",
+          "rotulo"
+        ],
+        "title": "LimiteEtapas"
       },
       "LinhaArvoreMensal": {
         "properties": {
@@ -13363,6 +14447,20 @@
         ],
         "title": "LinhaLista"
       },
+      "LinhaPrazo": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "title": "LinhaPrazo"
+      },
       "LinhaProvisao": {
         "properties": {
           "id": {
@@ -13559,6 +14657,16 @@
             "type": "array",
             "title": "Perfis"
           },
+          "pessoas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PessoasDaMatriz"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "linhas": {
             "items": {
               "$ref": "#/components/schemas/LinhaDaMatriz"
@@ -13695,6 +14803,20 @@
         ],
         "title": "MudancaAcessoPerfil"
       },
+      "MudancaAcessoPessoa": {
+        "properties": {
+          "ve": {
+            "type": "boolean",
+            "title": "Ve"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ve"
+        ],
+        "title": "MudancaAcessoPessoa"
+      },
       "MudancaEmpresa": {
         "properties": {
           "nome": {
@@ -13763,6 +14885,20 @@
           "veNomes"
         ],
         "title": "MudancaNomesPerfil"
+      },
+      "MudancaNomesPessoa": {
+        "properties": {
+          "veNomes": {
+            "type": "boolean",
+            "title": "Venomes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "veNomes"
+        ],
+        "title": "MudancaNomesPessoa"
       },
       "MudancaPainel": {
         "properties": {
@@ -14566,7 +15702,8 @@
               "pessoas",
               "estoque",
               "compras",
-              "compra-preco"
+              "compra-preco",
+              "logistica"
             ],
             "title": "Tela"
           },
@@ -14654,6 +15791,12 @@
           "cartoes": {
             "items": {
               "oneOf": [
+                {
+                  "$ref": "#/components/schemas/CartaoEtapas"
+                },
+                {
+                  "$ref": "#/components/schemas/CartaoOcupacao"
+                },
                 {
                   "$ref": "#/components/schemas/CartaoAndamentoMes"
                 },
@@ -14755,6 +15898,7 @@
                   "desvios": "#/components/schemas/CartaoDesvios",
                   "dois-lados": "#/components/schemas/CartaoDoisLados",
                   "dre": "#/components/schemas/CartaoDre",
+                  "etapas": "#/components/schemas/CartaoEtapas",
                   "faixas": "#/components/schemas/CartaoFaixas",
                   "fatores": "#/components/schemas/CartaoFatores",
                   "graficos": "#/components/schemas/CartaoGraficos",
@@ -14763,6 +15907,7 @@
                   "lista-detalhe": "#/components/schemas/CartaoListaDetalhe",
                   "matriz": "#/components/schemas/CartaoMatriz",
                   "numero-grafico": "#/components/schemas/CartaoNumeroGrafico",
+                  "ocupacao": "#/components/schemas/CartaoOcupacao",
                   "origem-projecao": "#/components/schemas/CartaoOrigemProjecao",
                   "pareto": "#/components/schemas/CartaoPareto",
                   "provisoes": "#/components/schemas/CartaoProvisoes",
@@ -15192,6 +16337,62 @@
         "title": "PermissoesGestao",
         "description": "O que a pessoa faz na Gestão: tudo (Admin BORD) ou só ler (Consultor por carteira)."
       },
+      "PessoaDaMatriz": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "sub": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sub"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "sub"
+        ],
+        "title": "PessoaDaMatriz",
+        "description": "Uma pessoa do perfil com acesso por pessoa (o Cliente usuário): uma coluna só dela."
+      },
+      "PessoasDaMatriz": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/PessoaDaMatriz"
+            },
+            "type": "array",
+            "title": "Itens"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rotulo",
+          "itens"
+        ],
+        "title": "PessoasDaMatriz",
+        "description": "As colunas por pessoa (decisão de 04/12/2026): o perfil delas não está em `perfis`, e\no que cada pessoa vê nesta empresa é marcado pessoa a pessoa."
+      },
       "PillComRotulo": {
         "properties": {
           "status": {
@@ -15510,6 +16711,77 @@
           "saldo"
         ],
         "title": "PontoEntraSai"
+      },
+      "PontoPrazo": {
+        "properties": {
+          "rotulo": {
+            "type": "string",
+            "title": "Rotulo"
+          },
+          "titulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo"
+          },
+          "valores": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Valores"
+          },
+          "linha": {
+            "type": "number",
+            "title": "Linha"
+          },
+          "entregas": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entregas"
+          },
+          "parcial": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parcial"
+          },
+          "marca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marca"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rotulo",
+          "valores",
+          "linha"
+        ],
+        "title": "PontoPrazo"
       },
       "PontoPrecoCusto": {
         "properties": {
@@ -16713,6 +17985,30 @@
               }
             ],
             "title": "Vazio"
+          },
+          "busca": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuscaLista"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filtros": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FiltroTabela"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filtros"
           }
         },
         "additionalProperties": false,

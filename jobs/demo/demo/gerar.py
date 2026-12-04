@@ -12,11 +12,11 @@ from typing import Any
 
 import pyarrow as pa
 
-from demo.cadastros import Cadastro, cadastro
+from demo.cadastros import RAMO, Cadastro, cadastro
 from demo.calendario import inicio_mes, meses, somar_meses
 from demo.compras import LinhaCompra, gerar_compras
 from demo.estoque import LinhaEstoque, gerar_estoque
-from demo.fluxo import Fluxo, LinhaFluxo, agrupar, gerar_fluxo
+from demo.fluxo import BANCO, Fluxo, LinhaFluxo, agrupar, gerar_fluxo
 from demo.folha import LANCAMENTOS, LinhaFolha, folha_do_mes
 from demo.modelo import CONTA, FORTALEZA, HORIZONTE, INICIO, inflacao, margem
 from demo.resultado import LinhaDre, LinhaOrcamento, gerar_dre, gerar_orcamento
@@ -111,9 +111,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
             "en_cidade": c.cidade,
             "en_UF": c.empresa.uf,
             "en_cep": c.cep,
-            "en_ramo": {"Varejo": "Varejo alimentar", "Food service": "Food service"}.get(
-                c.canal, "Redes"
-            ),
+            "en_ramo": RAMO[c.canal],
             "en_limitecredito": cad.limites[c.codigo],
             "ven_codigo": vendedor_atual(c.posto),
             "Grupo": c.grupo,
@@ -298,7 +296,7 @@ def _linha_fluxo(i: int, f: LinhaFluxo) -> Linha:
     return {
         "Empresas": f.empresa.origem,
         "Transacao": f"{f.data:%Y%m%d}{i:06d}",
-        "Banco": "Banco Mandacaru",
+        "Banco": BANCO,
         "Data": f.data,
         "ValorEntrada": f.valor if entrada else 0.0,
         "ValorSaida": 0.0 if entrada else -f.valor,

@@ -23,16 +23,20 @@ geral: ritmo = vendido ÷ dias úteis até a última venda; projeção = ritmo �
 
 import re
 import unicodedata
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from functools import cached_property
 from typing import Any, Literal
+from uuid import UUID
 
 from fastapi import HTTPException, status
 from psycopg import sql
 
-from app.core.cache import existe, existe_coluna
+from app.core.cache import CacheComPrazo, existe, existe_coluna
 from app.core.db import Conexao, em_uma_ida
 from app.seguranca.acesso import MSG_FILTRO_INVALIDO as MSG_FILTRO_INVALIDO
 from app.seguranca.acesso import ContextoConsolidado
@@ -237,6 +241,46 @@ def escolher(o: Opcoes | None, valor: str | None) -> tuple[str, ...] | None:
     return o.valores[valor]
 
 
+# ---------- dados lidos em cache ----------
+
+# Os dados lidos de uma tela, guardados sem os filtros que não mudam nenhuma consulta (a
+# visão do Fluxo de caixa, o horizonte do Compras...): trocar um deles só monta a tela de
+# novo, sem ir ao banco. A resposta pronta fica no cache do router, por filtro.
+_lidos: CacheComPrazo[Any] = CacheComPrazo(maximo=64)
+# (o que a leitura de qualquer tela depende, a começar pelo cliente; o prazo em segundos),
+# definido por quem monta a tela (router.responder)
+_chave_lidos: ContextVar[tuple[tuple[Hashable, ...], float] | None] = ContextVar(
+    "chave_lidos", default=None
+)
+
+
+@contextmanager
+def lidos_em_cache(chave: tuple[Hashable, ...], segundos: float) -> Iterator[None]:
+    """Liga o cache dos dados lidos no bloco. `chave`: tudo de que as leituras dependem fora
+    dos argumentos de `lidos` (cliente primeiro, unidades, carga, versão do cadastro...)."""
+    token = _chave_lidos.set((chave, segundos))
+    try:
+        yield
+    finally:
+        _chave_lidos.reset(token)
+
+
+def lidos[T](nome: str, ler: Callable[[], T], *detalhe: Hashable) -> T:
+    """`ler()` guardado por `nome`, `detalhe` e a chave de `lidos_em_cache`; fora dele, lê
+    sempre. O valor é compartilhado entre requisições: quem monta a tela não pode mudá-lo."""
+    atual = _chave_lidos.get()
+    if atual is None:
+        return ler()
+    chave, segundos = atual
+    valor: T = _lidos.obter_ou_montar((*chave, nome, *detalhe), ler, segundos)
+    return valor
+
+
+def apagar_lidos_do_cliente(cliente_id: UUID) -> int:
+    """Apaga os dados lidos das telas do cliente (depois de uma gravação que muda a tela)."""
+    return _lidos.apagar_se(lambda chave: isinstance(chave, tuple) and chave[0] == cliente_id)
+
+
 # ---------- leituras comuns ----------
 
 
@@ -267,15 +311,32 @@ class Metas:
         self, mes: date, vendedores: Iterable[str] | None = None, *, clientes: bool = False
     ) -> Decimal | None:
         """Meta do mês (soma); `vendedores`: só a deles. None sem meta."""
-        fonte = self.clientes if clientes else self.valor
-        escolhidos = None if vendedores is None else set(vendedores)
-        valores = [
-            v
-            for (m, vend), v in fonte.items()
-            if m == mes and (escolhidos is None or vend in escolhidos)
-        ]
+        do_mes = (self._clientes_por_mes if clientes else self._valor_por_mes).get(mes, {})
+        if vendedores is None:
+            valores = list(do_mes.values())
+        else:
+            valores = [do_mes[v] for v in set(vendedores) if v in do_mes]
         total = sum(valores, Decimal(0))
         return total if valores and total > 0 else None
+
+    # as metas por mês: `de` roda em laço (por vendedor e mês), e o histórico todo é grande
+    # demais para varrer a cada chamada
+    @cached_property
+    def _valor_por_mes(self) -> dict[date, dict[str | None, Decimal]]:
+        return _por_mes(self.valor)
+
+    @cached_property
+    def _clientes_por_mes(self) -> dict[date, dict[str | None, Decimal]]:
+        return _por_mes(self.clientes)
+
+
+def _por_mes(
+    metas: Mapping[tuple[date, str | None], Decimal],
+) -> dict[date, dict[str | None, Decimal]]:
+    por_mes: dict[date, dict[str | None, Decimal]] = {}
+    for (mes, vendedor), valor in metas.items():
+        por_mes.setdefault(mes, {})[vendedor] = valor
+    return por_mes
 
 
 @dataclass(frozen=True)
@@ -294,6 +355,24 @@ class Panorama:
 type Consulta = tuple[sql.Composed, dict[str, Any]]
 
 
+def um_por_codigo(
+    origem: sql.Composable, colunas: str | sql.Composable, primeiro: Sequence[str] = ("nome",)
+) -> sql.Composed:
+    """Uma linha por código de um cadastro (as fontes repetem o código, às vezes com o nome
+    vazio): fica a que tem preenchidos os campos de `primeiro`, nessa ordem. `colunas` e
+    `primeiro` são SQL fixo do código, nunca texto de fora."""
+    desempate = sql.SQL("").join(sql.SQL(", {} is null").format(sql.SQL(c)) for c in primeiro)
+    colunas_sql = sql.SQL(colunas) if isinstance(colunas, str) else colunas
+    return sql.SQL(
+        """
+        select distinct on (codigo) codigo, {colunas}
+          from ({origem}) t
+         where codigo is not null
+         order by codigo{desempate}
+        """
+    ).format(colunas=colunas_sql, origem=origem, desempate=desempate)
+
+
 def _consulta_vendedores(ctx: ContextoConsolidado, f: Fontes) -> Consulta:
     campos: Mapping[str, tuple[str, Tipo]] = {
         "codigo": ("codigo", "texto"),
@@ -301,14 +380,11 @@ def _consulta_vendedores(ctx: ContextoConsolidado, f: Fontes) -> Consulta:
         "canal": ("canal", "texto"),
         "supervisor": ("supervisor", "texto"),
     }
-    return sql.SQL(
-        """
-        select distinct on (codigo) codigo, nome, canal, supervisor
-          from ({vendedores}) t
-         where codigo is not null
-         order by codigo, nome is null, canal is null
-        """
-    ).format(vendedores=selecao(f.vendedores, campos, filtro_empresa(ctx))), parametros(ctx)
+    return um_por_codigo(
+        selecao(f.vendedores, campos, filtro_empresa(ctx)),
+        "nome, canal, supervisor",
+        ("nome", "canal"),
+    ), parametros(ctx)
 
 
 def _vendedores(linhas: list[Any]) -> dict[str, Vendedor]:
@@ -388,6 +464,8 @@ class InicioPainel:
     metas: Metas
     # faturado por mês e vendedor do resumo mensal (histórico inteiro); vazio sem ele
     resumo_vendedor: dict[tuple[date, str], Decimal]
+    # linhas das consultas de `ler_inicio(junto=...)`, por nome
+    junto: Mapping[str, list[Any]] = field(default_factory=dict)
 
 
 def ler_inicio(
@@ -398,12 +476,14 @@ def ler_inicio(
     *,
     com_vendedores: bool = True,
     com_resumo: bool = False,
+    junto: Mapping[str, Consulta] | None = None,
 ) -> InicioPainel:
     """O que todo painel lê antes da consulta principal, numa ida ao banco só: o mês da tela,
     a última venda nele e as linhas (panorama), o cadastro dos vendedores, as metas e, com
     `com_resumo`, o faturado por vendedor do resumo mensal (gravado pela carga quando a fonte
-    informa o papel vendedor)."""
-    consultas: dict[str, Consulta] = {}
+    informa o papel vendedor). `junto`: consultas do painel na mesma ida (as linhas vêm em
+    `InicioPainel.junto`; ver `palpite_do_mes`)."""
+    consultas: dict[str, Consulta] = {**(junto or {})}
     if f.vendas:
         consultas["panorama"] = _consulta_panorama(ctx, f, mes)
     if com_vendedores and f.vendedores:
@@ -433,7 +513,15 @@ def ler_inicio(
         vendedores=_vendedores(linhas.get("vendedores", [])),
         metas=_metas(linhas.get("metas", [])),
         resumo_vendedor={(r["mes"], r["dimensao"]): r["valor"] for r in linhas.get("resumo", [])},
+        junto={nome: linhas[nome] for nome in junto or {}},
     )
+
+
+def palpite_do_mes(escolhido: date | None, carga: date) -> date:
+    """O mês da tela antes do panorama: o escolhido ou o da carga. O panorama confirma (sem
+    mês escolhido, ele é o da última venda, quase sempre o da carga); com o palpite certo, a
+    consulta principal vai na mesma ida do panorama (`ler_inicio(junto=...)`)."""
+    return escolhido if escolhido is not None else carga.replace(day=1)
 
 
 # ---------- o mês da tela ----------

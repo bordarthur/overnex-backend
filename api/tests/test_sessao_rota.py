@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.core.db import Sessao, get_pool, get_sessao
 from app.main import create_app
+from app.seguranca import acesso
 from app.seguranca.auth import UsuarioToken
 from app.sessao import router as sessao_router
 from app.telas import preparo
@@ -111,8 +112,11 @@ def estado(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     }
 
     def em_uma_ida(conn: Any, consultas: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-        e["consultas"] = consultas
+        # a checagem manda os fatos e as leituras da moldura numa ida só
+        e["slug_pedido"] = consultas[acesso.FATOS][1][2]
+        e["consultas"] = {k: v for k, v in consultas.items() if k != acesso.FATOS}
         linhas: dict[str, list[dict[str, Any]]] = {
+            acesso.FATOS: [e["fatos"]],
             "usuario": [{"nome": "Ana Alfa", "email": "ana@alfa.example"}],
             "clientes": e["clientes"],
             "empresas": e["empresas"],
@@ -128,7 +132,7 @@ def estado(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     def agendar(pool: Any, usuario: Any, telas: Any, settings: Any, cliente: Any = None) -> None:
         e["agendadas"].append((list(telas), cliente))
 
-    monkeypatch.setattr(sessao_router, "em_uma_ida", em_uma_ida)
+    monkeypatch.setattr(acesso, "em_uma_ida", em_uma_ida)
     monkeypatch.setattr(sessao_router, "existe", lambda conn, nome: True)
     monkeypatch.setattr(preparo, "agendar", agendar)
     return e
@@ -165,7 +169,24 @@ def test_cliente_de_um_vinculo_recebe_o_cliente_sem_pedir(
         "cliente": ALFA,
         "papel": "gestor",
         "empresas": [{"id": str(EMPRESA_A1), "nome": "Alfa Indústria"}],
-        "negocios": None,
+        # a bandeja vem mesmo com uma unidade só (desde 04/12/2026); sem setor nem grupo, ela
+        # vai para "Sem setor" / "Sem grupo"
+        "negocios": {
+            "setores": [
+                {
+                    "id": "sem-setor",
+                    "rotulo": "Sem setor",
+                    "grupos": [
+                        {
+                            "id": "sem-setor/sem-grupo",
+                            "rotulo": "Sem grupo",
+                            "unidades": [str(EMPRESA_A1)],
+                        }
+                    ],
+                }
+            ],
+            "telasPorSetor": {},
+        },
         "telas": ["COM-01", "VG-01"],
         "periodos": [
             {"id": "2026-10", "rotulo": "Outubro de 2026", "dadosAte": "2026-10-12"},
@@ -174,11 +195,9 @@ def test_cliente_de_um_vinculo_recebe_o_cliente_sem_pedir(
         "aviso": None,
     }
     assert estado["slug_pedido"] is None
-    # telas do perfil da pessoa (não as do admin), e a pré-montagem com o slug do cliente
-    assert estado["consultas"]["telas"] == (
-        sessao_router.SQL_TELAS,
-        (USUARIO, CLIENTE_A),
-    )
+    # telas da pessoa e do cliente da transação (os que a checagem definiu), na mesma ida
+    # dos fatos; e a pré-montagem com o slug do cliente
+    assert estado["consultas"]["telas"] == (sessao_router.SQL_TELAS, None)
     assert estado["agendadas"] == [(["COM-01", "VG-01"], "padrao-lann-alfa")]
 
 
@@ -204,8 +223,11 @@ def test_admin_sem_cliente_recebe_a_lista_e_a_gestao(
         "periodos": [],
         "aviso": None,
     }
-    # sem cliente, só o usuário e a lista de clientes vão ao banco, e nada é pré-montado
-    assert set(estado["consultas"]) == {"usuario", "clientes"}
+    # as leituras do cliente vão junto com a checagem, antes de saber se há cliente: sem ele
+    # (app.cliente_id vazio), saem vazias; nada é pré-montado
+    assert all(
+        params is None and "%s" not in str(sql_) for sql_, params in estado["consultas"].values()
+    )
     assert estado["agendadas"] == []
 
 
@@ -222,8 +244,8 @@ def test_admin_escolhe_o_cliente_pelo_slug(client: TestClient, estado: dict[str,
     assert (corpo["cliente"], corpo["papel"], corpo["gestao"]) == (BETA, "admin", True)
     assert corpo["clientes"] == [ALFA, BETA]
     assert corpo["telas"] == ["PES-01", "VG-01"]
-    # as telas do admin são as ligadas no cliente, sem passar por perfil
-    assert estado["consultas"]["telas"] == (sessao_router.SQL_TELAS_ADMIN, (CLIENTE_B,))
+    # as telas saem de seg.telas_da_pessoa (para o admin, as ligadas no cliente)
+    assert estado["consultas"]["telas"] == (sessao_router.SQL_TELAS, None)
     assert estado["agendadas"] == [(["PES-01", "VG-01"], "padrao-lann-beta")]
 
 
@@ -398,19 +420,36 @@ def test_arvore_com_setor_sem_setor_e_sem_grupo_na_ordem(
 
 
 @pytest.mark.parametrize(
-    "unidades",
+    ("unidades", "grupo"),
     [
-        # um par setor + grupo só, com várias unidades: o chip "Unidade"
-        [_unidade(1, "Leao 1", "varejo", "Leao"), _unidade(2, "Leao 2", "varejo", "Leao")],
+        # um par setor + grupo só, com várias unidades
+        (
+            [_unidade(1, "Leao 1", "varejo", "Leao"), _unidade(2, "Leao 2", "varejo", "Leao")],
+            ("varejo", "varejo/Leao"),
+        ),
         # sem setor e sem grupo também é um negócio só
-        [_unidade(1, "A", None, None), _unidade(2, "B", None, None)],
-        [],
+        (
+            [_unidade(1, "A", None, None), _unidade(2, "B", None, None)],
+            ("sem-setor", "sem-setor/sem-grupo"),
+        ),
     ],
 )
-def test_um_negocio_so_vem_null(
-    client: TestClient, estado: dict[str, Any], unidades: list[dict[str, Any]]
+def test_um_negocio_so_tambem_tem_a_bandeja(
+    client: TestClient,
+    estado: dict[str, Any],
+    unidades: list[dict[str, Any]],
+    grupo: tuple[str, str],
 ) -> None:
+    # desde 04/12/2026, a bandeja aparece para toda empresa com unidade
     estado["empresas"] = unidades
     corpo = client.get("/api/sessao").json()
-    assert corpo["negocios"] is None
-    assert len(corpo["empresas"]) == len(unidades)
+    (setor,) = corpo["negocios"]["setores"]
+    (g,) = setor["grupos"]
+    assert (setor["id"], g["id"]) == grupo
+    assert g["unidades"] == [str(u["id"]) for u in unidades]
+
+
+def test_sem_unidade_vem_null(client: TestClient, estado: dict[str, Any]) -> None:
+    estado["empresas"] = []
+    corpo = client.get("/api/sessao").json()
+    assert (corpo["negocios"], corpo["empresas"]) == (None, [])

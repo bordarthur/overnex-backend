@@ -268,6 +268,9 @@ EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
             "dias ou mais (vale o estoque inteiro). A ação sai da Classe BCG do produto."
         ),
     },
+    # a tela ainda não tem regra (o DW não tem as entregas): os textos da fixture do front
+    # entram com ela, conferidos contra a conta de verdade
+    "logistica": {},
 }
 
 

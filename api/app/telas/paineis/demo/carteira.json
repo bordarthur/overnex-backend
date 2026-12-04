@@ -4939,6 +4939,7 @@
     {
       "id": "retencao",
       "tipo": "tabela",
+      "ordenar": false,
       "variante": "calor",
       "largura": 7,
       "titulo": "Retenção dos clientes novos",

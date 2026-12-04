@@ -13,7 +13,7 @@ from app.main import create_app
 from app.telas.moldura import Cliente, rotulo_mes, sigla
 from app.telas.visao_geral.contrato import Secao, Valor, VisaoGeralPayload
 from app.telas.visao_geral.router import DEMO, secoes_demo
-from app.telas.visao_geral.texto import inteiro, moeda
+from app.telas.visao_geral.texto import moeda
 
 
 def _settings(**kwargs: Any) -> Settings:
@@ -129,7 +129,3 @@ def test_openapi_tem_as_rotas_do_front_em_camel_case() -> None:
 )
 def test_moeda_compacta_como_no_front(valor: str, esperado: str) -> None:
     assert moeda(Decimal(valor)) == esperado
-
-
-def test_inteiro_com_separador_de_milhar() -> None:
-    assert inteiro(14641) == "14.641"

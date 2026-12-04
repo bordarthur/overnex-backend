@@ -641,6 +641,7 @@
     {
       "id": "itens-mais-vendem",
       "tipo": "tabela",
+      "ordenar": false,
       "variante": "compacta",
       "largura": 7,
       "titulo": "Os itens que mais vendem",

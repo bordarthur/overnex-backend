@@ -333,6 +333,8 @@ def test_retencao_por_safra_contra_a_media_da_idade() -> None:
     assert [c.fundo for c in jan.celulas[2:]] == ["critico", "saudavel"]
     assert fev.celulas[3].valor is None
     assert cartao.nota is None
+    # as safras ficam em sequência: o cabeçalho não ordena
+    assert cartao.ordenar is False
 
 
 def test_ativos_compara_as_safras_antigas_com_as_recentes() -> None:

@@ -1073,6 +1073,13 @@
     {
       "id": "report-equipe",
       "tipo": "tabela",
+      "filtros": [
+        {
+          "coluna": 1,
+          "rotulo": "Canal",
+          "todos": "Todos os canais"
+        }
+      ],
       "variante": "compacta",
       "largura": 12,
       "titulo": "Report da equipe",

@@ -51,7 +51,14 @@ from app.telas.moldura import (
     cliente_da_linha,
     meses_disponiveis,
 )
-from app.telas.plano import SQL_PLANO, plano_das_linhas
+from app.telas.plano import (
+    SQL_PLANO,
+    SQL_VERSAO_PLANO,
+    Plano,
+    plano_da_versao,
+    plano_das_linhas,
+    plano_guardado,
+)
 from app.telas.saldo import SQL_SALDO_INICIAL
 from app.telas.visao_geral.vendas import SQL_FONTES
 
@@ -72,7 +79,8 @@ CADASTRO = (
     "fontes",
     "feriados",
     "parametros",
-    "plano",
+    # a assinatura do plano (SQL_VERSAO_PLANO), não as linhas
+    "plano_versao",
     "conta_dre",
     "saldo_inicial",
 )
@@ -125,7 +133,10 @@ def _consultas(conn: Conexao, cliente_id: UUID | None, com_meses: bool) -> dict[
         tem_resumo = existe(conn, "mart.resumo_mensal")
         consultas["meses"] = do_cliente(SQL_MESES) if tem_resumo else (SQL_SEM_MESES, None)
     if existe(conn, "cfg.plano_conta"):
-        consultas["plano"] = (SQL_PLANO, None)
+        # a assinatura sempre; as linhas só antes do primeiro plano guardado no processo
+        consultas["plano_versao"] = (SQL_VERSAO_PLANO, None)
+        if not plano_guardado():
+            consultas["plano"] = (SQL_PLANO, None)
     if existe(conn, "cfg.conta_dre"):
         consultas["conta_dre"] = do_cliente(SQL_VERSAO_CONTA_DRE)
     if existe(conn, "cfg.saldo_inicial"):
@@ -171,8 +182,17 @@ def preler(sessao: Sessao, cliente_id: UUID, *, com_meses: bool = False) -> Inic
     linhas: Mapping[str, list[Any]] = sessao.adiantadas
     if "carga" not in linhas or (com_meses and "meses" not in linhas):
         linhas = em_uma_ida(sessao.conn, _consultas(sessao.conn, cliente_id, com_meses))
-    if "plano" in linhas:
-        plano = plano_das_linhas(linhas["plano"])
+    if linhas.get("plano_versao"):
+        conn = sessao.conn
+
+        def montar_plano() -> Plano:
+            # as linhas vieram junto se o processo não tinha plano; senão, o plano mudou no
+            # banco (raro): uma ida a mais
+            if "plano" in linhas:
+                return plano_das_linhas(linhas["plano"])
+            return plano_das_linhas(conn.execute(SQL_PLANO).fetchall())
+
+        plano = plano_da_versao(linhas["plano_versao"][0]["versao"], montar_plano)
         memo(("plano",), lambda: plano)
 
     fontes = linhas["fontes"]

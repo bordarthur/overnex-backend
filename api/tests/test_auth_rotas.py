@@ -14,10 +14,14 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from app.auth.cadastro import UsuarioCadastrado, get_verificar_cadastro
+from app.auth.cadastro import (
+    SessaoParada,
+    UsoDaSessao,
+    UsuarioCadastrado,
+    get_verificar_cadastro,
+)
 from app.auth.gotrue import GoTrue
 from app.auth.router import get_gotrue
-from app.auth.uso import get_uso_sessao
 from app.core.config import Ambiente, ProvedorAuth, Settings, get_settings
 from app.main import create_app
 
@@ -103,10 +107,27 @@ class CadastroFalso:
         }
     )
     chamadas: list[tuple[UUID, str]] = field(default_factory=list)
+    # o uso da sessão vai na mesma ida da conferência (como no banco)
+    uso: "UsoFalso | None" = None
 
-    def __call__(self, id_autenticacao: UUID, recurso: str) -> UsuarioCadastrado | None:
+    def __call__(
+        self, id_autenticacao: UUID, recurso: str, *, sessao: UsoDaSessao | None = None
+    ) -> UsuarioCadastrado | None:
+        acao, sessao_id = sessao if sessao is not None else (None, None)
+        # a renovação vem primeiro; recusada, não há conferência nem log
+        if acao == "renovar":
+            assert self.uso is not None
+            assert sessao_id is not None
+            if not self.uso.renovar(sessao_id, id_autenticacao):
+                raise SessaoParada
         self.chamadas.append((id_autenticacao, recurso))
-        return self.ativos.get(id_autenticacao)
+        cadastro = self.ativos.get(id_autenticacao)
+        # a sessão nova, só para quem está ativo
+        if acao == "iniciar" and cadastro is not None:
+            assert self.uso is not None
+            assert sessao_id is not None
+            self.uso.iniciar(sessao_id, id_autenticacao)
+        return cadastro
 
 
 @dataclass
@@ -177,8 +198,8 @@ def client(
     app = create_app(settings)
     cliente_gotrue = GoTrue(SUPABASE_URL, ANON, transport=httpx.MockTransport(gotrue))
     app.dependency_overrides[get_gotrue] = lambda: cliente_gotrue
+    cadastro.uso = uso
     app.dependency_overrides[get_verificar_cadastro] = lambda: cadastro
-    app.dependency_overrides[get_uso_sessao] = lambda: uso
     app.dependency_overrides[get_settings] = lambda: settings
     # sem o "with": o lifespan (pool do banco) não roda
     yield TestClient(app, base_url="https://testserver")
@@ -638,9 +659,6 @@ def test_renovar_depois_de_sair_401(client: TestClient, gotrue: GoTrueFalso) -> 
 
 def test_limite_de_inatividade_nao_e_configuracao(settings: Settings) -> None:
     """O limite sai do cadastro da pessoa (seg.limite_sessao): a API não o passa."""
-    pool = object()
-    uso = get_uso_sessao(pool=pool)  # type: ignore[arg-type]
-    assert uso.pool is pool
     assert not hasattr(settings, "auth_inatividade_segundos")
 
 

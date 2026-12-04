@@ -193,8 +193,9 @@ def _linhas() -> dict[str, list[dict[str, Any]]]:
             {"perfil": "cliente_principal", "codigo_tela": "VG-01", "ve_dado_nominal": False},
             {"perfil": "cliente_principal", "codigo_tela": "COM-01", "ve_dado_nominal": False},
             {"perfil": "cliente_principal", "codigo_tela": "PES-01", "ve_dado_nominal": True},
-            {"perfil": "cliente_usuario", "codigo_tela": "VG-01", "ve_dado_nominal": False},
         ],
+        # as marcas das pessoas do Cliente usuário (migration 38)
+        "matriz_pessoas": [{"usuario_id": BRUNO, "codigo_tela": "VG-01", "ve_dado_nominal": False}],
         "feriados": [{"data": date(2026, 8, 15), "nome": "Padroeira"}],
         "cargas": [
             {
@@ -291,6 +292,8 @@ ROTAS = [
     ),
     ("PUT", f"/api/admin/clientes/{SLUG}/paineis/VG-01", {"ligado": False}),
     ("PUT", f"/api/admin/clientes/{SLUG}/perfis/consultor/paineis/VG-01", {"ve": True}),
+    ("PUT", f"/api/admin/clientes/{SLUG}/pessoas/{BRUNO}/paineis/VG-01", {"ve": True}),
+    ("PUT", f"/api/admin/clientes/{SLUG}/pessoas/{BRUNO}/paineis/PES-01/nomes", {"veNomes": True}),
     ("PUT", f"/api/admin/clientes/{SLUG}/preferencias/linhas-custo", {"valor": "3"}),
     ("PUT", f"/api/admin/clientes/{SLUG}/feriados/2026-08-15", {"nome": "Padroeira"}),
     ("DELETE", f"/api/admin/clientes/{SLUG}/feriados/2026-08-15", None),
@@ -415,6 +418,7 @@ def test_consultor_ve_so_implantacao_unidades_e_prontidao(
         "pessoas",
         "estoque",
         "compras",
+        "logistica",
     ]
     assert all(k["paineis"] for k in corpo["camadas"])
     assert corpo["niveis"] == NIVEIS
@@ -422,7 +426,7 @@ def test_consultor_ve_so_implantacao_unidades_e_prontidao(
     # nada das outras abas, nem a contagem de usuários
     for campo in ("paineis", "usuarios", "preferencias", "feriados", "cargas", "menu"):
         assert corpo[campo] == [], campo
-    assert corpo["acesso"] == {"perfis": [], "linhas": []}
+    assert corpo["acesso"] == {"perfis": [], "pessoas": None, "linhas": []}
     rotulos = [c["rotulo"] for c in corpo["resumo"]]
     assert len(rotulos) == 2
     assert rotulos[1].startswith("Última carga")
@@ -473,9 +477,10 @@ def test_gestao_lista_as_empresas_com_as_camadas_os_perfis_e_as_sessoes(
         # o Receber e pagar ligado (sem carga de títulos); Resultado e Fluxo de caixa não
         ("financeiro", "implantacao", "Em implantação", "atencao"),
         ("pessoas", "desligada", "Desligada", "neutro"),
-        # a Alfa tem unidade da Distribuidora: tem as seções Estoque e Compras
+        # a Alfa tem unidade da Distribuidora: tem as seções Estoque, Compras e Logística
         ("estoque", "desligada", "Desligada", "neutro"),
         ("compras", "desligada", "Desligada", "neutro"),
+        ("logistica", "desligada", "Desligada", "neutro"),
     ]
     assert {c["estado"] for c in beta["camadas"]} == {"desligada"}
     # a Beta, sem unidade com setor, não
@@ -570,7 +575,7 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
         },
     ]
     assert corpo["resumo"] == [
-        {"rotulo": "0 de 5 camadas ativas", "status": "atencao"},
+        {"rotulo": "0 de 6 camadas ativas", "status": "atencao"},
         {"rotulo": "2 usuários", "status": "neutro"},
         {"rotulo": "Última carga: hoje, 9h00", "status": "critico"},
     ]
@@ -579,7 +584,7 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
     folha, vendas = corpo["fontes"]
     assert folha == {
         "tabela": "f_folha_alfa",
-        "usadaPor": ["Pessoas"],
+        "usadaPor": ["Pessoas", "Logística"],
         "linhas": None,
         "ultimaData": None,
         "status": "critico",
@@ -625,6 +630,7 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
             "desligada",
             [("CMP-01", "distribuidora"), ("CMP-02", "distribuidora")],
         ),
+        ("logistica", "Logística", "desligada", [("LOG-01", "distribuidora")]),
     ]
     assert corpo["camadas"][2]["paineis"] == [
         {"codigo": "PES-01", "nome": "Pessoas", "nivel": "basico"}
@@ -647,6 +653,7 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
         ("EST-01", "Estoque", "distribuidora"),
         ("CMP-01", "Compras", "distribuidora"),
         ("CMP-02", "Compras", "distribuidora"),
+        ("LOG-01", "Logística", "distribuidora"),
     ]
     paineis = {p["codigo"]: p for p in corpo["paineis"]}
     assert "grupo" not in paineis["VG-01"]
@@ -657,52 +664,37 @@ def test_cliente_devolve_todas_as_abas(client: TestClient, estado: dict[str, Any
     assert paineis["PES-01"]["nota"] == "Sem carga de f_folha_* nesta empresa."
     assert paineis["FIN-03"]["ligado"] is False
 
-    # matriz: só os painéis ligados; o admin vê todos e não muda
+    # matriz: só os painéis ligados; o admin vê todos e não muda; o Cliente usuário é uma
+    # coluna por pessoa (o Bruno), pelo id
     assert corpo["acesso"]["perfis"] == [
         {"id": "admin", "rotulo": "Admin BORD", "fixo": True},
         {"id": "consultor", "rotulo": "Consultor por carteira", "fixo": False},
         {"id": "cliente_principal", "rotulo": "Cliente principal", "fixo": False},
-        {"id": "cliente_usuario", "rotulo": "Cliente usuário", "fixo": False},
     ]
+    assert corpo["acesso"]["pessoas"] == {
+        "rotulo": "Cliente usuário",
+        "itens": [{"id": str(BRUNO), "nome": "Bruno Beta", "sub": None}],
+    }
+    b = str(BRUNO)
     assert corpo["acesso"]["linhas"] == [
         {
             "codigo": "VG-01",
             "nome": "Visão geral",
-            "ve": {
-                "admin": True,
-                "consultor": False,
-                "cliente_principal": True,
-                "cliente_usuario": True,
-            },
+            "ve": {"admin": True, "consultor": False, "cliente_principal": True, b: True},
             "nomes": None,
         },
         {
             "codigo": "COM-01",
             "nome": "Vendas",
-            "ve": {
-                "admin": True,
-                "consultor": False,
-                "cliente_principal": True,
-                "cliente_usuario": False,
-            },
+            "ve": {"admin": True, "consultor": False, "cliente_principal": True, b: False},
             "nomes": None,
         },
         {
             "codigo": "PES-01",
             "nome": "Pessoas",
-            "ve": {
-                "admin": True,
-                "consultor": False,
-                "cliente_principal": True,
-                "cliente_usuario": False,
-            },
-            # Pessoas abre sem nomes: a chave "vê nomes" por perfil
-            "nomes": {
-                "admin": True,
-                "consultor": False,
-                "cliente_principal": True,
-                "cliente_usuario": False,
-            },
+            "ve": {"admin": True, "consultor": False, "cliente_principal": True, b: False},
+            # Pessoas abre sem nomes: a chave "vê nomes" por perfil e por pessoa
+            "nomes": {"admin": True, "consultor": False, "cliente_principal": True, b: False},
         },
     ]
 
@@ -902,9 +894,7 @@ def test_pedido_fora_do_formato_422(
 def test_matriz_grava_no_perfil_fixo(client: TestClient, estado: dict[str, Any]) -> None:
     _no_cliente(estado)
 
-    r = client.put(
-        f"/api/admin/clientes/{SLUG}/perfis/cliente_usuario/paineis/COM-01", json={"ve": True}
-    )
+    r = client.put(f"/api/admin/clientes/{SLUG}/perfis/consultor/paineis/COM-01", json={"ve": True})
 
     assert r.status_code == 204
     assert estado["gravacoes"][0] == (
@@ -912,14 +902,162 @@ def test_matriz_grava_no_perfil_fixo(client: TestClient, estado: dict[str, Any])
         {
             "cliente": CLIENTE_A,
             "codigo": "COM-01",
-            "perfil": "cliente_usuario",
+            "perfil": "consultor",
             "nominal": False,
-            "perfis": ["cliente_usuario"],
+            "perfis": ["consultor"],
         },
     )
     assert estado["confirmadas"] == 1
     # a matriz não muda o conteúdo das telas: as respostas prontas ficam
     assert estado["apagadas"] == []
+
+
+@pytest.mark.parametrize("sufixo", ["", "/nomes"])
+def test_cliente_usuario_nao_tem_coluna_de_perfil(
+    client: TestClient, estado: dict[str, Any], sufixo: str
+) -> None:
+    _no_cliente(estado)
+    corpo = {"veNomes": True} if sufixo else {"ve": True}
+
+    r = client.put(
+        f"/api/admin/clientes/{SLUG}/perfis/cliente_usuario/paineis/PES-01{sufixo}", json=corpo
+    )
+
+    detalhe = "O acesso deste perfil é marcado pessoa a pessoa."
+    assert (r.status_code, r.json()) == (422, {"detail": detalhe})
+    assert (estado["gravacoes"], estado["confirmadas"]) == ([], 0)
+
+
+# ---------- matriz por pessoa (Cliente usuário, migration 38) ----------
+
+PESSOA = f"/api/admin/clientes/{SLUG}/pessoas/{BRUNO}/paineis"
+
+
+@pytest.mark.parametrize("ve", [True, False])
+def test_matriz_da_pessoa_poe_e_tira(client: TestClient, estado: dict[str, Any], ve: bool) -> None:
+    _no_cliente(estado)
+    estado["devolve"] = {"perfil": "cliente_usuario"}
+
+    r = client.put(f"{PESSOA}/COM-02", json={"ve": ve})
+
+    assert r.status_code == 204
+    consultas = [g[0] for g in estado["gravacoes"]]
+    gravar = clientes.SQL_LIBERAR_PESSOA if ve else clientes.SQL_TIRAR_PESSOA
+    assert consultas == [clientes.SQL_PESSOA_NO_CLIENTE, gravar, usuarios.SQL_LOG]
+    assert estado["gravacoes"][0][1] == {"cliente": CLIENTE_A, "pessoa": BRUNO}
+    esperado: dict[str, Any] = {"cliente": CLIENTE_A, "pessoa": BRUNO, "codigo": "COM-02"}
+    if ve:
+        # a Equipe comercial exige dado nominal: a marca nasce com ele, como no perfil
+        esperado["nominal"] = True
+    assert estado["gravacoes"][1][1] == esperado
+    log = estado["gravacoes"][2][1]
+    assert (log["tabela"], log["registro"], log["operacao"]) == (
+        "seg.usuario_tela",
+        f"{CLIENTE_A}/{BRUNO}/COM-02",
+        "insert" if ve else "delete",
+    )
+    assert estado["confirmadas"] == 1
+    assert estado["apagadas"] == []
+
+
+def test_ve_nomes_da_pessoa_troca_a_marca(client: TestClient, estado: dict[str, Any]) -> None:
+    _no_cliente(estado)
+    estado["devolve"] = {"perfil": "cliente_usuario", "ve_dado_nominal": False}
+
+    r = client.put(f"{PESSOA}/PES-01/nomes", json={"veNomes": True})
+
+    assert r.status_code == 204
+    assert [g[0] for g in estado["gravacoes"]] == [
+        clientes.SQL_PESSOA_NO_CLIENTE,
+        clientes.SQL_TIRAR_PESSOA,
+        clientes.SQL_LIBERAR_PESSOA,
+        usuarios.SQL_LOG,
+    ]
+    assert estado["gravacoes"][2][1] == {
+        "cliente": CLIENTE_A,
+        "pessoa": BRUNO,
+        "codigo": "PES-01",
+        "nominal": True,
+    }
+    log = estado["gravacoes"][3][1]
+    assert (log["operacao"], log["antes"], log["depois"]) == (
+        "update",
+        '{"ve_nomes": false}',
+        '{"ve_nomes": true}',
+    )
+    assert estado["confirmadas"] == 1
+
+
+@pytest.mark.parametrize(
+    ("rota", "corpo", "devolve", "status", "detalhe"),
+    [
+        # pessoa fora da empresa (ou que não existe)
+        ("COM-01", {"ve": True}, None, 404, "Pessoa não encontrada."),
+        ("PES-01/nomes", {"veNomes": True}, None, 404, "Pessoa não encontrada."),
+        # o acesso de quem não é Cliente usuário vem do perfil
+        (
+            "COM-01",
+            {"ve": True},
+            {"perfil": "cliente_principal"},
+            422,
+            "O acesso desta pessoa vem do perfil dela.",
+        ),
+        ("XX-99", {"ve": True}, {"perfil": "cliente_usuario"}, 404, "Painel não encontrado."),
+        (
+            "COM-01/nomes",
+            {"veNomes": True},
+            {"perfil": "cliente_usuario"},
+            422,
+            "Este painel não tem nomes para liberar.",
+        ),
+    ],
+)
+def test_matriz_da_pessoa_recusa(
+    client: TestClient,
+    estado: dict[str, Any],
+    rota: str,
+    corpo: dict[str, bool],
+    devolve: dict[str, Any] | None,
+    status: int,
+    detalhe: str,
+) -> None:
+    _no_cliente(estado)
+    estado["devolve"] = devolve
+
+    r = client.put(f"{PESSOA}/{rota}", json=corpo)
+
+    assert (r.status_code, r.json()) == (status, {"detail": detalhe})
+    assert estado["confirmadas"] == 0
+    assert all(g[0] == clientes.SQL_PESSOA_NO_CLIENTE for g in estado["gravacoes"])
+
+
+def test_ve_nomes_da_pessoa_sem_o_painel(client: TestClient, estado: dict[str, Any]) -> None:
+    _no_cliente(estado)
+    # a pessoa é do Cliente usuário, mas o delete não acha a marca do painel
+    respostas = iter([{"perfil": "cliente_usuario"}, None])
+    conn_execute = ConexaoFalsa.execute
+
+    def execute(self: ConexaoFalsa, consulta: str, params: Any = None) -> Resultado:
+        r = conn_execute(self, consulta, params)
+        if "seg.contexto_acesso" in consulta:
+            return r
+        return Resultado(next(respostas))
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(ConexaoFalsa, "execute", execute)
+        r = client.put(f"{PESSOA}/PES-01/nomes", json={"veNomes": True})
+
+    assert (r.status_code, r.json()) == (422, {"detail": "Esta pessoa não vê o painel."})
+    assert estado["confirmadas"] == 0
+
+
+def test_matriz_da_pessoa_com_id_fora_do_formato(
+    client: TestClient, estado: dict[str, Any]
+) -> None:
+    _no_cliente(estado)
+    r = client.put(f"/api/admin/clientes/{SLUG}/pessoas/bruno/paineis/VG-01", json={"ve": True})
+    assert r.status_code == 422
+    assert estado["gravacoes"] == []
 
 
 def test_ve_nomes_troca_a_marca_da_linha(client: TestClient, estado: dict[str, Any]) -> None:
@@ -1257,10 +1395,16 @@ def test_painel_de_outro_setor_fica_travado_e_sai_da_matriz_do_menu_e_das_camada
     }
     assert "PES-01" not in [linha["codigo"] for linha in corpo["acesso"]["linhas"]]
     assert all(i["nome"] != "Pessoas" for g in corpo["menu"] for i in g["itens"])
-    # a seção Pessoas só tem esse painel: some, e o resumo conta 4 seções (com Estoque e
-    # Compras)
-    assert [k["id"] for k in corpo["camadas"]] == ["comercial", "financeiro", "estoque", "compras"]
-    assert corpo["resumo"][0]["rotulo"] == "0 de 4 camadas ativas"
+    # a seção Pessoas só tem esse painel: some, e o resumo conta 5 seções (com Estoque,
+    # Compras e Logística)
+    assert [k["id"] for k in corpo["camadas"]] == [
+        "comercial",
+        "financeiro",
+        "estoque",
+        "compras",
+        "logistica",
+    ]
+    assert corpo["resumo"][0]["rotulo"] == "0 de 5 camadas ativas"
     # a Ana via 3 painéis no ar; sem Pessoas, 2
     assert corpo["usuarios"][0]["paineisQueVe"] == "2 de 2"
 
@@ -1268,7 +1412,7 @@ def test_painel_de_outro_setor_fica_travado_e_sai_da_matriz_do_menu_e_das_camada
     # e não tem Estoque nem Compras
     lista = client.get("/api/admin/gestao").json()["clientes"]
     assert [[k["id"] for k in c["camadas"]] for c in lista] == [
-        ["comercial", "financeiro", "estoque", "compras"],
+        ["comercial", "financeiro", "estoque", "compras", "logistica"],
         ["comercial", "financeiro"],
     ]
 
@@ -1526,6 +1670,8 @@ def test_openapi_tem_as_rotas_da_gestao(client: TestClient) -> None:
         ("PUT", "/api/admin/clientes/{slug}/paineis/{codigo}"),
         ("PUT", "/api/admin/clientes/{slug}/perfis/{perfil}/paineis/{codigo}"),
         ("PUT", "/api/admin/clientes/{slug}/perfis/{perfil}/paineis/{codigo}/nomes"),
+        ("PUT", "/api/admin/clientes/{slug}/pessoas/{id}/paineis/{codigo}"),
+        ("PUT", "/api/admin/clientes/{slug}/pessoas/{id}/paineis/{codigo}/nomes"),
         ("PUT", "/api/admin/clientes/{slug}/preferencias/{id}"),
         ("PUT", "/api/admin/clientes/{slug}/feriados/{data}"),
         ("DELETE", "/api/admin/clientes/{slug}/feriados/{data}"),

@@ -12,16 +12,16 @@ TODO(regra): aplicar cfg.regra_lancamento (reclassificar/excluir) antes da agreg
 
 import pyarrow as pa
 import pyarrow.compute as pc
+from psycopg import sql
 
 from carga.arquivo import Baixar, Progresso, baixar_e_validar_data, listar_valores
 from carga.config import Settings
-from carga.db import Conexao
+from carga.db import Conexao, copiar
 from carga.erros import ErroCarga
 from carga.fontes import Fonte
 from carga.validacao import conferir_colunas
 
 COLUNAS = ("Empresa", "Data", "Id_Descritivo", "Valor")
-LOTE_COPY = 50_000
 
 
 def preparar(tabela: pa.Table) -> pa.Table:
@@ -85,16 +85,7 @@ def gravar(conn: Conexao, fonte: Fonte, tabela: pa.Table) -> int:
             ) on commit drop
             """
         )
-        with (
-            conn.cursor() as cur,
-            cur.copy(
-                "copy tmp_lancamento (empresa, data, id_descritivo, valor) from stdin"
-            ) as copy,
-        ):
-            for lote in tabela.to_batches(max_chunksize=LOTE_COPY):
-                colunas = [lote.column(i).to_pylist() for i in range(lote.num_columns)]
-                for linha in zip(*colunas, strict=True):
-                    copy.write_row(linha)
+        copiar(conn, sql.SQL("tmp_lancamento (empresa, data, id_descritivo, valor)"), tabela)
 
         sem_mapa = [
             r[0]

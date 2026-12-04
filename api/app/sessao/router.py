@@ -3,10 +3,10 @@
 Usuário (nome e e-mail do cadastro em seg.usuario, não do token), perfil, os clientes que a
 pessoa pode abrir (o seletor de empresa do front) e, do cliente escolhido: as unidades
 liberadas (`empresas`, na ordem da árvore), a árvore da bandeja "Negócios" (`negocios`:
-setor › grupo › unidade, app/negocios/arvore.py; null com um negócio só, e aí o front mostra
-o chip "Unidade"), telas liberadas (menu) e períodos com dados (filtro "Período": os meses
-com faturado no resumo mensal e o mês do último snapshot, do mais recente para o mais
-antigo).
+setor › grupo › unidade, app/negocios/arvore.py; em toda empresa com unidade, mesmo com um
+negócio só; null só sem unidade), telas liberadas (menu) e períodos com dados (filtro
+"Período": os meses com faturado no resumo mensal e o mês do último snapshot, do mais recente
+para o mais antigo).
 
 Cliente escolhido: o de `?cliente=<slug>`, que só vale entre os clientes da pessoa (os
 vínculos; para o Admin BORD, todos os ativos); slug de fora responde 403. Sem o slug, quem
@@ -31,11 +31,11 @@ from fastapi import APIRouter, Depends
 
 from app.core.cache import existe
 from app.core.config import Settings, get_settings
-from app.core.db import Pool, em_uma_ida, get_pool
+from app.core.db import Conexao, Consulta, Pool, Sessao, get_pool, get_sessao
 from app.negocios.arvore import SQL_SETORES, SQL_UNIDADES, negocios, ordenar, unidade_da_linha
 from app.negocios.contrato import NegociosSessao
 from app.seguranca import perfis
-from app.seguranca.acesso import ContextoSessao, exigir_sessao
+from app.seguranca.acesso import ClienteDaQuery, ContextoSessao, verificar_sessao
 from app.seguranca.setores import tela_vale
 from app.telas import preparo
 from app.telas.moldura import (
@@ -48,6 +48,7 @@ from app.telas.moldura import (
     meses_disponiveis,
     rotulo_mes,
 )
+from app.telas.preleitura import CLIENTE_ATUAL
 
 router = APIRouter(prefix="/api/sessao", tags=["sessao"])
 
@@ -96,8 +97,8 @@ class SessaoPayload(ModeloCamel):
     # as unidades liberadas no cliente escolhido (cfg.empresa), na ordem da árvore: setor
     # (cfg.setor), grupo e nome, com ordem natural
     empresas: list[Empresa]
-    # a árvore da bandeja "Negócios"; null quando as unidades formam um negócio só (um par
-    # setor + grupo) ou não há cliente escolhido
+    # a árvore da bandeja "Negócios", mesmo com um negócio só (desde 04/12/2026); null só sem
+    # nenhuma unidade liberada ou sem cliente escolhido
     negocios: NegociosSessao | None
     # códigos das telas ligadas no cliente, que valem nos setores das unidades liberadas e
     # liberadas à pessoa (ex.: "VG-01")
@@ -107,26 +108,48 @@ class SessaoPayload(ModeloCamel):
     aviso: str | None
 
 
-SQL_USUARIO = "select nome, email from seg.usuario where id = %s"
+# As leituras da moldura vão na mesma ida da checagem de acesso, depois de
+# seg.contexto_acesso, que define app.usuario_id e app.cliente_id na transação: a pessoa e o
+# cliente vêm dela, não de parâmetro. Sem cliente escolhido, as do cliente voltam vazias.
+SQL_USUARIO = "select nome, email from seg.usuario where id = (select seg.usuario_atual())"
 # o RLS só mostra os clientes que a pessoa pode abrir (seg.clientes_vinculados)
 SQL_CLIENTES = "select id, nome, logo_url, slug from cfg.cliente where ativo order by nome, id"
+# a mesma regra da checagem (migration 38): admin, todas as ligadas; Cliente usuário, as
+# marcas da pessoa; os outros, os perfis do vínculo
 SQL_TELAS = """
-    select distinct pt.codigo_tela
-      from seg.usuario_perfil up
-      join cfg.perfil_tela pt on pt.perfil_id = up.perfil_id
-      join cfg.cliente_tela ct
-        on ct.cliente_id = up.cliente_id and ct.codigo_tela = pt.codigo_tela and ct.ligada
-     where up.usuario_id = %s
-       and up.cliente_id = %s
-     order by pt.codigo_tela
+    select codigo_tela
+      from seg.telas_da_pessoa((select seg.usuario_atual()), (select seg.cliente_atual()))
+     order by codigo_tela
 """
-SQL_TELAS_ADMIN = """
-    select ct.codigo_tela
-      from cfg.cliente_tela ct
-     where ct.cliente_id = %s
-       and ct.ligada
-     order by ct.codigo_tela
-"""
+
+
+def consultas_da_sessao(conn: Conexao) -> dict[str, Consulta]:
+    """O que a moldura lê, para ir junto com a checagem (uma ida ao banco só)."""
+
+    def do_cliente(consulta: str) -> Consulta:
+        return consulta.replace("%s", CLIENTE_ATUAL), None
+
+    consultas: dict[str, Consulta] = {
+        "usuario": (SQL_USUARIO, None),
+        "clientes": (SQL_CLIENTES, None),
+        # o RLS só mostra as unidades liberadas à pessoa (para o admin, todas)
+        "empresas": do_cliente(SQL_UNIDADES),
+        "setores": (SQL_SETORES, None),
+        "telas": (SQL_TELAS, None),
+        "carga": do_cliente(SQL_ULTIMA_CARGA),
+    }
+    if existe(conn, "mart.resumo_mensal"):  # sem a migration 8, só o mês do snapshot
+        consultas["meses"] = do_cliente(SQL_MESES)
+    return consultas
+
+
+def exigir_sessao_com_moldura(
+    sessao: Annotated[Sessao, Depends(get_sessao)],
+    cliente: ClienteDaQuery = None,
+) -> ContextoSessao:
+    """Dependência sem tela (usuário ativo e o cliente escolhido, se houver, ou 403), com as
+    leituras da moldura na mesma ida (em `sessao.adiantadas`)."""
+    return verificar_sessao(sessao, cliente, junto=consultas_da_sessao(sessao.conn))
 
 
 def _cliente(linha: dict[str, Any]) -> ClienteSessao:
@@ -145,30 +168,14 @@ def _cliente(linha: dict[str, Any]) -> ClienteSessao:
     },
 )
 def sessao(
-    ctx: Annotated[ContextoSessao, Depends(exigir_sessao)],
+    ctx: Annotated[ContextoSessao, Depends(exigir_sessao_com_moldura)],
     pool: Annotated[Pool, Depends(get_pool)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> SessaoPayload:
-    conn = ctx.sessao.conn
     admin = ctx.perfil == perfis.ADMIN
-    consultas: dict[str, tuple[str, Any]] = {
-        "usuario": (SQL_USUARIO, (ctx.usuario_id,)),
-        "clientes": (SQL_CLIENTES, ()),
-    }
-    if ctx.cliente_id is not None:
-        c = (ctx.cliente_id,)
-        # o RLS só mostra as unidades liberadas à pessoa (para o admin, todas)
-        consultas["empresas"] = (SQL_UNIDADES, c)
-        consultas["setores"] = (SQL_SETORES, ())
-        consultas["telas"] = (
-            (SQL_TELAS_ADMIN, c) if admin else (SQL_TELAS, (ctx.usuario_id, ctx.cliente_id))
-        )
-        consultas["carga"] = (SQL_ULTIMA_CARGA, c)
-        if existe(conn, "mart.resumo_mensal"):  # sem a migration 8, só o mês do snapshot
-            consultas["meses"] = (SQL_MESES, c)
-    # tudo numa ida ao banco só
-    linhas = em_uma_ida(conn, consultas)
-    if not linhas["usuario"]:  # a checagem já garantiu o usuário
+    # lidas na mesma ida da checagem (exigir_sessao_com_moldura)
+    linhas = ctx.sessao.adiantadas
+    if not linhas.get("usuario"):  # a checagem já garantiu o usuário
         raise LookupError("usuário da sessão não encontrado")
     usuario = linhas["usuario"][0]
     clientes = [_cliente(r) for r in linhas["clientes"]]
@@ -177,7 +184,13 @@ def sessao(
     telas: list[str] = []
     periodos: list[PeriodoDisponivel] = []
     ordem = {r["id"]: i for i, r in enumerate(linhas.get("setores", []))}
-    unidades = ordenar((unidade_da_linha(r) for r in linhas.get("empresas", [])), ordem)
+    # sem cliente escolhido, nenhuma unidade (a consulta já volta vazia: o cliente é o da
+    # transação)
+    unidades = (
+        ordenar((unidade_da_linha(r) for r in linhas.get("empresas", [])), ordem)
+        if ctx.cliente_id is not None
+        else []
+    )
     arvore: NegociosSessao | None = None
     if ctx.cliente_id is not None:
         do_cliente = [r for r in linhas["clientes"] if r["id"] == ctx.cliente_id]

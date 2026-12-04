@@ -33,8 +33,13 @@ Regras:
   com o nível (Universal Básico, Universal Completo, Módulo Distribuidora); camada ativa =
   todos os painéis dela ligados e com dado; em implantação = algum ligado; desligada =
   nenhum ligado;
-- ao ligar um painel pela primeira vez no cliente, os perfis fixos recebem a matriz padrão;
-- a matriz só mexe nos 3 perfis fixos do cliente; o Admin BORD vê tudo o que está ligado;
+- ao ligar um painel pela primeira vez no cliente, os perfis fixos recebem a matriz padrão
+  (o Cliente usuário, não: as pessoas dele são marcadas uma a uma);
+- a matriz mexe no Consultor por carteira e no Cliente principal (cfg.perfil_tela do perfil
+  fixo do cliente) e, desde 04/12/2026 (migration 38), em cada pessoa do Cliente usuário
+  (seg.usuario_tela): uma coluna por pessoa ligada à empresa, inclusive as desativadas. A
+  pessoa nova começa sem nenhum painel; trocá-la de perfil ou tirá-la da empresa apaga as
+  marcas dela ali (no banco); desativar não apaga. O Admin BORD vê tudo o que está ligado;
 - linha nova na matriz vê dado nominal só nas telas que exigem (Equipe comercial e Receber
   e pagar); nas que abrem sem nomes e têm a chave "Mostrar nomes" (Pessoas), a matriz tem a
   chave "vê nomes" por perfil (`ve_dado_nominal`), que nasce desligada.
@@ -84,13 +89,15 @@ from app.admin.contrato import (
     PerfilDaMatriz,
     PermissoesEmpresa,
     PermissoesGestao,
+    PessoaDaMatriz,
+    PessoasDaMatriz,
     PreferenciaDoCliente,
     Rotulado,
     Status,
     UnidadeDaGestao,
     UsuarioDoCliente,
 )
-from app.admin.usuarios import NaoEncontrado, RegraInvalida, registrar
+from app.admin.usuarios import MSG_NAO_ENCONTRADA, NaoEncontrado, RegraInvalida, registrar
 from app.core.cache import por_requisicao
 from app.core.db import Conexao, Consulta, em_uma_ida
 from app.negocios.arvore import Unidade, ordenar
@@ -103,6 +110,9 @@ MSG_PERFIL = "Perfil não encontrado."
 MSG_ADMIN_FIXO = "Admin BORD vê tudo e não pode ser alterado."
 MSG_SEM_NOMES = "Este painel não tem nomes para liberar."
 MSG_SEM_PAINEL = "Este perfil não vê o painel."
+MSG_POR_PESSOA = "O acesso deste perfil é marcado pessoa a pessoa."
+MSG_PELO_PERFIL = "O acesso desta pessoa vem do perfil dela."
+MSG_PESSOA_SEM_PAINEL = "Esta pessoa não vê o painel."
 MSG_SEM_DADO = "Este painel ainda não tem dado nesta empresa."
 MSG_PREFERENCIA = "Preferência não encontrada."
 MSG_OPCAO = "Opção inválida."
@@ -131,6 +141,9 @@ ESTADOS: dict[str, tuple[str, Status]] = {
     "desligada": ("Desligada", "neutro"),
 }
 CARGAS_NA_LISTA = 10
+# os perfis com coluna na matriz (além do Admin BORD, fixo); o Cliente usuário tem uma coluna
+# por pessoa
+PERFIS_DA_MATRIZ = tuple(p for p in perfis.DO_CLIENTE if p.id != perfis.CLIENTE_USUARIO)
 OBSERVACAO_MAXIMA = 200
 
 # ---------- consultas ----------
@@ -192,12 +205,19 @@ SQL_FONTES = """
      where f.cliente_id = %s
      order by tabela, f.id
 """
+# o perfil fixo do Cliente usuário fica de fora: as marcas são de cada pessoa
 SQL_MATRIZ = """
     select p.perfil, pt.codigo_tela, pt.ve_dado_nominal
       from cfg.perfil_acesso p
       join cfg.perfil_tela pt on pt.perfil_id = p.id
      where p.cliente_id = %s
        and p.perfil is not null
+       and p.perfil <> 'cliente_usuario'
+"""
+SQL_MATRIZ_PESSOAS = """
+    select usuario_id, codigo_tela, ve_dado_nominal
+      from seg.usuario_tela
+     where cliente_id = %s
 """
 SQL_FERIADOS = "select data, nome from cfg.feriado where cliente_id = %s order by data"
 SQL_CARGAS = """
@@ -416,6 +436,15 @@ def mudar_unidade(
 
 
 # ---------- camadas e painéis ----------
+
+
+def _com_carga(fontes: Sequence[Mapping[str, Any]]) -> frozenset[str]:
+    """As tabelas com dado: fonte ativa do tipo tabela com snapshot carregado."""
+    return frozenset(
+        r["tabela"]
+        for r in fontes
+        if r["tipo"] == "tabela" and r["ativo"] and r["data_snapshot"] is not None
+    )
 
 
 def _estado_da_camada(
@@ -758,11 +787,7 @@ def _cliente_consultor(conn: Conexao, cliente_id: UUID) -> ClientePayload:
     base = cliente_da_linha(dados)
     setores_da_empresa = frozenset(r["setor"] for r in linhas["unidades"] if r["setor"])
     ligadas = frozenset(r["codigo_tela"] for r in linhas["telas"] if r["ligada"])
-    com_carga = frozenset(
-        r["tabela"]
-        for r in linhas["fontes"]
-        if r["tipo"] == "tabela" and r["ativo"] and r["data_snapshot"] is not None
-    )
+    com_carga = _com_carga(linhas["fontes"])
     lista_camadas = camadas(ligadas, com_carga, setores_da_empresa)
     return ClientePayload(
         cliente=ClienteDaGestao(
@@ -808,6 +833,7 @@ def cliente(
             "telas": (SQL_TELAS, c),
             "fontes": (SQL_FONTES, c),
             "matriz": (SQL_MATRIZ, c),
+            "matriz_pessoas": (SQL_MATRIZ_PESSOAS, c),
             "feriados": (SQL_FERIADOS, c),
             "cargas": (SQL_CARGAS, (cliente_id, CARGAS_NA_LISTA)),
             "usuarios": (usuarios.SQL_USUARIOS, ()),
@@ -825,32 +851,37 @@ def cliente(
     setores_da_empresa = frozenset(r["setor"] for r in linhas["unidades"] if r["setor"])
 
     ligadas = frozenset(r["codigo_tela"] for r in linhas["telas"] if r["ligada"])
-    com_carga = frozenset(
-        r["tabela"]
-        for r in linhas["fontes"]
-        if r["tipo"] == "tabela" and r["ativo"] and r["data_snapshot"] is not None
-    )
+    com_carga = _com_carga(linhas["fontes"])
     lista_camadas = camadas(ligadas, com_carga, setores_da_empresa)
     lista_paineis = paineis(ligadas, com_carga, setores_da_empresa, rotulos)
     # ligados e dos setores da empresa: os da matriz, do menu e do "x de y" de cada pessoa
     no_ar = [p for p in no_setor(setores_da_empresa) if p.codigo in ligadas]
 
-    ve: dict[str, set[str]] = {p.id: set() for p in perfis.DO_CLIENTE}
-    ve_nomes: dict[str, set[str]] = {p.id: set() for p in perfis.DO_CLIENTE}
+    # as colunas da matriz: os perfis (o do Cliente usuário vira uma coluna por pessoa) e as
+    # pessoas do Cliente usuário, pelo id
+    ve: dict[str, set[str]] = {p.id: set() for p in PERFIS_DA_MATRIZ}
+    ve_nomes: dict[str, set[str]] = {p.id: set() for p in PERFIS_DA_MATRIZ}
     for r in linhas["matriz"]:
         ve.setdefault(r["perfil"], set()).add(r["codigo_tela"])
         if r["ve_dado_nominal"]:
             ve_nomes.setdefault(r["perfil"], set()).add(r["codigo_tela"])
+    for r in linhas["matriz_pessoas"]:
+        ve.setdefault(str(r["usuario_id"]), set()).add(r["codigo_tela"])
+        if r["ve_dado_nominal"]:
+            ve_nomes.setdefault(str(r["usuario_id"]), set()).add(r["codigo_tela"])
 
     admins = linhas["admins"][0]["total"]
     total_clientes = linhas["total_clientes"][0]["total"]
     pessoas = []
+    por_pessoa: list[PessoaDaMatriz] = []
     for r in linhas["usuarios"]:
         p = usuarios.pessoa_da_linha(r)
         if p.admin or dados["slug"] not in {k.slug for k in p.clientes}:
             continue
         u = usuarios.usuario(p, agora, convite_horas, total_clientes, admins)
-        vistos = sum(1 for painel in no_ar if painel.codigo in ve.get(p.perfil, set()))
+        # de quem são as marcas: do perfil ou, no Cliente usuário, da própria pessoa
+        dono = str(p.id) if p.perfil == perfis.CLIENTE_USUARIO else p.perfil
+        vistos = sum(1 for painel in no_ar if painel.codigo in ve.get(dono, set()))
         pessoas.append(
             UsuarioDoCliente(
                 **u.model_dump(),
@@ -858,6 +889,15 @@ def cliente(
                 paineis_que_ve=f"{vistos if p.ativo else 0} de {len(no_ar)}",
             )
         )
+        if p.perfil == perfis.CLIENTE_USUARIO:
+            por_pessoa.append(
+                PessoaDaMatriz(
+                    id=p.id,
+                    nome=u.nome,
+                    sub=None if u.situacao.id == "ativo" else u.situacao.rotulo,
+                )
+            )
+    colunas = [p.id for p in PERFIS_DA_MATRIZ] + [str(x.id) for x in por_pessoa]
 
     ativos = sum(1 for u in pessoas if u.situacao.id != "inativo")
     ultima = linhas["cargas"][0] if linhas["cargas"] else None
@@ -891,19 +931,20 @@ def cliente(
         acesso=Matriz(
             perfis=[
                 PerfilDaMatriz(id=perfis.ADMIN, rotulo=perfis.rotulo(perfis.ADMIN), fixo=True),
-                *(PerfilDaMatriz(id=p.id, rotulo=p.rotulo, fixo=False) for p in perfis.DO_CLIENTE),
+                *(PerfilDaMatriz(id=p.id, rotulo=p.rotulo, fixo=False) for p in PERFIS_DA_MATRIZ),
             ],
+            pessoas=PessoasDaMatriz(rotulo=perfis.rotulo(perfis.CLIENTE_USUARIO), itens=por_pessoa),
             linhas=[
                 LinhaDaMatriz(
                     codigo=painel.codigo,
                     nome=painel.nome,
                     ve={
                         perfis.ADMIN: True,
-                        **{p.id: painel.codigo in ve[p.id] for p in perfis.DO_CLIENTE},
+                        **{k: painel.codigo in ve.get(k, set()) for k in colunas},
                     },
                     nomes={
                         perfis.ADMIN: True,
-                        **{p.id: painel.codigo in ve_nomes[p.id] for p in perfis.DO_CLIENTE},
+                        **{k: painel.codigo in ve_nomes.get(k, set()) for k in colunas},
                     }
                     if painel.nomes_opcionais
                     else None,
@@ -931,8 +972,8 @@ def _painel(codigo: str) -> Painel:
 
 def ligar_painel(conn: Conexao, autor: UUID, cliente_id: UUID, codigo: str, ligado: bool) -> None:
     """Liga ou desliga o painel no cliente. Ligado pela primeira vez, os perfis fixos
-    recebem a matriz padrão do painel. Painel de um setor que nenhuma unidade do cliente tem
-    não liga (desliga). Não confirma a transação."""
+    recebem a matriz padrão do painel (as pessoas do Cliente usuário, não). Painel de um
+    setor que nenhuma unidade do cliente tem não liga (desliga). Não confirma a transação."""
     painel = _painel(codigo)
     consultas: dict[str, Consulta] = {
         "telas": (SQL_TELAS, (cliente_id,)),
@@ -950,11 +991,7 @@ def ligar_painel(conn: Conexao, autor: UUID, cliente_id: UUID, codigo: str, liga
             rotulos = {r["id"]: r["rotulo"] for r in linhas["setores"]}
             raise RegraInvalida(setores.msg_ligar_fora_do_setor(painel.setores, rotulos))
     if ligado:
-        com_carga = frozenset(
-            r["tabela"]
-            for r in linhas["fontes"]
-            if r["tipo"] == "tabela" and r["ativo"] and r["data_snapshot"] is not None
-        )
+        com_carga = _com_carga(linhas["fontes"])
         if not tem_dado(painel, com_carga):
             raise RegraInvalida(MSG_SEM_DADO)
     if antes.get(codigo, False) == ligado:
@@ -967,7 +1004,7 @@ def ligar_painel(conn: Conexao, autor: UUID, cliente_id: UUID, codigo: str, liga
                 "cliente": cliente_id,
                 "codigo": codigo,
                 "nominal": painel.nominal,
-                "perfis": sorted(painel.padrao),
+                "perfis": sorted(painel.padrao - {perfis.CLIENTE_USUARIO}),
             },
         )
     registrar(
@@ -981,14 +1018,22 @@ def ligar_painel(conn: Conexao, autor: UUID, cliente_id: UUID, codigo: str, liga
     )
 
 
-def mudar_matriz(
-    conn: Conexao, autor: UUID, cliente_id: UUID, perfil: str, codigo: str, ve: bool
-) -> None:
-    """Põe ou tira o painel do perfil fixo do cliente. Não confirma a transação."""
+def _perfil_da_matriz(perfil: str) -> None:
+    """Perfil com coluna na matriz: nem o Admin BORD (vê tudo) nem o Cliente usuário (uma
+    coluna por pessoa)."""
     if perfil == perfis.ADMIN:
         raise RegraInvalida(MSG_ADMIN_FIXO)
     if perfil not in {p.id for p in perfis.DO_CLIENTE}:
         raise NaoEncontrado(MSG_PERFIL)
+    if perfil == perfis.CLIENTE_USUARIO:
+        raise RegraInvalida(MSG_POR_PESSOA)
+
+
+def mudar_matriz(
+    conn: Conexao, autor: UUID, cliente_id: UUID, perfil: str, codigo: str, ve: bool
+) -> None:
+    """Põe ou tira o painel do perfil fixo do cliente. Não confirma a transação."""
+    _perfil_da_matriz(perfil)
     painel = _painel(codigo)
     parametros = {"cliente": cliente_id, "codigo": codigo, "perfil": perfil}
     if ve:
@@ -1028,10 +1073,7 @@ def mudar_nomes(
 ) -> None:
     """Liga ou desliga a chave "vê nomes" do perfil fixo no painel. Só nos painéis com nomes
     opcionais e onde o perfil já vê o painel. Não confirma a transação."""
-    if perfil == perfis.ADMIN:
-        raise RegraInvalida(MSG_ADMIN_FIXO)
-    if perfil not in {p.id for p in perfis.DO_CLIENTE}:
-        raise NaoEncontrado(MSG_PERFIL)
+    _perfil_da_matriz(perfil)
     if not _painel(codigo).nomes_opcionais:
         raise RegraInvalida(MSG_SEM_NOMES)
     antes = conn.execute(
@@ -1048,6 +1090,86 @@ def mudar_nomes(
         autor,
         "cfg.perfil_tela",
         f"{cliente_id}/{perfil}/{codigo}",
+        "update",
+        {"ve_nomes": antes["ve_dado_nominal"]},
+        {"ve_nomes": ve_nomes},
+    )
+
+
+# ---------- matriz por pessoa (Cliente usuário) ----------
+
+SQL_PESSOA_NO_CLIENTE = """
+    select u.perfil
+      from seg.usuario u
+      join seg.usuario_cliente uc on uc.usuario_id = u.id and uc.cliente_id = %(cliente)s
+     where u.id = %(pessoa)s
+"""
+SQL_LIBERAR_PESSOA = """
+    insert into seg.usuario_tela (usuario_id, cliente_id, codigo_tela, ve_dado_nominal)
+    values (%(pessoa)s, %(cliente)s, %(codigo)s, %(nominal)s)
+    on conflict do nothing
+"""
+SQL_TIRAR_PESSOA = """
+    delete from seg.usuario_tela
+     where usuario_id = %(pessoa)s and cliente_id = %(cliente)s and codigo_tela = %(codigo)s
+    returning ve_dado_nominal
+"""
+
+
+def _pessoa_da_matriz(conn: Conexao, cliente_id: UUID, pessoa_id: UUID) -> None:
+    """A pessoa de uma coluna da matriz: ligada à empresa e do Cliente usuário."""
+    linha = conn.execute(
+        SQL_PESSOA_NO_CLIENTE, {"cliente": cliente_id, "pessoa": pessoa_id}
+    ).fetchone()
+    if linha is None:
+        raise NaoEncontrado(MSG_NAO_ENCONTRADA)
+    if linha["perfil"] != perfis.CLIENTE_USUARIO:
+        raise RegraInvalida(MSG_PELO_PERFIL)
+
+
+def mudar_matriz_pessoa(
+    conn: Conexao, autor: UUID, cliente_id: UUID, pessoa_id: UUID, codigo: str, ve: bool
+) -> None:
+    """Põe ou tira o painel da pessoa do Cliente usuário na empresa; tirar apaga a marca de
+    nomes dela no painel. Não confirma a transação."""
+    painel = _painel(codigo)
+    _pessoa_da_matriz(conn, cliente_id, pessoa_id)
+    parametros = {"cliente": cliente_id, "pessoa": pessoa_id, "codigo": codigo}
+    if ve:
+        conn.execute(SQL_LIBERAR_PESSOA, {**parametros, "nominal": painel.nominal})
+    else:
+        conn.execute(SQL_TIRAR_PESSOA, parametros)
+    registrar(
+        conn,
+        autor,
+        "seg.usuario_tela",
+        f"{cliente_id}/{pessoa_id}/{codigo}",
+        "insert" if ve else "delete",
+        None,
+        {"ve": ve},
+    )
+
+
+def mudar_nomes_pessoa(
+    conn: Conexao, autor: UUID, cliente_id: UUID, pessoa_id: UUID, codigo: str, ve_nomes: bool
+) -> None:
+    """Liga ou desliga a chave "vê nomes" da pessoa do Cliente usuário no painel. Só nos
+    painéis com nomes opcionais e onde a pessoa já vê o painel. Não confirma a transação."""
+    painel = _painel(codigo)
+    _pessoa_da_matriz(conn, cliente_id, pessoa_id)
+    if not painel.nomes_opcionais:
+        raise RegraInvalida(MSG_SEM_NOMES)
+    parametros = {"cliente": cliente_id, "pessoa": pessoa_id, "codigo": codigo}
+    # a linha sai e volta com a marca nova, como no perfil (o api_site não atualiza)
+    antes = conn.execute(SQL_TIRAR_PESSOA, parametros).fetchone()
+    if antes is None:
+        raise RegraInvalida(MSG_PESSOA_SEM_PAINEL)
+    conn.execute(SQL_LIBERAR_PESSOA, {**parametros, "nominal": ve_nomes})
+    registrar(
+        conn,
+        autor,
+        "seg.usuario_tela",
+        f"{cliente_id}/{pessoa_id}/{codigo}",
         "update",
         {"ve_nomes": antes["ve_dado_nominal"]},
         {"ve_nomes": ve_nomes},

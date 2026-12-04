@@ -480,6 +480,7 @@
     {
       "id": "semana-a-semana",
       "tipo": "tabela",
+      "ordenar": false,
       "largura": 7,
       "variante": "listrada",
       "titulo": "Semana a semana",

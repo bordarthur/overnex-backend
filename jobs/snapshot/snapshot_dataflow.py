@@ -159,15 +159,33 @@ def coluna_arrow(valores, tipo):
     return pa.array(valores)
 
 
+# Linhas por lote: cada lote vira uma tabela Arrow e os objetos Python dele saem da memória.
+# Com fetchall(), a tabela inteira ficava em objetos Python (várias vezes o tamanho dela no
+# Parquet) e ainda em uma segunda cópia, transposta, antes do Arrow.
+LOTE_LEITURA = 50_000
+
+
+def _lote_arrow(descricao, tipos, linhas):
+    colunas = list(zip(*linhas)) if linhas else [[] for _ in descricao]
+    return pa.table({
+        d[0]: coluna_arrow(list(valores), tipo)
+        for d, tipo, valores in zip(descricao, tipos, colunas)
+    })
+
+
 def ler_tabela(conexao, schema, tabela):
     cursor = conexao.cursor()
     cursor.execute(f"SELECT * FROM {colchetes(schema)}.{colchetes(tabela)}")
-    linhas = cursor.fetchall()
-    colunas = list(zip(*linhas)) if linhas else [[] for _ in cursor.description]
-    return pa.table({
-        d[0]: coluna_arrow(list(valores), tipo_arrow(d))
-        for d, valores in zip(cursor.description, colunas)
-    })
+    descricao = cursor.description
+    tipos = [tipo_arrow(d) for d in descricao]
+    lotes = []
+    while linhas := cursor.fetchmany(LOTE_LEITURA):
+        lotes.append(_lote_arrow(descricao, tipos, linhas))
+    if not lotes:
+        return _lote_arrow(descricao, tipos, [])
+    # "permissive": a coluna de tipo inferido (sem tipo_arrow) pode sair nula num lote e com
+    # valor em outro; os lotes se juntam no tipo de quem tem valor
+    return pa.concat_tables(lotes, promote_options="permissive")
 
 
 def para_parquet(tabela):
@@ -244,7 +262,8 @@ def main():
         try:
             dados = ler_tabela(conexao, schema, tabela)
             dados = dados.append_column(
-                "_data_snapshot", pa.array([date.fromisoformat(dia)] * dados.num_rows, pa.date32())
+                "_data_snapshot",
+                pa.repeat(pa.scalar(date.fromisoformat(dia), pa.date32()), dados.num_rows),
             )
             arquivo = para_parquet(dados)
             nome_slug = slug(nome)

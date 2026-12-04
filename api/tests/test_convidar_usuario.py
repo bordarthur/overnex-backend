@@ -268,6 +268,13 @@ def test_argumentos_invalidos(extra: tuple[str, ...]) -> None:
         _pedido(_args(*extra))
 
 
+@pytest.mark.parametrize("email", ["sem-arroba", "carla@semponto", "carla @alfa.example"])
+def test_email_com_o_formato_da_gestao(email: str) -> None:
+    # o mesmo formato mínimo que a Gestão confere (admin/convites.EMAIL)
+    with pytest.raises(SystemExit):
+        _pedido(["--email", email, "--reenviar"])
+
+
 def test_admin_so_com_email_da_bord() -> None:
     pedido = Pedido(email="fulano@cliente.com.br", nome="Fulano", perfil="admin", clientes=())
     with pytest.raises(CadastroInvalido, match="Admin BORD só com e-mail da BORD"):
