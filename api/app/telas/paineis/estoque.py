@@ -84,6 +84,7 @@ from app.admin.textos import FORTALEZA
 from app.core.db import em_uma_ida
 from app.farol.parametro import parametros_do_cliente, vigente
 from app.seguranca.acesso import ContextoConsolidado
+from app.telas.calendario import um_ano_antes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis.base import (
@@ -94,12 +95,14 @@ from app.telas.paineis.base import (
     Opcoes,
     Tipo,
     escolher,
+    lidos,
     mediana,
     opcoes,
     parametros,
     rotulo,
     selecao,
     slug,
+    um_por_codigo,
 )
 from app.telas.paineis.contrato import (
     Aviso,
@@ -133,7 +136,7 @@ from app.telas.paineis.contrato import (
     PontoBcg,
     QuadranteBcg,
 )
-from app.telas.paineis.formato import CEM, brl, dias, pct, q, qtd
+from app.telas.paineis.formato import CEM, brl, cru, dias, dias_texto, pct, q, qtd
 from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
 from app.telas.visao_geral.texto import moeda, numero
 from app.telas.visao_geral.vendas import filtro_empresa, tabelas_do_cliente
@@ -690,11 +693,6 @@ def comparar(real: Decimal, ideal: Decimal) -> tuple[Status, str]:
     return status, f"{sinal}{moeda(abs(real - ideal))} · {_vezes(razao)}"
 
 
-def _dias_texto(d: Decimal) -> str:
-    """12 → "12"; 7,5 → "7,5"."""
-    return numero(d, 0 if d == d.to_integral_value() else 1)
-
-
 def _soma(ps: Iterable[Produto], campo: str) -> Decimal:
     return sum((getattr(p, campo) for p in ps), Decimal(0))
 
@@ -752,7 +750,7 @@ def id_secao(secao: str | None) -> str:
 
 
 def _sub_produto(p: Produto) -> str:
-    d = _dias_texto(p.dias_ideais)
+    d = dias_texto(p.dias_ideais)
     if p.estoque <= 0:
         return f"sem estoque · ideal {d} dias"
     c = p.cobertura
@@ -810,7 +808,7 @@ def cartao_real_ideal(
             _item(
                 sid,
                 nome,
-                f"ideal de {_dias_texto(ps[0].dias_ideais)} dias",
+                f"ideal de {dias_texto(ps[0].dias_ideais)} dias",
                 ps,
                 filhos,
                 subtitulo_aberto=(
@@ -954,7 +952,7 @@ def kpis(produtos: Sequence[Produto], data: date, secao_escolhida: bool) -> list
         distintos = {p.dias_ideais for p in produtos if p.venda_dia > 0}
         onde = "da seção" if secao_escolhida else "da empresa"
         contexto = (
-            f"ideal {onde}: {_dias_texto(next(iter(distintos)))} dias"
+            f"ideal {onde}: {dias_texto(next(iter(distintos)))} dias"
             if len(distintos) == 1
             else f"ideal ponderado: {numero(dias_ideal, 0)} dias"
         )
@@ -995,10 +993,6 @@ def _celula_produto(p: Produto, principal: bool) -> Celula:
     return Celula(valor=p.nome, sub=f"{origem} · {_secao_rotulo([p.secao])}", ordem=p.nome)
 
 
-def _cru(v: Decimal) -> float:
-    return float(q(v, 4))
-
-
 COLUNAS_CRITICOS = [
     ColunaTabela(rotulo="Produto", alinhar="esquerda", ordenavel=True),
     ColunaTabela(rotulo="Classe BCG", alinhar="esquerda", ordenavel=True, ocultar_no_celular=True),
@@ -1037,14 +1031,14 @@ def tabela_criticos(
                 celulas=[
                     _celula_produto(p, True),
                     _quadrante_celula(codigos[p.codigo]),
-                    Celula(valor=brl(p.estoque), sub=quantidade_kg([p]), ordem=_cru(p.estoque)),
-                    Celula(valor=brl(p.minimo), ordem=_cru(p.minimo)),
+                    Celula(valor=brl(p.estoque), sub=quantidade_kg([p]), ordem=cru(p.estoque)),
+                    Celula(valor=brl(p.minimo), ordem=cru(p.minimo)),
                     Celula(
                         valor=Valor(valor=q(cobertura, 1), unidade="dias", casas=1),
                         tom="critico",
                         negrito=True,
-                        sub=f"mínimo {_dias_texto(d / 2)} · ideal {_dias_texto(d)}",
-                        ordem=_cru(cobertura),
+                        sub=f"mínimo {dias_texto(d / 2)} · ideal {dias_texto(d)}",
+                        ordem=cru(cobertura),
                     ),
                     # sem fonte de pedidos de compra em aberto (regra D-12)
                     Celula(valor="—", tom="apagado", ordem=0),
@@ -1131,7 +1125,7 @@ def tabela_preso(
 
     linhas: list[LinhaTabela] = []
     for preso, p, k, e_parado in linhas_brutas:
-        ideal_dias = f"ideal {_dias_texto(p.dias_ideais)}"
+        ideal_dias = f"ideal {dias_texto(p.dias_ideais)}"
         cobertura = p.cobertura
         if e_parado or cobertura is None:
             celula_cobertura = Celula(valor="—", tom="apagado", sub=ideal_dias, ordem=SEM_ORDEM)
@@ -1139,7 +1133,7 @@ def tabela_preso(
             celula_cobertura = Celula(
                 valor=Valor(valor=q(cobertura, 1), unidade="dias", casas=0),
                 sub=ideal_dias,
-                ordem=_cru(cobertura),
+                ordem=cru(cobertura),
             )
         if e_parado:
             sem = dias_sem_venda(p, data)
@@ -1170,7 +1164,7 @@ def tabela_preso(
                             proporcao=float(q(preso / maior, 3)) if maior > 0 else 0.0,
                             estilo="atencao-escura" if e_parado else "atencao",
                         ),
-                        ordem=_cru(preso),
+                        ordem=cru(preso),
                     ),
                     celula_cobertura,
                     celula_sem,
@@ -1313,14 +1307,6 @@ def dias_ideais(valor: Any) -> tuple[Decimal, Mapping[str, Decimal]]:
     return padrao, por_secao
 
 
-def um_ano_antes(data: date) -> date:
-    """A janela de 12 meses é (um ano antes, data]: 29/02 vira 28/02."""
-    try:
-        return data.replace(year=data.year - 1)
-    except ValueError:
-        return data.replace(year=data.year - 1, day=28)
-
-
 def frescor(carga: UltimaCarga, hoje: date) -> str:
     """ "Estoque de hoje, 12/10, atualizado às 9h" (sem "hoje" se a carga é de outro dia)."""
     d = carga.data_snapshot
@@ -1375,14 +1361,11 @@ def ler_produtos(ctx: ContextoConsolidado, data: date) -> tuple[list[Produto], l
     }
     if itens:
         consultas["itens"] = (
-            sql.SQL(
-                """
-                select distinct on (codigo) codigo, nome, familia, secao, custo, unidade
-                  from ({itens}) i
-                 where codigo is not null
-                 order by codigo, nome is null, familia is null
-                """
-            ).format(itens=selecao(itens, CAMPOS_ITEM, filtro)),
+            um_por_codigo(
+                selecao(itens, CAMPOS_ITEM, filtro),
+                "nome, familia, secao, custo, unidade",
+                ("nome", "familia"),
+            ),
             parametros(ctx),
         )
     linhas = em_uma_ida(conn, consultas)
@@ -1432,11 +1415,12 @@ def montar(
     escolher(FILTRO_LISTA, pedidos.get("lista"))
     hoje = date.today()
     texto = frescor(carga, hoje)
-    lidos = ler_produtos(ctx, carga.data_snapshot)
-    if lidos is None:
+    # a seção, a classe e a lista não mudam a leitura: em cache, sem elas (ver base.lidos)
+    lido = lidos("estoque", lambda: ler_produtos(ctx, carga.data_snapshot))
+    if lido is None:
         escolher(None, pedidos.get("secao"))
         return Conteudo(filtros=[FILTRO_CLASSE.filtro], frescor=texto)
-    produtos, secoes = lidos
+    produtos, secoes = lido
     conteudo = montar_conteudo(produtos, secoes, pedidos, carga.data_snapshot, hoje)
     conteudo.frescor = texto
     return conteudo

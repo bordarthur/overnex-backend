@@ -41,9 +41,9 @@ from app.core.config import email_de_admin
 from app.core.db import Conexao
 from app.seguranca import perfis
 
-SESSOES: tuple[int, ...] = (30, 60, 240, 480, 720, 1440)
-# acima disto, só Admin BORD
-SESSAO_MAXIMA_COMUM = 720
+# as regras ficam em perfis.py (o CLI de cadastro usa as mesmas)
+SESSOES = perfis.SESSOES
+SESSAO_MAXIMA_COMUM = perfis.SESSAO_MAXIMA_COMUM
 
 MSG_NAO_ENCONTRADA = "Pessoa não encontrada."
 MSG_PERFIL = "Perfil inválido."

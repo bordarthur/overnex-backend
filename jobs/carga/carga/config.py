@@ -7,9 +7,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class ConfigStorage(BaseSettings):
     """Só o acesso ao Storage (usado também pelo inventário, que não conecta no banco)."""
 
-    # env_ignore_empty: variável vazia (ex.: input não preenchido no workflow) = não definida
+    # env_ignore_empty: variável vazia (ex.: input não preenchido no workflow) = não definida;
+    # hide_input_in_errors: o erro de configuração não ecoa o valor (chave, connection string)
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", env_ignore_empty=True, extra="ignore"
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+        hide_input_in_errors=True,
     )
 
     supabase_url: str

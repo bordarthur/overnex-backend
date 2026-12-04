@@ -1,8 +1,8 @@
 """Painéis por cartões: GET /api/telas/vendas (COM-01), /equipe-comercial (COM-02),
 /clientes (COM-03), /carteira (COM-04, só Distribuidora), /resultado (FIN-02),
 /receber-pagar (FIN-03), /fluxo-caixa (FIN-04), /pessoas (PES-01), /estoque (EST-01, só
-Distribuidora; sem `mes`: é o retrato do dia), /compras (CMP-01, idem) e /compra-preco
-(CMP-02, idem).
+Distribuidora; sem `mes`: é o retrato do dia), /compras (CMP-01, idem), /compra-preco
+(CMP-02, idem) e /logistica (LOG-01, idem; por enquanto só no demo, ver logistica.py).
 
 Mesmo padrão da Visão geral (app/telas/visao_geral/router.py): acesso pela tela, `cliente`
 (slug do cliente escolhido; opcional para quem tem um só), `unidades` opcional (ids
@@ -11,8 +11,8 @@ separados por vírgula; sem ele, todas as do vínculo), `mes` (AAAA-MM, um dos d
 cliente, nas unidades, no mês, nos filtros, na última carga e na versão do cadastro do
 cliente.
 
-Painel de um setor (app/seguranca/setores.py; hoje a Carteira de clientes, o Estoque e o
-Compras e o Compra × preço, só Distribuidora): soma só as
+Painel de um setor (app/seguranca/setores.py; hoje a Carteira de clientes, o Estoque, o
+Compras, o Compra × preço e a Logística, só Distribuidora): soma só as
 unidades pedidas que são do setor e manda `escopo` (os setores e o texto do rodapé da
 bandeja "Negócios"). Sem nenhuma unidade pedida do setor: 200 só com o `aviso`, sem cartões
 nem KPIs (acontece por link: o menu esconde o painel).
@@ -22,12 +22,13 @@ linha; Equipe, canal e supervisor; Clientes, nenhum; Carteira, retencao (a chave
 da retenção); Resultado, visao e cenario; Receber e pagar, vendedor e atraso; Fluxo de
 caixa, visao e projecao; Pessoas, nenhum (o setor se escolhe dentro do cartão); Estoque,
 secao, classe e lista (a chave do dinheiro preso); Compras, horizonte e simular (as duas chaves
-da sugestão); Compra × preço, recorte (o seletor com busca do primeiro cartão). As opções
+da sugestão); Compra × preço, recorte (o seletor com busca do primeiro cartão); Logística,
+rota, veiculo, motorista, cidade e devolucao (a chave de "Onde mais volta"). As opções
 saem dos dados; opção fora da lista → 422 "Filtro inválido.". O Resultado aceita também
 `comparar` (orcado ou mes-anterior), que vem do chip global "Comparar com" do front e não vai
 em `filtros`. A
-Equipe, a Carteira e o Receber e pagar mostram nomes de pessoas (vendedores, clientes):
-exigem um perfil que veja dado nominal (etapa 6).
+Equipe, a Carteira, o Receber e pagar e a Logística mostram nomes de pessoas (vendedores,
+clientes, motoristas): exigem um perfil que veja dado nominal (etapa 6).
 Pessoas tem dado de folha, mas sem nomes: abre para os perfis marcados na matriz da Gestão.
 
 Cartões "a decidir" (A_DECIDIR): só saem com PAINEIS_A_DECIDIR (dev).
@@ -88,17 +89,26 @@ from app.telas.paineis import (
     equipe,
     estoque,
     fluxo_caixa,
+    logistica,
     pessoas,
     provisoes,
     receber_pagar,
     resultado,
     vendas,
 )
-from app.telas.paineis.base import MSG_FILTRO_INVALIDO, Conteudo, Opcoes, escolher
+from app.telas.paineis.base import (
+    MSG_FILTRO_INVALIDO,
+    Conteudo,
+    Opcoes,
+    apagar_lidos_do_cliente,
+    escolher,
+    lidos_em_cache,
+)
 from app.telas.paineis.contrato import (
     Aviso,
     Cartao,
     CartaoTabela,
+    CartoesDemo,
     EscopoSetor,
     MudancaGrupoProvisao,
     MudancaPeriodoProvisoes,
@@ -126,6 +136,7 @@ CODIGOS: Mapping[TelaPainel, str] = {
     "estoque": "EST-01",
     "compras": "CMP-01",
     "compra-preco": "CMP-02",
+    "logistica": "LOG-01",
 }
 # nome do painel no aviso de quando nenhuma unidade pedida é do setor dele
 NOME_DO_PAINEL: Mapping[TelaPainel, str] = {
@@ -133,9 +144,12 @@ NOME_DO_PAINEL: Mapping[TelaPainel, str] = {
     "estoque": "Estoque",
     "compras": "Compras",
     "compra-preco": "Compra × preço",
+    "logistica": "Logística",
 }
 # telas que mostram nomes de pessoas: só para perfil que vê dado nominal (etapa 6)
-NOMINAL: frozenset[TelaPainel] = frozenset({"equipe-comercial", "carteira", "receber-pagar"})
+NOMINAL: frozenset[TelaPainel] = frozenset(
+    {"equipe-comercial", "carteira", "receber-pagar", "logistica"}
+)
 # cartões marcados "A decidir" no mockup: só com PAINEIS_A_DECIDIR
 A_DECIDIR: Mapping[TelaPainel, frozenset[str]] = {
     "resultado": frozenset({"ponte-ebitda", "maiores-desvios"}),
@@ -164,6 +178,7 @@ MONTADORES: dict[TelaPainel, Montador] = {
     "estoque": estoque.montar,
     "compras": compras.montar,
     "compra-preco": compra_preco.montar,
+    "logistica": logistica.montar,
 }
 
 # (contexto, mês escolhido ou None, a última carga ou None) → a tabela de nomes
@@ -211,6 +226,16 @@ def demo(tela: TelaPainel) -> PainelPayload:
     """Painel fictício do mockup (cópia de src/api/fixtures/<tela>.json do front)."""
     dados = json.loads((DEMO / f"{tela}.json").read_text("utf-8"))
     return PainelPayload.model_validate(dados)
+
+
+@cache
+def demo_variante(tela: TelaPainel, id_filtro: str, valor: str) -> list[Cartao] | None:
+    """Cartões do demo com um filtro escolhido (cópia de src/api/fixtures/<tela>-<filtro>-
+    <valor>.json do front, quando existe): trocam os do painel pelo `id`."""
+    arquivo = DEMO / f"{tela}-{id_filtro}-{valor}.json"
+    if not arquivo.is_file():
+        return None
+    return CartoesDemo.validate_json(arquivo.read_bytes())
 
 
 @cache
@@ -384,6 +409,35 @@ def tela_compra_preco(
     return responder(ctx, settings, "compra-preco", None, {"recorte": recorte})
 
 
+@router.get("/logistica", response_model_exclude_defaults=True, responses=RESPOSTAS)
+def tela_logistica(
+    ctx: Annotated[
+        ContextoConsolidado,
+        Depends(
+            exigir_tela_com_inicio(CODIGOS["logistica"], exige_dado_nominal="logistica" in NOMINAL)
+        ),
+    ],
+    settings: Annotated[Settings, Depends(get_settings)],
+    rota: Annotated[str | None, _filtro("Rota", "todas")] = None,
+    veiculo: Annotated[str | None, _filtro("Veículo")] = None,
+    motorista: Annotated[str | None, _filtro("Motorista")] = None,
+    cidade: Annotated[str | None, _filtro("Cidade", "todas")] = None,
+    devolucao: Annotated[
+        str | None, _filtro("Onde mais volta: por rotas ou motoristas", "rotas")
+    ] = None,
+) -> PainelPayload:
+    """Só Distribuidora. Sem `mes`: os 30 dias até a carga e o último mês fechado dos custos
+    (o `aviso` diz os dois). Por enquanto, com dado só no demo (ver logistica.py)."""
+    filtros = {
+        "rota": rota,
+        "veiculo": veiculo,
+        "motorista": motorista,
+        "cidade": cidade,
+        "devolucao": devolucao,
+    }
+    return responder(ctx, settings, "logistica", None, filtros)
+
+
 def _comparar(valor: str | None) -> str | None:
     """`comparar` conferido antes de tudo (vale até sem carga); o padrão vira None, para a
     chave do cache ser a da pré-montagem."""
@@ -423,11 +477,24 @@ def responder(
             settings.paineis_a_decidir,
             inicio.versao,
         )
-        return _respostas.obter_ou_montar(
-            chave,
-            lambda: montar(ctx, settings, tela, inicio, mes, filtros),
-            settings.visao_geral_cache_segundos,
+        # os dados lidos valem para todos os filtros da tela (e para as outras telas que
+        # leem o mesmo, como o caixa do Fluxo de caixa e do Compras): a chave é a da
+        # resposta sem tela, mês e filtros; cada leitura junta o que depende dela
+        chave_lidos = (
+            ctx.cliente_id,
+            ctx.unidades,
+            ctx.empresas,
+            ctx.ve_dado_nominal,
+            inicio.carga,
+            hoje,
+            inicio.versao,
         )
+        with lidos_em_cache(chave_lidos, settings.visao_geral_cache_segundos):
+            return _respostas.obter_ou_montar(
+                chave,
+                lambda: montar(ctx, settings, tela, inicio, mes, filtros),
+                settings.visao_geral_cache_segundos,
+            )
 
 
 def montar(
@@ -485,23 +552,26 @@ def montar(
 
 
 def conteudo_demo(tela: TelaPainel, filtros: Mapping[str, str | None]) -> Conteudo:
-    """O mockup; os filtros são conferidos contra os da fixture, mas não mudam os números.
-    O aviso fica de fora: cita um módulo que ainda não existe. As explicações ("i") são as
-    da fixture."""
+    """O mockup; os filtros são conferidos contra os da fixture, mas não mudam os números,
+    a não ser que o front tenha uma variante do filtro (demo_variante: a chave Rotas /
+    Motoristas da Logística). O aviso fica de fora: cita um módulo que ainda não existe. As
+    explicações ("i") são as da fixture."""
     p = demo(tela)
     por_id = {f.id: f for f in p.filtros}
+    trocas: dict[str, Cartao] = {}
     for id_filtro, valor in filtros.items():
         if id_filtro in GLOBAIS:
             continue
         f = por_id.get(id_filtro)
         o = None if f is None else Opcoes(f, {op.id: (op.id,) for op in f.opcoes})
-        escolher(o, valor)
+        if valor is not None and escolher(o, valor) is not None:
+            trocas |= {c.id: c for c in demo_variante(tela, id_filtro, valor) or []}
     return Conteudo(
         filtros=list(p.filtros),
         destaques=list(p.destaques),
         kpis=list(p.kpis),
         apoios=list(p.apoios),
-        cartoes=list(p.cartoes),
+        cartoes=[trocas.get(c.id, c) for c in p.cartoes],
         frescor=p.frescor,
     )
 
@@ -598,11 +668,14 @@ def nomes_do_cartao(
         ",".join(str(u) for u in ctx.unidades) if ctx.unidades is not None else "todas",
         mes or "padrão",
     )
-    inicio = preler(ctx.sessao, ctx.cliente_id, com_meses=mes is not None)
-    escolhido = None if mes is None else mes_escolhido(mes, inicio.meses or [])
-    if settings.visao_geral_demo:
-        return demo_nomes(tela_painel, id_cartao)
-    return NOMES[(tela_painel, id_cartao)](ctx, escolhido, inicio.carga)
+    # o memo da requisição guarda as linhas lidas com a checagem (fontes etc.): sem ele, a
+    # tabela de nomes relê as fontes do cliente (uma ida a mais)
+    with por_requisicao():
+        inicio = preler(ctx.sessao, ctx.cliente_id, com_meses=mes is not None)
+        escolhido = None if mes is None else mes_escolhido(mes, inicio.meses or [])
+        if settings.visao_geral_demo:
+            return demo_nomes(tela_painel, id_cartao)
+        return NOMES[(tela_painel, id_cartao)](ctx, escolhido, inicio.carga)
 
 
 # ---------- provisões (Fluxo de caixa) ----------
@@ -652,7 +725,9 @@ def exigir_provisoes(
 
 
 def apagar_respostas_do_cliente(cliente_id: UUID) -> int:
-    """Apaga as respostas prontas das telas do cliente (todas as telas, meses e filtros)."""
+    """Apaga as respostas prontas das telas do cliente (todas as telas, meses e filtros) e os
+    dados lidos delas."""
+    apagar_lidos_do_cliente(cliente_id)
     return _respostas.apagar_se(lambda chave: isinstance(chave, tuple) and chave[1] == cliente_id)
 
 

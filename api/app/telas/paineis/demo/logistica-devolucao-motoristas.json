@@ -1,0 +1,204 @@
+[
+  {
+    "id": "quem-devolve",
+    "tipo": "tabela",
+    "variante": "compacta",
+    "largura": 7,
+    "titulo": "Onde mais volta",
+    "explicacao": "Valor devolvido nas entregas ÷ faturamento entregue no período. Âmbar a partir de 1%; vermelho a partir de 2%. Média da empresa: 1,2%.",
+    "subtitulo": "Os 5 motoristas com mais devolução sobre o entregue, últimos 30 dias",
+    "colunas": [
+      {
+        "rotulo": "Motorista",
+        "alinhar": "esquerda"
+      },
+      {
+        "rotulo": "Devolvido"
+      },
+      {
+        "rotulo": "% do entregue"
+      },
+      {
+        "rotulo": "Entregas com devolução",
+        "ocultarNoCelular": true
+      },
+      {
+        "rotulo": "Motivo principal",
+        "alinhar": "esquerda",
+        "ocultarNoCelular": true
+      }
+    ],
+    "linhas": [
+      {
+        "celulas": [
+          {
+            "valor": "Edson Barros",
+            "negrito": true,
+            "sub": "Litoral Oeste"
+          },
+          {
+            "valor": {
+              "valor": 10500,
+              "unidade": "brl",
+              "compacto": false
+            }
+          },
+          {
+            "valor": {
+              "valor": 2.4,
+              "unidade": "pct",
+              "casas": 1
+            },
+            "tom": "critico"
+          },
+          {
+            "valor": {
+              "valor": 5,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "valor": "Temperatura fora do padrão"
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "valor": "Márcio Nogueira",
+            "negrito": true,
+            "sub": "Interior Sul"
+          },
+          {
+            "valor": {
+              "valor": 6200,
+              "unidade": "brl",
+              "compacto": false
+            }
+          },
+          {
+            "valor": {
+              "valor": 2,
+              "unidade": "pct",
+              "casas": 1
+            },
+            "tom": "critico"
+          },
+          {
+            "valor": {
+              "valor": 3,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "valor": "Avaria no transporte"
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "valor": "José Almeida",
+            "negrito": true,
+            "sub": "Caucaia"
+          },
+          {
+            "valor": {
+              "valor": 11300,
+              "unidade": "brl",
+              "compacto": false
+            }
+          },
+          {
+            "valor": {
+              "valor": 1.6,
+              "unidade": "pct",
+              "casas": 1
+            },
+            "tom": "atencao"
+          },
+          {
+            "valor": {
+              "valor": 7,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "valor": "Avaria no transporte"
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "valor": "Paulo Mendes",
+            "negrito": true,
+            "sub": "Eusébio e Aquiraz"
+          },
+          {
+            "valor": {
+              "valor": 6800,
+              "unidade": "brl",
+              "compacto": false
+            }
+          },
+          {
+            "valor": {
+              "valor": 1.2,
+              "unidade": "pct",
+              "casas": 1
+            },
+            "tom": "atencao"
+          },
+          {
+            "valor": {
+              "valor": 4,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "valor": "Pedido errado"
+          }
+        ]
+      },
+      {
+        "celulas": [
+          {
+            "valor": "Luciano Braga",
+            "negrito": true,
+            "sub": "Folguista"
+          },
+          {
+            "valor": {
+              "valor": 5800,
+              "unidade": "brl",
+              "compacto": false
+            }
+          },
+          {
+            "valor": {
+              "valor": 1.1,
+              "unidade": "pct",
+              "casas": 1
+            },
+            "tom": "atencao"
+          },
+          {
+            "valor": {
+              "valor": 3,
+              "unidade": "qtd",
+              "casas": 0
+            }
+          },
+          {
+            "valor": "Pedido errado"
+          }
+        ]
+      }
+    ]
+  }
+]

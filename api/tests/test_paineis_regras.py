@@ -355,6 +355,12 @@ def test_vendas_monta_o_painel_e_passa_os_filtros(
     }
     canais = corpo["cartoes"][4]
     assert [i["nome"] for i in canais["itens"]] == ["Varejo"]
+    # o farol das linhas ordena pelo `ordem`: o mais grave primeiro na ordem decrescente
+    gravidade = {"critico": 3, "atencao": 2, "saudavel": 1}
+    farois = [ln["celulas"][-1] for ln in corpo["cartoes"][3]["linhas"]]
+    assert farois
+    for celula in farois:
+        assert celula.get("ordem") == gravidade.get(celula.get("pill"))
 
     estat = {e["rotulo"]: e for e in andamento["estatisticas"]}
     # sem supermeta; "Vendido em setembro" saiu
@@ -572,6 +578,8 @@ def test_equipe_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.Mon
     rotulos = [c["rotulo"] for c in report["colunas"]]
     assert "Mix meta" not in rotulos
     assert "Vencido na carteira" in rotulos
+    assert report["filtros"] == [{"coluna": 1, "rotulo": "Canal", "todos": "Todos os canais"}]
+    assert rotulos[1] == "Canal"
     # com filtro, sem a nota dos códigos fora da tabela
     assert "nota" not in report
     # 6 meses num ano só: só o mês, com o "*" da projeção no fim
@@ -626,6 +634,59 @@ def _dados_clientes() -> clientes.DadosClientes:
     return d
 
 
+def _inicio_com_junto(
+    monkeypatch: pytest.MonkeyPatch, modulo: Any, mes_do_panorama: date
+) -> dict[str, Any]:
+    """`ler_inicio` que devolve as linhas de `junto` (um marcador) e guarda o que recebeu."""
+    visto: dict[str, Any] = {}
+    panorama = base.Panorama(mes=mes_do_panorama, ultimo_dia=ULTIMA_VENDA, linhas=[])
+
+    def ler_inicio(conn: Any, ctx: Any, f: Any, mes: Any, **kw: Any) -> base.InicioPainel:
+        visto["junto"] = kw.get("junto")
+        junto = {nome: ["marcador"] for nome in kw.get("junto") or {}}
+        return base.InicioPainel(panorama, VENDEDORES, _metas(), {}, junto)
+
+    def ler_dados(*a: Any) -> Any:
+        visto["releu"] = True
+        return _dados_vendas() if modulo is vendas else _dados_clientes()
+
+    monkeypatch.setattr(modulo, "ler_inicio", ler_inicio)
+    monkeypatch.setattr(modulo, "ler_dados", ler_dados)
+    return visto
+
+
+@pytest.mark.parametrize("modulo", [vendas, clientes])
+def test_sem_filtro_a_consulta_principal_vai_com_o_panorama(
+    leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch, modulo: Any
+) -> None:
+    # o mês da carga é o do panorama: as linhas de `junto` valem, sem reler
+    visto = _inicio_com_junto(monkeypatch, modulo, OUTUBRO)
+    dados = _dados_vendas() if modulo is vendas else _dados_clientes()
+    lidas: list[Any] = []
+
+    def das_linhas(rows: Any, *a: Any) -> Any:
+        lidas.append(rows)
+        return dados
+
+    monkeypatch.setattr(modulo, "dados_das_linhas", das_linhas)
+    conteudo = modulo.montar(_ctx(), None, CARGA, {})
+    assert conteudo.cartoes
+    assert set(visto["junto"]) == {"dados"}
+    assert lidas == [["marcador"]]
+    assert "releu" not in visto
+
+
+@pytest.mark.parametrize("modulo", [vendas, clientes])
+def test_com_o_palpite_errado_rele_com_o_mes_do_panorama(
+    leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch, modulo: Any
+) -> None:
+    # carga em 1º/11 sem venda ainda: o panorama diz outubro, e a leitura é refeita
+    visto = _inicio_com_junto(monkeypatch, modulo, OUTUBRO)
+    carga = UltimaCarga(data_snapshot=date(2026, 11, 1), fim=None)
+    modulo.montar(_ctx(), None, carga, {})
+    assert visto["releu"] is True
+
+
 def test_clientes_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(clientes, "ler_dados", lambda *a: _dados_clientes())
     corpo = _payload("clientes", clientes.montar(_ctx(), None, CARGA, {}))
@@ -651,6 +712,8 @@ def test_clientes_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.M
     ]
     faixas = corpo["cartoes"][2]
     assert next(linha["valores"] for linha in faixas["linhas"]) == [36.4, 5.3]
+    # o "Acumulado" só vale na ordem da API
+    assert corpo["cartoes"][5]["ordenar"] is False
     # 13 barras: 12 meses e outubro em projeção
     barras = corpo["cartoes"][0]["graficos"][0]["grafico"]["grupos"]
     assert len(barras) == 13

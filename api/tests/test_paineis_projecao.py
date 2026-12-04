@@ -104,8 +104,6 @@ TITULOS = Titulos(
     },
     pagos={m: D(400) for m in MESES},
     serie_receber={date(2026, 9, 30): (D(10), D(100))},
-    tem_receber=True,
-    tem_pagar=True,
 )
 
 
@@ -409,6 +407,7 @@ def test_semana_a_semana() -> None:
     c = _por_id(cartoes(Projecao(_entrada(minimo=D(1100))), "lancados"))["semana-a-semana"]
     assert isinstance(c, CartaoTabela)
     assert c.variante == "listrada"
+    assert c.ordenar is False
     primeira, segunda, terceira = c.linhas[:3]
     assert primeira.celulas[0].valor == "13/10 a 18/10"
     assert (primeira.celulas[0].marca, primeira.separar) == ("out", None)
@@ -453,7 +452,7 @@ def test_pago_contra_lancado() -> None:
 
 
 def test_sem_pagamento_nao_ha_pago_contra_lancado_nem_alerta() -> None:
-    titulos = Titulos(receber=TITULOS.receber, pagar=TITULOS.pagar, tem_pagar=True)
+    titulos = Titulos(receber=TITULOS.receber, pagar=TITULOS.pagar)
     c = _por_id(cartoes(Projecao(_entrada(titulos=titulos)), "lancados"))
     assert "pago-lancado" not in c
     assert c["saldo-projetado"].chamada is None

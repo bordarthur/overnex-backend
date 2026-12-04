@@ -9,21 +9,23 @@ unidades liberadas à pessoa (o RLS de cfg.empresa e de mart.resumo_mensal recor
   `mes` fora da lista: 422 "Mês sem dados.";
 - `rotulo`: "Valores: faturado de 1º a 12/10" no mês da última carga, "Valores: faturado em
   setembro de 2026" num mês fechado;
-- cliente com um negócio só (`negocios` null na sessão), sem cliente escolhido ou sem
-  faturado por unidade no mês: 200 com os mapas vazios (a bandeja fica só com as contagens);
+- cliente sem unidade (`negocios` null na sessão), sem cliente escolhido ou sem faturado por
+  unidade no mês: 200 com os mapas vazios (a bandeja fica só com as contagens). Com um negócio
+  só (um setor e um grupo), os valores vêm como nos outros (desde 04/12/2026);
 - o faturado sem unidade (tabela sem coluna de empresa) não entra: não é de nenhum negócio;
 - erros de acesso: os da sessão (403 para o cliente que a pessoa não abre).
 
 Tudo numa ida ao banco, depois da checagem.
 """
 
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 
 from app.core.cache import existe
-from app.core.db import Consulta, em_uma_ida
+from app.core.db import Conexao, Consulta, Sessao, get_sessao
 from app.negocios.arvore import (
     MSG_SEM_VALORES,
     SQL_SETORES,
@@ -32,12 +34,12 @@ from app.negocios.arvore import (
     rotulo_valores,
     setores_negocio,
     totais,
-    um_negocio_so,
     unidade_da_linha,
 )
 from app.negocios.contrato import NegociosValores
-from app.seguranca.acesso import ContextoSessao, exigir_sessao
+from app.seguranca.acesso import ClienteDaQuery, ContextoSessao, verificar_sessao
 from app.telas.moldura import SQL_MESES, SQL_ULTIMA_CARGA, carga_da_linha, meses_disponiveis
+from app.telas.preleitura import CLIENTE_ATUAL
 from app.telas.visao_geral.contrato import Valor
 from app.telas.visao_geral.router import FORMATO_MES, mes_escolhido
 
@@ -53,6 +55,33 @@ SQL_FATURADO = """
        and r.empresa_id is not null
      group by r.mes, r.empresa_id
 """
+
+
+def consultas_dos_negocios(conn: Conexao) -> dict[str, Consulta]:
+    """O que a rota lê, para ir junto com a checagem (uma ida ao banco só): o cliente é o
+    da transação, que seg.contexto_acesso acabou de definir; sem cliente, volta vazio."""
+
+    def do_cliente(consulta: str) -> Consulta:
+        return consulta.replace("%s", CLIENTE_ATUAL), None
+
+    consultas: dict[str, Consulta] = {
+        "unidades": do_cliente(SQL_UNIDADES),
+        "setores": (SQL_SETORES, None),
+        "carga": do_cliente(SQL_ULTIMA_CARGA),
+    }
+    if existe(conn, "mart.resumo_mensal"):  # sem a migration 8, nenhum valor
+        consultas["meses"] = do_cliente(SQL_MESES)
+        consultas["faturado"] = do_cliente(SQL_FATURADO)
+    return consultas
+
+
+def exigir_sessao_com_negocios(
+    sessao: Annotated[Sessao, Depends(get_sessao)],
+    cliente: ClienteDaQuery = None,
+) -> ContextoSessao:
+    """Dependência sem tela (usuário ativo e o cliente escolhido, se houver, ou 403), com as
+    leituras da rota na mesma ida (em `sessao.adiantadas`)."""
+    return verificar_sessao(sessao, cliente, junto=consultas_dos_negocios(sessao.conn))
 
 
 def _vazio() -> NegociosValores:
@@ -73,7 +102,7 @@ def _brl(valor: Decimal) -> Valor:
     },
 )
 def valores(
-    ctx: Annotated[ContextoSessao, Depends(exigir_sessao)],
+    ctx: Annotated[ContextoSessao, Depends(exigir_sessao_com_negocios)],
     mes: Annotated[
         str | None,
         Query(pattern=FORMATO_MES, description="Mês (AAAA-MM), um dos de /api/sessao."),
@@ -81,17 +110,8 @@ def valores(
 ) -> NegociosValores:
     if ctx.cliente_id is None:
         return _vazio()
-    conn = ctx.sessao.conn
-    c = (ctx.cliente_id,)
-    consultas: dict[str, Consulta] = {
-        "unidades": (SQL_UNIDADES, c),
-        "setores": (SQL_SETORES, None),
-        "carga": (SQL_ULTIMA_CARGA, c),
-    }
-    if existe(conn, "mart.resumo_mensal"):  # sem a migration 8, nenhum valor
-        consultas["meses"] = (SQL_MESES, c)
-        consultas["faturado"] = (SQL_FATURADO, c)
-    linhas: dict[str, list[Any]] = em_uma_ida(conn, consultas)
+    # lidas na mesma ida da checagem (exigir_sessao_com_negocios)
+    linhas: Mapping[str, list[Any]] = ctx.sessao.adiantadas
 
     carga = carga_da_linha(linhas["carga"][0] if linhas["carga"] else None)
     dados_ate = carga.data_snapshot if carga else None
@@ -106,7 +126,7 @@ def valores(
     rotulos = {r["id"]: r["rotulo"] for r in linhas["setores"]}
     ordem = {r["id"]: i for i, r in enumerate(linhas["setores"])}
     unidades = ordenar((unidade_da_linha(r) for r in linhas["unidades"]), ordem)
-    if um_negocio_so(unidades):
+    if not unidades:
         return _vazio()
     por_unidade = {
         r["empresa_id"]: r["valor"] for r in linhas.get("faturado", []) if r["mes"] == escolhido

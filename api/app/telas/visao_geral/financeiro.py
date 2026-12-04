@@ -51,15 +51,16 @@ pagar. Sem fonte, por enquanto: saldo em conta (e com ele a cobertura de caixa),
 mínimo e ciclo de caixa.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 from psycopg import sql
 
 from app.core.cache import existe_coluna
-from app.core.db import Conexao
+from app.core.db import Conexao, Consulta, em_uma_ida
 from app.farol.parametro import Farol, deslocado, farol
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import feriados, mais_dias_uteis, ultimo_dia_do_mes
@@ -180,6 +181,30 @@ def ultimo_vencimento_vencido(dia: date, feriados: set[date]) -> date:
     return vencimento
 
 
+# A regra dos títulos limpos (ver o topo do módulo), usada aqui e nos painéis (Receber e
+# pagar, Fluxo de caixa, Equipe comercial): vencimento vazio vale a emissão; pagamento antes
+# de 1901 (data vazia gravada como 1899 ou 1900) conta como sem pagamento; só entra título
+# emitido e com valor.
+
+
+def datas_do_titulo(tabela: str | None = None) -> sql.Composed:
+    """`emissao, vencimento, pagamento` limpos, para o select (`tabela`: o apelido)."""
+
+    def c(coluna: str) -> sql.Identifier:
+        return sql.Identifier(tabela, coluna) if tabela else sql.Identifier(coluna)
+
+    return sql.SQL(
+        "{e}, coalesce({v}, {e}) as vencimento,"
+        " case when {p} >= date '1901-01-01' then {p} end as pagamento"
+    ).format(e=c("emissao"), v=c("vencimento"), p=c("pagamento"))
+
+
+def titulo_valido(tabela: str | None = None) -> sql.Composed:
+    """O filtro do título que entra: emitido e com valor."""
+    prefixo = sql.SQL("{}.").format(sql.Identifier(tabela)) if tabela else sql.SQL("")
+    return sql.SQL("{p}emissao is not null and {p}valor > 0").format(p=prefixo)
+
+
 def _titulos(
     tabelas: list[TabelaDoCliente], ctx: ContextoConsolidado, por_grupo: bool = False
 ) -> sql.Composable:
@@ -201,17 +226,20 @@ def _titulos(
         )
     return sql.SQL(
         """
-        select t.emissao,
-               coalesce(t.vencimento, t.emissao) as vencimento,
-               -- antes de 1901: data vazia gravada como 1899/1900
-               case when t.pagamento >= date '1901-01-01' then t.pagamento end as pagamento,
+        select {datas},
                t.valor,
                {grupo} as grupo
           from ({linhas}) t
           {juncao}
-         where t.emissao is not null and t.valor > 0
+         where {valido}
         """
-    ).format(linhas=de_todas(tabelas, campos, filtro_empresa(ctx)), grupo=grupo, juncao=juncao)
+    ).format(
+        datas=datas_do_titulo("t"),
+        valido=titulo_valido("t"),
+        linhas=de_todas(tabelas, campos, filtro_empresa(ctx)),
+        grupo=grupo,
+        juncao=juncao,
+    )
 
 
 def _proximos() -> sql.Composable:
@@ -269,6 +297,20 @@ def _ler(
     de: date,
     por_grupo: bool = False,
 ) -> Leitura:
+    """`_consulta` numa ida só, já lida."""
+    consulta, parametros = _consulta(ctx, tabelas, hoje, limite, limites_serie, de, por_grupo)
+    return _leitura(conn.execute(consulta, parametros).fetchall())
+
+
+def _consulta(
+    ctx: ContextoConsolidado,
+    tabelas: list[TabelaDoCliente],
+    hoje: date,
+    limite: date,
+    limites_serie: Mapping[date, date],
+    de: date,
+    por_grupo: bool = False,
+) -> Consulta:
     """Lê os títulos uma vez (CTE materializada) e calcula, na mesma consulta:
     - carteira: em aberto em `hoje`; vencido = vencimento até `limite`
       (ultimo_vencimento_vencido); a vencer em cada janela de JANELAS;
@@ -278,7 +320,7 @@ def _ler(
     - com `por_grupo`, por grupo de pagamento da conta: o a vencer em cada janela (a mesma
       conta da carteira) e o pago por mês.
     """
-    linhas = conn.execute(
+    return (
         sql.SQL(
             """
             with t as materialized ({titulos}),
@@ -342,7 +384,11 @@ def _ler(
             "limites": list(limites_serie.values()),
             "de": de,
         },
-    ).fetchall()
+    )
+
+
+def _leitura(linhas: Sequence[Mapping[str, Any]]) -> Leitura:
+    """As linhas de `_consulta`."""
     carteira: Carteira | None = None
     serie: list[PontoSerie] = []
     pagos: Mensal = {}
@@ -1014,10 +1060,11 @@ def secao_financeiro(ctx: ContextoConsolidado, hoje: date) -> SecaoDoMes | None:
     recebidos: Mensal = {}
     pagos_pagar: Mensal = {}
     inadimplencia: CartaoInadimplencia | None = None
+    # o a receber e o a pagar são independentes: numa ida só
+    consultas: dict[str, Consulta] = {}
     if a_receber:
         fins = [ultimo_dia_do_mes(mes_menos(aberto, n)) for n in range(MESES_SERIE, 0, -1)]
-        leitura = _ler(
-            conn,
+        consultas["receber"] = _consulta(
             ctx,
             a_receber,
             hoje,
@@ -1025,15 +1072,22 @@ def secao_financeiro(ctx: ContextoConsolidado, hoje: date) -> SecaoDoMes | None:
             {d: ultimo_vencimento_vencido(d, feriados_periodo) for d in fins},
             de,
         )
+    if a_pagar:
+        # sem série: o gráfico de inadimplência é só do a receber
+        consultas["pagar"] = _consulta(
+            ctx, a_pagar, hoje, limite, {}, de, _por_grupo(conn, a_pagar)
+        )
+    lido = em_uma_ida(conn, consultas)
+    if "receber" in lido:
+        leitura = _leitura(lido["receber"])
         receber = leitura.carteira
         recebidos = leitura.pagos
         inadimplencia = cartao_inadimplencia(
             hoje, receber, leitura.serie, farol(conn, ctx.cliente_id, "inadimplencia", hoje)
         )
     lidos: tuple[list[GrupoPagamento], Mensal] | None = None
-    if a_pagar:
-        # sem série: o gráfico de inadimplência é só do a receber
-        leitura = _ler(conn, ctx, a_pagar, hoje, limite, {}, de, _por_grupo(conn, a_pagar))
+    if "pagar" in lido:
+        leitura = _leitura(lido["pagar"])
         pagar = leitura.carteira
         pagos_pagar = leitura.pagos
         lidos = grupos_da_leitura(leitura.lancado_grupo, leitura.pagos_grupo)

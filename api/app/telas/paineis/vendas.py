@@ -34,7 +34,7 @@ nada a preenche). Fora por decisão (textos que interpretam): conclusão
 dos fatores e as notas de linhas, canais e participação.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -49,6 +49,7 @@ from app.telas.calendario import feriados, ultimo_dia_do_mes, util
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis.base import (
+    Consulta,
     Conteudo,
     Fontes,
     MesPainel,
@@ -61,6 +62,7 @@ from app.telas.paineis.base import (
     mes_painel,
     meses_antes,
     opcoes,
+    palpite_do_mes,
     parametros,
     rotulo,
     slug,
@@ -127,6 +129,8 @@ TOLERANCIA_META = Decimal("0.98")
 # diferença de fator abaixo de −0,5% (ou acima de +0,5%): pinta
 LIMIAR_FATOR = Decimal("0.5")
 ZERO = Decimal(0)
+# `ordem` do farol das linhas de produto: a primeira ordenação (decrescente) mostra o mais grave
+GRAVIDADE: Mapping[Status, int] = {"critico": 3, "atencao": 2, "saudavel": 1}
 
 
 @dataclass(frozen=True)
@@ -161,9 +165,21 @@ def ler_dados(
     vendedores: list[str] | None,
     linhas: list[str] | None,
 ) -> DadosVendas:
+    """`consulta_dados` numa ida, já lida."""
+    q, p = consulta_dados(ctx, f, mes, vendedores, linhas)
+    return dados_das_linhas(conn.execute(q, p).fetchall(), mes)
+
+
+def consulta_dados(
+    ctx: ContextoConsolidado,
+    f: Fontes,
+    mes: date,
+    vendedores: list[str] | None,
+    linhas: list[str] | None,
+) -> Consulta:
     """Uma consulta: as linhas de venda do período (13 meses) lidas uma vez (CTE
     materializada) e as cinco agregações da tela."""
-    rows = conn.execute(
+    return (
         sql.SQL(
             """
             with v as materialized (
@@ -206,7 +222,10 @@ def ler_dados(
             vendedores=vendedores,
             linhas=linhas,
         ),
-    ).fetchall()
+    )
+
+
+def dados_das_linhas(rows: Iterable[Mapping[str, Any]], mes: date) -> DadosVendas:
     d = DadosVendas()
     for r in rows:
         valor = r["valor"] or ZERO
@@ -237,7 +256,14 @@ def montar(
 ) -> Conteudo:
     conn = ctx.sessao.conn
     f = fontes(conn, ctx)
-    inicio = ler_inicio(conn, ctx, f, escolhido)
+    # sem filtro de canal nem de linha, a consulta principal só depende do mês: vai na ida do
+    # panorama com o mês provável, e só se relê se o panorama disser outro
+    palpite = palpite_do_mes(escolhido, carga.data_snapshot)
+    sem_filtro = pedidos.get("canal") is None and pedidos.get("linha") is None
+    junto = (
+        {"dados": consulta_dados(ctx, f, palpite, None, None)} if f.vendas and sem_filtro else None
+    )
+    inicio = ler_inicio(conn, ctx, f, escolhido, junto=junto)
     panorama, vendedores, metas = inicio.panorama, inicio.vendedores, inicio.metas
 
     canal_o: Opcoes | None = None
@@ -255,7 +281,10 @@ def montar(
         # sem venda no mês (ainda, ou fora da janela das tabelas de vendas)
         return Conteudo(filtros=filtros)
     mp = mes_painel(conn, ctx, mes, panorama.ultimo_dia, fechado, panorama.dias_venda)
-    dados = ler_dados(conn, ctx, f, mes, escolhidos, None if linhas is None else list(linhas))
+    if "dados" in inicio.junto and mes == palpite and escolhidos is None and linhas is None:
+        dados = dados_das_linhas(inicio.junto["dados"], mes)
+    else:
+        dados = ler_dados(conn, ctx, f, mes, escolhidos, None if linhas is None else list(linhas))
     atual = dados.meses.get(mes)
     if atual is None or not atual.valor:
         return Conteudo(filtros=filtros)
@@ -918,7 +947,9 @@ def cartao_linhas(dados: DadosVendas, mes: date) -> CartaoTabela | None:
                         com_sinal=True,
                         tom="critico" if d_margem < 0 else "saudavel" if d_margem > 0 else None,
                     ),
-                    Celula(pill=farol_linha) if farol_linha else Celula(),
+                    Celula(pill=farol_linha, ordem=GRAVIDADE[farol_linha])
+                    if farol_linha
+                    else Celula(),
                 ],
             )
         )

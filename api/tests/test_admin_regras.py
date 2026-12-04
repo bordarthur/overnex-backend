@@ -292,6 +292,7 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
         ("EST-01", "estoque", "distribuidora", "Estoque"),
         ("CMP-01", "compras", "distribuidora", "Compras"),
         ("CMP-02", "compras", "distribuidora", "Compras"),
+        ("LOG-01", "logistica", "distribuidora", "Logística"),
     ]
     # as camadas são as seções do menu, na ordem dele
     assert [(k.id, k.rotulo) for k in catalogo.CAMADAS] == [
@@ -300,6 +301,7 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
         ("pessoas", "Pessoas"),
         ("estoque", "Estoque"),
         ("compras", "Compras"),
+        ("logistica", "Logística"),
     ]
     # a ordem dos níveis dá a cor da etiqueta no front
     assert [(n.id, n.rotulo) for n in catalogo.NIVEIS] == [
@@ -307,15 +309,16 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
         ("completo", "Universal Completo"),
         ("distribuidora", "Módulo Distribuidora"),
     ]
-    # a Carteira de clientes, o Estoque e o Compras são de um setor; das seções, Estoque e
-    # Compras
+    # a Carteira de clientes, o Estoque, o Compras e a Logística são de um setor; das seções,
+    # Estoque, Compras e Logística
     assert {p.codigo: p.setores for p in catalogo.PAINEIS if p.setores} == {
         "COM-04": frozenset({"distribuidora"}),
         "EST-01": frozenset({"distribuidora"}),
         "CMP-01": frozenset({"distribuidora"}),
         "CMP-02": frozenset({"distribuidora"}),
+        "LOG-01": frozenset({"distribuidora"}),
     }
-    assert {k.id for k in catalogo.CAMADAS if k.setores} == {"estoque", "compras"}
+    assert {k.id for k in catalogo.CAMADAS if k.setores} == {"estoque", "compras", "logistica"}
     padrao = {p.codigo: p.padrao for p in catalogo.PAINEIS}
     # Cliente usuário não vê Pessoas, Resultado nem Fluxo de caixa; Consultor não vê Pessoas
     assert {c for c, perfis in padrao.items() if "cliente_usuario" not in perfis} == {
@@ -326,11 +329,18 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
     assert {c for c, perfis in padrao.items() if "consultor" not in perfis} == {"PES-01"}
     assert all("cliente_principal" in perfis for perfis in padrao.values())
     # só as telas que mostram nomes de pessoas nascem com dado nominal na matriz
-    assert {p.codigo for p in catalogo.PAINEIS if p.nominal} == {"COM-02", "COM-04", "FIN-03"}
-    assert catalogo.usada_por("f_folha_pj_cortes") == ["Pessoas"]
+    assert {p.codigo for p in catalogo.PAINEIS if p.nominal} == {
+        "COM-02",
+        "COM-04",
+        "FIN-03",
+        "LOG-01",
+    }
+    # a folha do setor Logística entra no custo logístico
+    assert catalogo.usada_por("f_folha_pj_cortes") == ["Pessoas", "Logística"]
     assert "Vendas" in catalogo.usada_por("f_vendas_pj")
     assert catalogo.usada_por("f_estoque_nilo_maia") == ["Estoque", "Compras"]
     assert catalogo.usada_por("f_compras_nilo_maia") == ["Compras", "Compra × preço"]
+    assert catalogo.usada_por("f_entregas_nilo_maia") == ["Logística"]
 
 
 def test_camadas_ativa_em_implantacao_e_desligada() -> None:
@@ -400,6 +410,7 @@ def test_secao_estoque_so_na_empresa_com_unidade_da_distribuidora() -> None:
         "pessoas",
         "estoque",
         "compras",
+        "logistica",
     ]
     (estoque,) = [
         c
@@ -431,6 +442,7 @@ def test_paineis_disponivel_so_com_carga_da_fonte() -> None:
         ("EST-01", "Estoque", "distribuidora"),
         ("CMP-01", "Compras", "distribuidora"),
         ("CMP-02", "Compras", "distribuidora"),
+        ("LOG-01", "Logística", "distribuidora"),
     ]
 
     assert (lista["COM-01"].ligado, lista["COM-01"].pode_ligar, lista["COM-01"].nota) == (
@@ -684,14 +696,15 @@ def test_ligar_pela_primeira_vez_aplica_a_matriz_padrao(lido: Any) -> None:
         clientes.SQL_LIGAR,
         {"cliente": CLIENTE_A, "codigo": "COM-02", "ligada": True},
     )
-    # Equipe comercial mostra nomes de vendedores: a linha nasce com dado nominal
+    # Equipe comercial mostra nomes de vendedores: a linha nasce com dado nominal. O Cliente
+    # usuário está no padrão do catálogo, mas as pessoas dele são marcadas uma a uma
     assert liberou == (
         clientes.SQL_LIBERAR,
         {
             "cliente": CLIENTE_A,
             "codigo": "COM-02",
             "nominal": True,
-            "perfis": ["cliente_principal", "cliente_usuario", "consultor"],
+            "perfis": ["cliente_principal", "consultor"],
         },
     )
     assert (log[1]["tabela"], log[1]["operacao"], log[1]["antes"]) == (
@@ -734,15 +747,15 @@ def test_painel_sem_dado_nao_liga_mas_desliga(lido: Any) -> None:
 
 def test_matriz_poe_e_tira_o_painel_do_perfil_fixo() -> None:
     conn = ConexaoDoCliente()
-    clientes.mudar_matriz(conn, ADMIN, CLIENTE_A, "cliente_usuario", "FIN-03", True)  # type: ignore[arg-type]
+    clientes.mudar_matriz(conn, ADMIN, CLIENTE_A, "cliente_principal", "FIN-03", True)  # type: ignore[arg-type]
     assert conn.gravacoes[0] == (
         clientes.SQL_LIBERAR,
         {
             "cliente": CLIENTE_A,
             "codigo": "FIN-03",
-            "perfil": "cliente_usuario",
+            "perfil": "cliente_principal",
             "nominal": True,
-            "perfis": ["cliente_usuario"],
+            "perfis": ["cliente_principal"],
         },
     )
 
@@ -763,6 +776,11 @@ def test_matriz_nao_muda_o_admin_nem_perfil_ou_painel_desconhecido() -> None:
         clientes.mudar_matriz(conn, ADMIN, CLIENTE_A, "Financeiro", "VG-01", True)  # type: ignore[arg-type]
     with pytest.raises(NaoEncontrado, match="Painel não encontrado"):
         clientes.mudar_matriz(conn, ADMIN, CLIENTE_A, "consultor", "FIN-01", True)  # type: ignore[arg-type]
+    # o Cliente usuário é marcado pessoa a pessoa (migration 38)
+    with pytest.raises(RegraInvalida, match="marcado pessoa a pessoa"):
+        clientes.mudar_matriz(conn, ADMIN, CLIENTE_A, "cliente_usuario", "VG-01", True)  # type: ignore[arg-type]
+    with pytest.raises(RegraInvalida, match="marcado pessoa a pessoa"):
+        clientes.mudar_nomes(conn, ADMIN, CLIENTE_A, "cliente_usuario", "PES-01", True)  # type: ignore[arg-type]
     assert conn.gravacoes == []
 
 

@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     # o cookie e recomeça a contagem.
     auth_refresh_segundos: int = 7 * 24 * 3600
     # O tempo de sessão parada não é configuração: sai do cadastro de cada pessoa
-    # (seg.limite_sessao, migration 28; ver app/auth/uso.py).
+    # (seg.limite_sessao, migration 28; ver app/auth/cadastro.py).
     # Domínios de e-mail que podem ter o perfil Admin BORD, separados por vírgula.
     admin_dominios: str = DOMINIOS_ADMIN_PADRAO
     # Validade do link do convite, para a Gestão dizer "convite vencido". Precisa ser a

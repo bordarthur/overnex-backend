@@ -24,6 +24,7 @@ from tests.conftest import (
     OID_CONSULTOR,
     SLUG_A,
     SLUG_B,
+    USUARIO_A,
     USUARIO_B,
     auth,
 )
@@ -325,11 +326,7 @@ def paineis_de_volta(admin_conn: psycopg.Connection[tuple[object, ...]]) -> Iter
         "update cfg.cliente_tela set ligada = true where cliente_id = %s and codigo_tela = 'VG-01'",
         (CLIENTE_B,),
     )
-    admin_conn.execute(
-        "delete from cfg.perfil_tela pt using cfg.perfil_acesso p"
-        " where p.id = pt.perfil_id and p.cliente_id = %s and p.perfil = 'cliente_usuario'",
-        (CLIENTE_B,),
-    )
+    admin_conn.execute("delete from seg.usuario_tela where cliente_id = %s", (CLIENTE_B,))
     admin_conn.execute("delete from cfg.feriado where cliente_id = %s", (CLIENTE_B,))
     admin_conn.execute(
         "delete from seg.log_alteracao where registro_id like %s", (f"{CLIENTE_B}/%",)
@@ -361,19 +358,20 @@ def test_matriz_e_feriado_pela_gestao(
     base = f"/api/admin/clientes/{SLUG_B}"
     cabecalho = auth(OID_ADMIN)
 
+    # o Cliente usuário é marcado pessoa a pessoa (migration 38): o Bruno é uma coluna
     r = client.put(
         f"{base}/perfis/cliente_usuario/paineis/COM-02", json={"ve": True}, headers=cabecalho
     )
-    assert r.status_code == 204
-    # Equipe comercial mostra nomes: a linha nasce com dado nominal
-    assert admin_conn.execute(
-        "select pt.ve_dado_nominal from cfg.perfil_tela pt"
-        " join cfg.perfil_acesso p on p.id = pt.perfil_id"
-        " where p.cliente_id = %s and p.perfil = 'cliente_usuario' and pt.codigo_tela = 'COM-02'",
-        (CLIENTE_B,),
-    ).fetchone() == (True,)
-    linhas = client.get(base, headers=cabecalho).json()["acesso"]["linhas"]
-    assert next(x for x in linhas if x["codigo"] == "COM-02")["ve"]["cliente_usuario"] is True
+    assert (r.status_code, r.json()) == (
+        422,
+        {"detail": "O acesso deste perfil é marcado pessoa a pessoa."},
+    )
+    acesso = client.get(base, headers=cabecalho).json()["acesso"]
+    assert acesso["pessoas"] == {
+        "rotulo": "Cliente usuário",
+        "itens": [{"id": USUARIO_B, "nome": "Bruno Beta", "sub": None}],
+    }
+    assert "cliente_usuario" not in [x["id"] for x in acesso["perfis"]]
 
     assert (
         client.put(
@@ -436,7 +434,8 @@ def test_ve_nomes_pela_gestao(
         "admin": True,
         "consultor": False,
         "cliente_principal": False,
-        "cliente_usuario": False,
+        # o Bruno, Cliente usuário de B: uma coluna por pessoa
+        USUARIO_B: False,
     }
     assert _linha_da_matriz(client, "COM-02")["nomes"] is None
 
@@ -454,6 +453,109 @@ def test_ve_nomes_pela_gestao(
     assert _nominal_da_pes01(admin_conn) is None
     assert client.put(matriz, json={"ve": True}, headers=cabecalho).status_code == 204
     assert _nominal_da_pes01(admin_conn) is False
+
+
+# ---------- matriz por pessoa (Cliente usuário, migration 38) ----------
+
+
+def _marcas_do_bruno(admin_conn: psycopg.Connection[tuple[object, ...]]) -> list[Any]:
+    return admin_conn.execute(
+        "select cliente_id::text, codigo_tela, ve_dado_nominal from seg.usuario_tela"
+        " where usuario_id = %s order by 1, 2",
+        (USUARIO_B,),
+    ).fetchall()
+
+
+@pytest.mark.usefixtures("paineis_de_volta", "bruno_de_volta")
+def test_matriz_por_pessoa_libera_o_painel_so_para_ela(
+    client: TestClient, admin_conn: psycopg.Connection[tuple[object, ...]]
+) -> None:
+    cabecalho = auth(OID_ADMIN)
+    pessoa = f"/api/admin/clientes/{SLUG_B}/pessoas/{USUARIO_B}/paineis/PES-01"
+
+    # Pessoas está ligado em B, mas nenhum perfil do Bruno o vê
+    assert "PES-01" not in _sessao(client, OID_B).json()["telas"]
+    assert client.get("/api/telas/pessoas", headers=auth(OID_B)).status_code == 403
+    r = client.put(f"{pessoa}/nomes", json={"veNomes": True}, headers=cabecalho)
+    assert (r.status_code, r.json()) == (422, {"detail": "Esta pessoa não vê o painel."})
+
+    assert client.put(pessoa, json={"ve": True}, headers=cabecalho).status_code == 204
+    assert _marcas_do_bruno(admin_conn) == [(CLIENTE_B, "PES-01", False)]
+    assert "PES-01" in _sessao(client, OID_B).json()["telas"]
+    assert client.get("/api/telas/pessoas", headers=auth(OID_B)).status_code == 200
+    linha = _linha_da_matriz(client, "PES-01")
+    assert (linha["ve"][USUARIO_B], linha["nomes"][USUARIO_B]) == (True, False)
+    bruno = next(
+        u
+        for u in client.get(f"/api/admin/clientes/{SLUG_B}", headers=cabecalho).json()["usuarios"]
+        if u["id"] == USUARIO_B
+    )
+    # as marcas dele: só Pessoas (o perfil livre do seed não conta no "x de y" da Gestão)
+    assert bruno["paineisQueVe"].startswith("1 de ")
+
+    # "vê nomes" só dele: a rota de nomes de Pessoas passa a abrir
+    nomes = "/api/telas/pessoas/cartoes/cargos-salarios/nomes"
+    assert client.get(nomes, headers=auth(OID_B)).status_code == 403
+    assert (
+        client.put(f"{pessoa}/nomes", json={"veNomes": True}, headers=cabecalho).status_code == 204
+    )
+    assert _marcas_do_bruno(admin_conn) == [(CLIENTE_B, "PES-01", True)]
+    assert client.get(nomes, headers=auth(OID_B)).status_code == 200
+    assert admin_conn.execute(
+        "select operacao, antes, depois from seg.log_alteracao"
+        " where tabela = 'seg.usuario_tela' and registro_id = %s order by id desc limit 1",
+        (f"{CLIENTE_B}/{USUARIO_B}/PES-01",),
+    ).fetchone() == ("update", {"ve_nomes": False}, {"ve_nomes": True})
+
+    # pessoa de outra empresa e perfil que não é por pessoa
+    r = client.put(
+        f"/api/admin/clientes/{SLUG_A}/pessoas/{USUARIO_B}/paineis/PES-01",
+        json={"ve": True},
+        headers=cabecalho,
+    )
+    assert (r.status_code, r.json()) == (404, {"detail": "Pessoa não encontrada."})
+    r = client.put(
+        f"/api/admin/clientes/{SLUG_A}/pessoas/{USUARIO_A}/paineis/PES-01",
+        json={"ve": True},
+        headers=cabecalho,
+    )
+    assert (r.status_code, r.json()) == (
+        422,
+        {"detail": "O acesso desta pessoa vem do perfil dela."},
+    )
+    # só o admin grava
+    assert client.put(pessoa, json={"ve": False}, headers=auth(OID_CONSULTOR)).status_code == 403
+
+    # desativar e reativar não apaga a marca
+    acesso = f"/api/admin/usuarios/{USUARIO_B}/acesso"
+    assert client.put(acesso, json={"ativo": False}, headers=cabecalho).status_code == 204
+    sub = client.get(f"/api/admin/clientes/{SLUG_B}", headers=cabecalho).json()["acesso"]
+    assert sub["pessoas"]["itens"] == [{"id": USUARIO_B, "nome": "Bruno Beta", "sub": "Desativado"}]
+    assert client.put(acesso, json={"ativo": True}, headers=cabecalho).status_code == 204
+    assert _marcas_do_bruno(admin_conn) == [(CLIENTE_B, "PES-01", True)]
+
+    # tirar o painel apaga também a marca de nomes
+    assert client.put(pessoa, json={"ve": False}, headers=cabecalho).status_code == 204
+    assert _marcas_do_bruno(admin_conn) == []
+    assert "PES-01" not in _sessao(client, OID_B).json()["telas"]
+
+    # trocar de perfil apaga as marcas: ao voltar, volta sem nada
+    assert client.put(pessoa, json={"ve": True}, headers=cabecalho).status_code == 204
+    mudanca = {"nome": "Bruno Beta", "clientes": [SLUG_B], "sessaoMinutos": 240}
+    r = client.put(
+        f"/api/admin/usuarios/{USUARIO_B}",
+        json={**mudanca, "perfil": "cliente_principal"},
+        headers=cabecalho,
+    )
+    assert r.status_code == 204
+    assert _marcas_do_bruno(admin_conn) == []
+    r = client.put(
+        f"/api/admin/usuarios/{USUARIO_B}",
+        json={**mudanca, "perfil": "cliente_usuario"},
+        headers=cabecalho,
+    )
+    assert r.status_code == 204
+    assert _marcas_do_bruno(admin_conn) == []
 
 
 # ---------- convite pela Gestão (migration 29) ----------
@@ -751,7 +853,9 @@ def test_sessao_so_traz_o_painel_do_setor_da_empresa(
         "telasPorSetor": {"EST-01": ["distribuidora"]},
     }
     assert [e["id"] for e in alfa["empresas"]] == [EMPRESA_A2, EMPRESA_A1]
-    assert _sessao(client, OID_ADMIN, SLUG_B).json()["negocios"] is None
+    # a Beta tem uma unidade só, sem setor: a bandeja vem mesmo assim (desde 04/12/2026)
+    beta = _sessao(client, OID_ADMIN, SLUG_B).json()["negocios"]
+    assert [x["id"] for x in beta["setores"]] == ["sem-setor"]
 
     # uma unidade muda de setor: o painel fica (a outra ainda é Distribuidora)
     admin_conn.execute("update cfg.empresa set setor = 'industria' where id = %s", (EMPRESA_A1,))
@@ -809,7 +913,9 @@ def test_empresa_nova_pela_gestao_do_cadastro_ao_primeiro_cnpj(
     assert {c["estado"] for c in gama["camadas"]} == {"desligada"}
     aberta = client.get(f"/api/admin/clientes/{SLUG_NOVO}", headers=cabecalho).json()
     assert (aberta["usuarios"], aberta["fontes"], aberta["unidades"]) == ([], [], [])
-    assert len(aberta["acesso"]["perfis"]) == 4
+    # Admin BORD, Consultor e Cliente principal; o Cliente usuário vem por pessoa (ninguém)
+    assert len(aberta["acesso"]["perfis"]) == 3
+    assert aberta["acesso"]["pessoas"] == {"rotulo": "Cliente usuário", "itens": []}
     # a sessão dela vem sem unidade e sem a bandeja até o cadastro das unidades
     sessao_nova = _sessao(client, OID_ADMIN, SLUG_NOVO).json()
     assert (sessao_nova["empresas"], sessao_nova["negocios"]) == ([], None)

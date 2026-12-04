@@ -25,6 +25,7 @@ from app.telas.paineis.contrato import (
     CartaoGraficos,
     CartaoListaDetalhe,
     CartaoTabela,
+    FiltroTabela,
     GraficoEmpilhado,
     PainelPayload,
 )
@@ -352,6 +353,8 @@ def test_produtividade_so_dos_setores_com_fonte() -> None:
     # uma célula a menos que as colunas: a última coluna é a tendência
     assert len(item.celulas) == len(cartao.colunas) - 1
     assert item.celulas[3].valor.valor == 72000  # type: ignore[union-attr]
+    # a coluna do mês não ordena: cada linha é um indicador diferente
+    assert [c.ordenavel for c in cartao.colunas] == [None, None, None, False, None, None]
     assert item.detalhe.titulo == "Comercial: faturamento por pessoa"
 
 
@@ -445,6 +448,9 @@ def test_nomes_no_mes_da_tela(leitura: dict[str, Any], monkeypatch: pytest.Monke
     assert pedidos[0] == date(2026, 11, 1)
     assert tabela.subtitulo == "Uma linha por pessoa, do maior salário para o menor."
     assert [ln.celulas[0].valor for ln in tabela.linhas] == ["Diana"]
+    # a lista suspensa pelo texto da coluna Cargo (o front tira as opções das células)
+    assert tabela.filtros == [FiltroTabela(coluna=1, rotulo="Cargo", todos="Todos os cargos")]
+    assert tabela.colunas[1].rotulo == "Cargo"
     # em março, C ainda estava na folha
     tabela = pessoas.nomes_cargos(_ctx(), date(2026, 3, 1), CARGA)
     assert pedidos[1] == date(2026, 4, 1)

@@ -18,8 +18,10 @@ from app.core.db import Sessao, em_uma_ida
 from app.core.erros import AcessoNegado
 from app.seguranca.acesso import SQL_FATOS, verificar_acesso_consolidado
 from app.seguranca.auth import UsuarioToken
+from app.telas import plano as plano_mod
 from app.telas import preleitura, preparo
 from app.telas.paineis import base
+from app.telas.plano import Plano
 from app.telas.preleitura import versao_do_cadastro
 from app.telas.visao_geral.vendas import TabelaDoCliente
 
@@ -70,6 +72,54 @@ def test_cache_desligado_monta_sempre() -> None:
     contas = iter(range(10))
     assert cache.obter_ou_montar("k", lambda: next(contas), 0) == 0
     assert cache.obter_ou_montar("k", lambda: next(contas), 0) == 1
+
+
+# ---------- dados lidos dos painéis (base.lidos) ----------
+
+
+@pytest.fixture
+def lidos_limpos() -> Iterator[None]:
+    base._lidos.limpar()
+    yield
+    base._lidos.limpar()
+
+
+def test_lidos_fora_do_bloco_le_sempre(lidos_limpos: None) -> None:
+    contas = iter(range(10))
+    assert base.lidos("x", lambda: next(contas)) == 0
+    assert base.lidos("x", lambda: next(contas)) == 1
+
+
+def test_lidos_guarda_por_chave_nome_e_detalhe_e_apaga_por_cliente(lidos_limpos: None) -> None:
+    cliente, outro = UUID(int=1), UUID(int=2)
+    contas = iter(range(10))
+
+    def ler() -> int:
+        return next(contas)
+
+    with base.lidos_em_cache((cliente, "carga"), 900):
+        assert base.lidos("fluxo", ler) == 0
+        assert base.lidos("fluxo", ler) == 0  # o mesmo, sem ler de novo
+        assert base.lidos("compras", ler) == 1  # outro nome
+        assert base.lidos("resultado", ler, date(2026, 10, 1)) == 2
+        assert base.lidos("resultado", ler, date(2026, 9, 1)) == 3  # outro detalhe
+    with base.lidos_em_cache((outro, "carga"), 900):
+        assert base.lidos("fluxo", ler) == 4  # outro cliente
+    with base.lidos_em_cache((cliente, "carga nova"), 900):
+        assert base.lidos("fluxo", ler) == 5  # outra carga
+
+    assert base.apagar_lidos_do_cliente(cliente) == 5
+    with base.lidos_em_cache((cliente, "carga"), 900):
+        assert base.lidos("fluxo", ler) == 6
+    with base.lidos_em_cache((outro, "carga"), 900):
+        assert base.lidos("fluxo", ler) == 4  # o do outro cliente ficou
+
+
+def test_lidos_com_cache_desligado_le_sempre(lidos_limpos: None) -> None:
+    contas = iter(range(10))
+    with base.lidos_em_cache((UUID(int=1),), 0):
+        assert base.lidos("x", lambda: next(contas)) == 0
+        assert base.lidos("x", lambda: next(contas)) == 1
 
 
 # ---------- em_uma_ida ----------
@@ -268,7 +318,7 @@ def _cadastro() -> dict[str, list[dict[str, Any]]]:
                 "vigente_ate": None,
             }
         ],
-        "plano": [{"id_descritivo": "100.01.01", "fator": 1}],
+        "plano_versao": [{"versao": "p1"}],
         "conta_dre": [{"versao": "abc"}],
         "carga": [{"data_snapshot": date(2026, 11, 3)}],
     }
@@ -285,13 +335,52 @@ def test_versao_do_cadastro_muda_so_com_o_cadastro() -> None:
     assert mudado("carga", []) == base_
     assert mudado("feriados", []) != base_
     assert mudado("conta_dre", [{"versao": "def"}]) != base_
+    assert mudado("plano_versao", [{"versao": "p2"}]) != base_
+    # as linhas do plano (quando vêm, na primeira tela do processo) não contam: a assinatura
+    # já diz tudo, e a versão não muda por elas virem ou não
+    assert mudado("plano", [{"id_descritivo": "100.01.01", "fator": 1}]) == base_
     outro = _cadastro()["parametros"]
     outro[0]["valor"] = {"cenario": "Base"}
     assert mudado("parametros", outro) != base_
     # sem a tabela de uma migration, a consulta fica de fora: vale como vazia
-    assert versao_do_cadastro({k: v for k, v in _cadastro().items() if k != "plano"}) == mudado(
-        "plano", []
-    )
+    sem_plano = {k: v for k, v in _cadastro().items() if k != "plano_versao"}
+    assert versao_do_cadastro(sem_plano) == mudado("plano_versao", [])
+
+
+# ---------- plano de contas guardado por assinatura ----------
+
+
+@pytest.fixture
+def sem_plano_guardado(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(plano_mod, "_guardado", None)
+
+
+def test_plano_montado_uma_vez_por_assinatura(sem_plano_guardado: None) -> None:
+    montagens: list[str] = []
+
+    def ler(nome: str) -> Plano:
+        montagens.append(nome)
+        return Plano()
+
+    assert not plano_mod.plano_guardado()
+    primeiro = plano_mod.plano_da_versao("v1", lambda: ler("v1"))
+    assert plano_mod.plano_guardado()
+    assert plano_mod.plano_da_versao("v1", lambda: ler("de novo")) is primeiro
+    # o plano mudou no banco: monta o novo
+    plano_mod.plano_da_versao("v2", lambda: ler("v2"))
+    assert montagens == ["v1", "v2"]
+
+
+def test_preleitura_so_pede_as_linhas_do_plano_sem_plano_guardado(
+    sem_plano_guardado: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(preleitura, "existe", lambda conn, nome: True)
+    primeira = preleitura.consultas_adiantadas(None)  # type: ignore[arg-type]
+    assert {"plano_versao", "plano"} <= set(primeira)
+    plano_mod.plano_da_versao("v1", Plano)
+    depois = preleitura.consultas_adiantadas(None)  # type: ignore[arg-type]
+    assert "plano_versao" in depois
+    assert "plano" not in depois
 
 
 # ---------- idas ao banco da tela em cache: begin, pré-leitura e teste do pool ----------

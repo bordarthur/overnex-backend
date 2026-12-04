@@ -29,7 +29,7 @@ Empresa: com uma empresa escolhida, só entram linhas dessa empresa. Tabela sem 
 empresa (empresa nula) só entra na visão de todas as empresas.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
@@ -37,9 +37,11 @@ from typing import Any
 from uuid import UUID
 
 from psycopg import sql
+from psycopg.rows import DictRow
 
 from app.core.cache import existe, memo
-from app.core.db import Conexao
+from app.core.db import Conexao, em_uma_ida
+from app.core.db import Consulta as ConsultaDb
 from app.farol.parametro import Farol, farol
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import feriados, ultimo_dia_do_mes
@@ -165,6 +167,14 @@ class BaseVendas:
     feriados: set[date]
     # o mês saiu do resumo mensal (fora da janela das tabelas de vendas)
     do_resumo: bool = False
+    # linhas das consultas de outra seção lidas junto (secao_vendas(junto=...)); None = não
+    # vieram, a seção lê por conta própria
+    lidas: Mapping[str, list[DictRow]] | None = None
+
+
+# nomes das linhas da seção Vendas na ida do histórico
+LIDA_METAS = "vendas.metas"
+LIDA_RESUMO = "vendas.resumo"
 
 
 def data_texto(coluna: str) -> sql.Composable:
@@ -214,15 +224,17 @@ def _fontes_do_cliente(conn: Conexao, cliente_id: UUID) -> list[dict[str, Any]]:
 SQL_FONTES = """
     select f.tabela_destino,
            coalesce(to_jsonb(f) -> 'colunas_modelo', '{}'::jsonb) as colunas_modelo,
-           array(select c.column_name::text
-                   from information_schema.columns c
-                  where c.table_schema = 'mart'
-                    and c.table_name = f.tabela_destino
-                    and c.data_type = 'date') as datas,
-           array(select c.column_name::text
-                   from information_schema.columns c
-                  where c.table_schema = 'mart'
-                    and c.table_name = f.tabela_destino) as existentes
+           -- pg_attribute, não information_schema.columns: a view confere a permissão de
+           -- cada coluna do banco e custava ~7× mais (medido em 04/12/2026), em toda tela
+           array(select a.attname::text
+                   from pg_catalog.pg_attribute a
+                  where a.attrelid = to_regclass('mart.' || quote_ident(f.tabela_destino))
+                    and a.attnum > 0 and not a.attisdropped
+                    and a.atttypid = 'pg_catalog.date'::pg_catalog.regtype) as datas,
+           array(select a.attname::text
+                   from pg_catalog.pg_attribute a
+                  where a.attrelid = to_regclass('mart.' || quote_ident(f.tabela_destino))
+                    and a.attnum > 0 and not a.attisdropped) as existentes
       from cfg.fonte_carga f
      where f.cliente_id = %s
        and f.tipo = 'tabela'
@@ -336,32 +348,34 @@ def mes_do_resumo(mes: date, mensal: Mensal) -> MesDeVendas | None:
     )
 
 
-def _metas(conn: Conexao, ctx: ContextoConsolidado, de: date, ate: date) -> dict[date, Decimal]:
-    """Meta por mês, de `de` até `ate` (meses inteiros); meses sem meta ficam de fora."""
-    tabelas = tabelas_do_cliente(conn, ctx.cliente_id, "f_metas_", COLUNAS_METAS)
-    if not tabelas:
-        return {}
+type Consulta = tuple[sql.Composed, dict[str, Any]]
+
+
+def _consulta_metas(
+    ctx: ContextoConsolidado, tabelas: list[TabelaDoCliente], de: date, ate: date
+) -> Consulta:
+    """Meta por mês, de `de` até `ate` (meses inteiros)."""
     campos = {"competencia": "data", "valor": "valor"}
-    return {
-        r["mes"]: r["meta"]
-        for r in conn.execute(
-            sql.SQL(
-                """
-                with m as ({metas})
-                select date_trunc('month', competencia)::date as mes, sum(valor) as meta
-                  from m
-                 where competencia >= %(de)s
-                   and competencia < %(ate)s::date + interval '1 month'
-                 group by 1
-                """
-            ).format(metas=de_todas(tabelas, campos, filtro_empresa(ctx))),
-            {"cliente": ctx.cliente_id, "empresas": list(ctx.empresas), "de": de, "ate": ate},
-        )
-        if r["meta"]
+    return sql.SQL(
+        """
+        with m as ({metas})
+        select date_trunc('month', competencia)::date as mes, sum(valor) as meta
+          from m
+         where competencia >= %(de)s
+           and competencia < %(ate)s::date + interval '1 month'
+         group by 1
+        """
+    ).format(metas=de_todas(tabelas, campos, filtro_empresa(ctx))), {
+        "cliente": ctx.cliente_id,
+        "empresas": list(ctx.empresas),
+        "de": de,
+        "ate": ate,
     }
 
 
-type Consulta = tuple[sql.Composed, dict[str, Any]]
+def _metas_das_linhas(linhas: Iterable[Mapping[str, Any]]) -> dict[date, Decimal]:
+    """Meses sem meta ficam de fora."""
+    return {r["mes"]: r["meta"] for r in linhas if r["meta"]}
 
 
 def consulta_resumo_mensal(
@@ -385,16 +399,18 @@ def consulta_resumo_mensal(
     }
 
 
-def resumo_mensal(
-    conn: Conexao, ctx: ContextoConsolidado, tabelas: list[TabelaDoCliente], de: date, ate: date
-) -> Mensal:
-    """Totais por mês e medida do histórico (mart.resumo_mensal); vazio sem a migration 8."""
-    if not existe(conn, "mart.resumo_mensal"):
-        return {}
+def _mensal_das_linhas(linhas: Iterable[Mapping[str, Any]]) -> Mensal:
+    """As linhas de `consulta_resumo_mensal`."""
     mensal: Mensal = {}
-    for r in conn.execute(*consulta_resumo_mensal(ctx, tabelas, de, ate)):
+    for r in linhas:
         mensal.setdefault(r["mes"], {})[r["medida"]] = r["valor"]
     return mensal
+
+
+# consultas de outra seção que vão na mesma ida das da seção Vendas (a de Custos, ver
+# custos.consultas_de_custos): (tabelas, início do histórico, mês de referência, o mês vem
+# das tabelas de vendas) → consultas
+ConsultasJuntas = Callable[[list[TabelaDoCliente], date, date, bool], Mapping[str, ConsultaDb]]
 
 
 def _periodo(faturado: Decimal, meta: Decimal, f: Farol, referencia: str) -> IndicadorPeriodo:
@@ -486,13 +502,21 @@ def mes_menos(mes: date, meses: int) -> date:
 
 
 def secao_vendas(
-    ctx: ContextoConsolidado, mes: date | None = None, *, fechado: bool = False
+    ctx: ContextoConsolidado,
+    mes: date | None = None,
+    *,
+    fechado: bool = False,
+    junto: ConsultasJuntas | None = None,
 ) -> tuple[SecaoDoMes, BaseVendas] | None:
     """Seção Vendas e a base para a de Custos; None se o cliente não tem tabela de vendas
     ou não há venda no recorte.
 
     `mes`: o mês escolhido (primeiro dia); None = o mais recente com venda. `fechado`: o
-    mês já terminou (antes do mês do snapshot)."""
+    mês já terminou (antes do mês do snapshot). `junto`: consultas de outra seção na mesma
+    ida do histórico (as linhas vão em BaseVendas.lidas).
+
+    Duas idas ao banco: o mês de referência e, depois, metas, histórico e o que veio em
+    `junto`, que dependem dele."""
     conn = ctx.sessao.conn
     tabelas = tabelas_do_cliente(conn, ctx.cliente_id, "f_vendas_", COLUNAS_VENDAS)
     if not tabelas:
@@ -504,8 +528,18 @@ def secao_vendas(
 
     # histórico: tendência, acumulado do ano e média dos 6 meses anteriores
     inicio = min(date(ref.year, 1, 1), mes_menos(ref, MESES_TENDENCIA))
-    metas = _metas(conn, ctx, inicio, ref)
-    mensal = resumo_mensal(conn, ctx, tabelas, inicio, ref)
+    consultas: dict[str, Consulta] = {}
+    tabelas_metas = tabelas_do_cliente(conn, ctx.cliente_id, "f_metas_", COLUNAS_METAS)
+    if tabelas_metas:
+        consultas[LIDA_METAS] = _consulta_metas(ctx, tabelas_metas, inicio, ref)
+    # sem a migration 8, sem histórico
+    if existe(conn, "mart.resumo_mensal"):
+        consultas[LIDA_RESUMO] = consulta_resumo_mensal(ctx, tabelas, inicio, ref)
+    juntas = junto(tabelas, inicio, ref, v is not None) if junto is not None else {}
+    todas: dict[str, ConsultaDb] = {**consultas, **juntas}
+    lidas = em_uma_ida(conn, todas)
+    metas = _metas_das_linhas(lidas.get(LIDA_METAS, []))
+    mensal = _mensal_das_linhas(lidas.get(LIDA_RESUMO, []))
     do_resumo = v is None
     if v is None:
         # fora da janela das tabelas: o mês inteiro, do resumo
@@ -563,6 +597,7 @@ def secao_vendas(
         inicio=inicio,
         feriados=feriados_mes,
         do_resumo=do_resumo,
+        lidas=None if junto is None else {nome: lidas.get(nome, []) for nome in juntas},
     )
     return SecaoDoMes(secao=secao, mes=v.mes), base
 

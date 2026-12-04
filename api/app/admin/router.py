@@ -11,6 +11,9 @@ versão reduzida e só das empresas da carteira dele; o resto continua só do ad
 - PUT  /api/admin/clientes/{slug}/paineis/{codigo}                  liga ou desliga o painel
 - PUT  /api/admin/clientes/{slug}/perfis/{perfil}/paineis/{codigo}  matriz perfil × painel
 - PUT  /api/admin/clientes/{slug}/perfis/{perfil}/paineis/{codigo}/nomes  chave "vê nomes"
+- PUT  /api/admin/clientes/{slug}/pessoas/{id}/paineis/{codigo}     matriz pessoa × painel
+                                                (Cliente usuário, desde 04/12/2026)
+- PUT  /api/admin/clientes/{slug}/pessoas/{id}/paineis/{codigo}/nomes  "vê nomes" da pessoa
 - PUT  /api/admin/clientes/{slug}/preferencias/{id}                 escolha salva do cliente
 - PUT e DELETE /api/admin/clientes/{slug}/feriados/{data}           feriado do cliente
 - GET  /api/admin/usuarios                     todas as pessoas e a contagem dos filtros
@@ -44,9 +47,11 @@ from app.admin.contrato import (
     GestaoPayload,
     MudancaAcesso,
     MudancaAcessoPerfil,
+    MudancaAcessoPessoa,
     MudancaEmpresa,
     MudancaFeriado,
     MudancaNomesPerfil,
+    MudancaNomesPessoa,
     MudancaPainel,
     MudancaPreferencia,
     MudancaSessao,
@@ -255,7 +260,8 @@ def mudar_matriz(
     codigo: CodigoUrl,
     corpo: MudancaAcessoPerfil,
 ) -> Response:
-    """Define se o perfil vê o painel nesta empresa. O Admin BORD não muda (422)."""
+    """Define se o perfil vê o painel nesta empresa. O Admin BORD não muda (422), e o
+    Cliente usuário é marcado pessoa a pessoa (422; ver /pessoas/{id}/paineis/{codigo})."""
     try:
         clientes.mudar_matriz(
             ctx.sessao.conn, ctx.usuario_id, _cliente(ctx), perfil, codigo, corpo.ve
@@ -279,10 +285,64 @@ def mudar_nomes(
 ) -> Response:
     """Define se o perfil vê os nomes do painel nesta empresa (chave "Mostrar nomes" dos
     cartões; hoje, os de Pessoas). 422 se o painel não tem essa chave, se o perfil não vê o
-    painel ou se é o Admin BORD (que sempre vê)."""
+    painel, se é o Admin BORD (que sempre vê) ou o Cliente usuário (marcado pessoa a
+    pessoa)."""
     try:
         clientes.mudar_nomes(
             ctx.sessao.conn, ctx.usuario_id, _cliente(ctx), perfil, codigo, corpo.ve_nomes
+        )
+    except (NaoEncontrado, RegraInvalida) as exc:
+        raise _erro(exc) from exc
+    return _gravado(ctx)
+
+
+PessoaUrl = Annotated[
+    UUID, Path(alias="id", description="`id` da pessoa (uma coluna de `acesso.pessoas`).")
+]
+
+
+@router.put(
+    "/clientes/{slug}/pessoas/{id}/paineis/{codigo}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=RESPOSTAS_GRAVAR,
+)
+def mudar_matriz_pessoa(
+    ctx: Annotated[ContextoAdmin, Depends(exigir_admin_no_cliente("matriz-pessoa"))],
+    pessoa: PessoaUrl,
+    codigo: CodigoUrl,
+    corpo: MudancaAcessoPessoa,
+) -> Response:
+    """Define se a pessoa do Cliente usuário vê o painel nesta empresa; tirar apaga a marca
+    de nomes dela no painel. 404 "Pessoa não encontrada." se a pessoa não está ligada à
+    empresa; 422 se ela não é do Cliente usuário (o acesso vem do perfil)."""
+    try:
+        clientes.mudar_matriz_pessoa(
+            ctx.sessao.conn, ctx.usuario_id, _cliente(ctx), pessoa, codigo, corpo.ve
+        )
+    except (NaoEncontrado, RegraInvalida) as exc:
+        raise _erro(exc) from exc
+    return _gravado(ctx)
+
+
+@router.put(
+    "/clientes/{slug}/pessoas/{id}/paineis/{codigo}/nomes",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=RESPOSTAS_GRAVAR,
+)
+def mudar_nomes_pessoa(
+    ctx: Annotated[ContextoAdmin, Depends(exigir_admin_no_cliente("matriz-pessoa-nomes"))],
+    pessoa: PessoaUrl,
+    codigo: CodigoUrl,
+    corpo: MudancaNomesPessoa,
+) -> Response:
+    """Define se a pessoa do Cliente usuário vê os nomes do painel nesta empresa. 422 se o
+    painel não tem a chave, se a pessoa não vê o painel ou se ela não é do Cliente usuário;
+    404 se ela não está ligada à empresa."""
+    try:
+        clientes.mudar_nomes_pessoa(
+            ctx.sessao.conn, ctx.usuario_id, _cliente(ctx), pessoa, codigo, corpo.ve_nomes
         )
     except (NaoEncontrado, RegraInvalida) as exc:
         raise _erro(exc) from exc

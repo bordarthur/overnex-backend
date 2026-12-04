@@ -178,26 +178,6 @@ def calcular(dados: pa.Table, modelo: Modelo, coluna_empresa: str | None) -> lis
     return sorted(totais, key=lambda t: (t.mes, t.empresa or "", t.medida, t.dimensao))
 
 
-def _tem_dimensao(conn: Conexao) -> bool:
-    """False enquanto a migration 10 não foi aplicada."""
-    linha = conn.execute(
-        """
-        select exists (
-            select 1 from information_schema.columns
-             where table_schema = 'mart' and table_name = 'resumo_mensal'
-               and column_name = 'dimensao'
-        )
-        """
-    ).fetchone()
-    return bool(linha and linha[0])
-
-
-def tabela_existe(conn: Conexao) -> bool:
-    """False enquanto a migration 8 não foi aplicada: a carga segue sem o resumo."""
-    linha = conn.execute("select to_regclass('mart.resumo_mensal') is not null").fetchone()
-    return bool(linha and linha[0])
-
-
 def gravar(
     conn: Conexao,
     cliente_id: UUID,
@@ -214,13 +194,6 @@ def gravar(
             (cliente_id,),
         ).fetchall()
     }
-    com_dimensao = _tem_dimensao(conn)
-    if not com_dimensao and any(t.dimensao for t in totais):
-        avisos.append(
-            "resumo mensal sem as medidas abertas (ex.: por ramo): "
-            "falta mart.resumo_mensal.dimensao (migration 10)"
-        )
-        totais = [t for t in totais if not t.dimensao]
     # dois valores do arquivo podem apontar para a mesma empresa: os totais se somam
     somados: dict[tuple[UUID | None, str, str, date], Decimal] = {}
     sem_mapa: set[str] = set()
@@ -234,25 +207,14 @@ def gravar(
                 continue
         chave = (empresa_id, t.medida, t.dimensao, t.mes)
         somados[chave] = somados.get(chave, Decimal(0)) + t.valor
-    linhas: list[tuple[object, ...]]
-    if com_dimensao:
-        sql_insert = (
-            "insert into mart.resumo_mensal (cliente_id, empresa_id, tabela, medida, dimensao,"
-            " mes, valor, data_snapshot) values (%s, %s, %s, %s, %s, %s, %s, %s)"
-        )
-        linhas = [
-            (cliente_id, empresa_id, tabela, medida, dimensao, mes, valor, data_snapshot)
-            for (empresa_id, medida, dimensao, mes), valor in somados.items()
-        ]
-    else:
-        sql_insert = (
-            "insert into mart.resumo_mensal (cliente_id, empresa_id, tabela, medida,"
-            " mes, valor, data_snapshot) values (%s, %s, %s, %s, %s, %s, %s)"
-        )
-        linhas = [
-            (cliente_id, empresa_id, tabela, medida, mes, valor, data_snapshot)
-            for (empresa_id, medida, _dimensao, mes), valor in somados.items()
-        ]
+    sql_insert = (
+        "insert into mart.resumo_mensal (cliente_id, empresa_id, tabela, medida, dimensao,"
+        " mes, valor, data_snapshot) values (%s, %s, %s, %s, %s, %s, %s, %s)"
+    )
+    linhas = [
+        (cliente_id, empresa_id, tabela, medida, dimensao, mes, valor, data_snapshot)
+        for (empresa_id, medida, dimensao, mes), valor in somados.items()
+    ]
     if sem_mapa:
         avisos.append(
             "resumo mensal sem as empresas sem mapeamento em cfg.mapa_empresa: "

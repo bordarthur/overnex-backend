@@ -238,19 +238,44 @@ class PerfilDaMatriz(ModeloCamel):
     fixo: bool
 
 
+class PessoaDaMatriz(ModeloCamel):
+    """Uma pessoa do perfil com acesso por pessoa (o Cliente usuário): uma coluna só dela."""
+
+    # o id da pessoa (o de UsuarioDoCliente)
+    id: UUID
+    nome: str
+    # a situação quando a pessoa não está ativa, já em texto ("Desativado", "Convite
+    # enviado"); null quando está ativa
+    sub: str | None
+
+
+class PessoasDaMatriz(ModeloCamel):
+    """As colunas por pessoa (decisão de 04/12/2026): o perfil delas não está em `perfis`, e
+    o que cada pessoa vê nesta empresa é marcado pessoa a pessoa."""
+
+    # "Cliente usuário", o título do grupo de colunas
+    rotulo: str
+    # as pessoas do perfil ligadas à empresa, por nome, inclusive as desativadas; vazio =
+    # ninguém com o perfil nesta empresa
+    itens: list[PessoaDaMatriz]
+
+
 class LinhaDaMatriz(ModeloCamel):
     codigo: str
     nome: str
-    # perfil.id → vê o painel
+    # perfil.id e pessoa.id → vê o painel
     ve: dict[str, bool]
-    # perfil.id → vê os nomes (chave "Mostrar nomes" dos cartões), só nos painéis que abrem
-    # sem nomes e têm essa chave (hoje, Pessoas); null nos outros. O Admin BORD sempre vê.
-    # Só vale onde `ve` é true: tirar o painel do perfil apaga a marca.
+    # perfil.id e pessoa.id → vê os nomes (chave "Mostrar nomes" dos cartões), só nos
+    # painéis que abrem sem nomes e têm essa chave (hoje, Pessoas); null nos outros. O Admin
+    # BORD sempre vê. Só vale onde `ve` é true: tirar o painel apaga a marca.
     nomes: dict[str, bool] | None
 
 
 class Matriz(ModeloCamel):
+    # sem o Cliente usuário, que vem em `pessoas`
     perfis: list[PerfilDaMatriz]
+    # as colunas por pessoa; null só na versão do consultor (sem matriz)
+    pessoas: PessoasDaMatriz | None = None
     # só os painéis ligados
     linhas: list[LinhaDaMatriz]
 
@@ -377,6 +402,14 @@ class MudancaAcessoPerfil(ModeloCamel):
 
 
 class MudancaNomesPerfil(ModeloCamel):
+    ve_nomes: bool
+
+
+class MudancaAcessoPessoa(ModeloCamel):
+    ve: bool
+
+
+class MudancaNomesPessoa(ModeloCamel):
     ve_nomes: bool
 
 

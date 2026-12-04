@@ -316,17 +316,27 @@ def fora_da_dre(conn: Conexao, cliente_id: UUID) -> ForaDaDre:
     """As contas que o cliente tira da DRE (`dre.contas_fora`, vigente no mês): a conta
     listada e, se o listado é um código de nível 1 ou 2, tudo dentro dele."""
     parametros = parametros_do_cliente(conn, cliente_id)
+    # códigos normalizados de cada mês: `fora` roda para cada linha de lançamento e de
+    # orçado, e o parâmetro vigente e a normalização só mudam de um mês para outro
+    por_mes: dict[date, tuple[str, ...]] = {}
+
+    def codigos(mes: date) -> tuple[str, ...]:
+        if mes not in por_mes:
+            valor = vigente(parametros, PARAMETRO_CONTAS_FORA, mes)
+            contas = valor.get("contas") if isinstance(valor, dict) else None
+            por_mes[mes] = (
+                tuple(
+                    codigo
+                    for c in contas
+                    if isinstance(c, str) and (codigo := normalizar(c)) is not None
+                )
+                if isinstance(contas, list)
+                else ()
+            )
+        return por_mes[mes]
 
     def fora(mes: date, conta: str) -> bool:
-        valor = vigente(parametros, PARAMETRO_CONTAS_FORA, mes)
-        contas = valor.get("contas") if isinstance(valor, dict) else None
-        if not isinstance(contas, list):
-            return False
-        for c in contas:
-            codigo = normalizar(c) if isinstance(c, str) else None
-            if codigo is not None and (conta == codigo or conta.startswith(codigo + ".")):
-                return True
-        return False
+        return any(conta == c or conta.startswith(c + ".") for c in codigos(mes))
 
     return fora
 
@@ -588,17 +598,8 @@ def orcado_das_linhas(
     if not nomeados:  # orçamento sem cenário: vale tudo
         do_cenario = por_cenario.get("", [])
     else:
-        cenario = cenario_do_orcamento(nomeados, escolhido)
+        cenario = cenario_ou_aviso(nomeados, escolhido, cliente_id)
         if cenario is None:
-            avisar_uma_vez(
-                (cliente_id, escolhido, tuple(nomeados)),
-                "Orçamento do cliente %s sem cenário escolhido (%s em %s; cenários: %s): sem "
-                "orçado. Cadastre o cenário em cfg.parametro_cliente.",
-                cliente_id,
-                repr(escolhido) if escolhido else "nenhum",
-                PARAMETRO_CENARIO,
-                ", ".join(nomeados),
-            )
             return {}
         do_cenario = por_cenario[cenario]
     grupos, folha = somar_orcado(do_cenario, plano, fora)
@@ -612,6 +613,26 @@ def tabelas_orcamento(conn: Conexao, ctx: ContextoConsolidado) -> list[TabelaDoC
         for t in tabelas_do_cliente(conn, ctx.cliente_id, "f_orcamento_", COLUNAS_ORCAMENTO)
         if not t.tabela.startswith(FORA_DO_ORCAMENTO)
     ]
+
+
+def cenario_ou_aviso(
+    nomeados: Sequence[str], escolhido: str | None, cliente_id: UUID | None
+) -> str | None:
+    """`cenario_do_orcamento`; sem cenário possível, None e o aviso no log (uma vez por
+    processo): a Visão geral e o painel Resultado ficam sem orçado."""
+    cenario = cenario_do_orcamento(nomeados, escolhido)
+    if cenario is None:
+        ordenados = sorted(nomeados)
+        avisar_uma_vez(
+            (cliente_id, escolhido, tuple(ordenados)),
+            "Orçamento do cliente %s sem cenário escolhido (%s em %s; cenários: %s): sem "
+            "orçado. Cadastre o cenário em cfg.parametro_cliente.",
+            cliente_id,
+            repr(escolhido) if escolhido else "nenhum",
+            PARAMETRO_CENARIO,
+            ", ".join(ordenados),
+        )
+    return cenario
 
 
 def cenario_escolhido(conn: Conexao, ctx: ContextoConsolidado, data: date) -> str | None:

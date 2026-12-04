@@ -72,7 +72,7 @@ from psycopg import sql
 
 from app.core.db import em_uma_ida
 from app.seguranca.acesso import ContextoConsolidado
-from app.telas.calendario import ultimo_dia_do_mes
+from app.telas.calendario import menos_meses, mes_parcial, ultimo_dia_do_mes, um_ano_antes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis.base import (
@@ -92,6 +92,7 @@ from app.telas.paineis.base import (
     rotulo,
     selecao,
     slug,
+    um_por_codigo,
 )
 from app.telas.paineis.contrato import (
     AberturaLista,
@@ -139,7 +140,19 @@ from app.telas.paineis.contrato import (
     SegmentoRfv,
     SerieLinha,
 )
-from app.telas.paineis.formato import CEM, brl, mes_ano, moeda_mil, nome_mes, pct, pct_texto, q, qtd
+from app.telas.paineis.formato import (
+    CEM,
+    brl,
+    cru,
+    mes_ano,
+    moeda_mil,
+    nome_mes,
+    pct,
+    pct_texto,
+    plural,
+    q,
+    qtd,
+)
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS, rotulo_eixo
 from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
 from app.telas.visao_geral.texto import moeda, numero
@@ -384,16 +397,6 @@ class DadosCarteira:
 # ---------- a regra ----------
 
 
-def menos_meses(d: date, n: int) -> date:
-    """O mesmo dia `n` meses antes (31/05 − 3 = 28/02 ou 29/02)."""
-    m = mes_menos(d.replace(day=1), n)
-    return m.replace(day=min(d.day, ultimo_dia_do_mes(m).day))
-
-
-def um_ano_antes(d: date) -> date:
-    return menos_meses(d, 12)
-
-
 def notas(valores: Sequence[Decimal], maior_melhor: bool = True) -> list[int]:
     """Nota de 1 a 5 pela posição: 1 + 5 × (quantos estão pior) ÷ total, no máximo 5."""
     n = len(valores)
@@ -510,20 +513,12 @@ def safras(ev: Eventos, validos: Sequence[date]) -> list[Safra]:
     return [Safra(m, tuple(sorted(por_mes[m]))) for m in sorted(por_mes)]
 
 
-def _plural(n: int, um: str, varios: str) -> str:
-    return f"{numero(Decimal(n))} {um if n == 1 else varios}"
-
-
 def _dias(n: int | Decimal) -> Valor:
     return Valor(valor=Decimal(n), unidade="dias")
 
 
 def _ciclo_texto(ciclo: Decimal) -> str:
-    return _plural(int(q(ciclo, 0)), "dia", "dias")
-
-
-def _cru(v: Decimal) -> float:
-    return float(q(v, 4))
+    return plural(int(q(ciclo, 0)), "dia", "dias")
 
 
 def _status_atraso(atraso: Decimal | None) -> Status | None:
@@ -672,7 +667,7 @@ def _celula_margem(c: Cliente) -> Celula:
     m = c.margem
     if m is None:
         return Celula(valor="—", tom="apagado", ordem=SEM_ORDEM)
-    return Celula(valor=pct(m), ordem=_cru(m))
+    return Celula(valor=pct(m), ordem=cru(m))
 
 
 COLUNAS_SEGMENTO = [
@@ -697,7 +692,7 @@ def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: da
                 celulas=[
                     _celula_cliente(c),
                     Celula(valor=s.nome, amostra=s.estilo, ordem=float(SEGMENTOS.index(s))),
-                    Celula(valor=brl(c.valor), ordem=_cru(c.valor)),
+                    Celula(valor=brl(c.valor), ordem=cru(c.valor)),
                     _celula_margem(c),
                     _celula_sem_comprar(c, ref),
                     Celula(valor=s.curta, ordem=s.curta),
@@ -740,10 +735,6 @@ def _doze_meses(ref: date) -> list[date]:
     return [mes_menos(atual, k) for k in range(MESES_GRAFICO - 1, -1, -1)]
 
 
-def _parcial(ref: date) -> bool:
-    return ref != ultimo_dia_do_mes(ref)
-
-
 def abertura_sem_comprar(
     c: Cliente, s: Segmento, meses: Mapping[date, MesCliente], ref: date
 ) -> AberturaLista:
@@ -754,7 +745,7 @@ def abertura_sem_comprar(
     for m in _doze_meses(ref):
         valor = meses[m].valor if m in meses else ZERO
         titulo = mes_ano(m)
-        if m == ref.replace(day=1) and _parcial(ref):
+        if m == ref.replace(day=1) and mes_parcial(ref):
             titulo += f" (até {ref:%d/%m})"
         grupos.append(
             GrupoBarras(
@@ -772,7 +763,7 @@ def abertura_sem_comprar(
     partes = [p for p in (c.cidade, c.vendedor and f"vendedor {c.vendedor}") if p]
     if ciclo:
         partes.append(f"compra a cada {_ciclo_texto(ciclo)}")
-    if _parcial(ref):
+    if mes_parcial(ref):
         partes.append(f"{nome_mes(ref)} até {ref:%d/%m}")
     numeros = [
         ItemValor(
@@ -883,9 +874,9 @@ def lista_sem_comprar(
                     Celula(
                         valor=Valor(valor=q(atraso, 1), unidade="vezes", casas=1),
                         fundo=_status_atraso(atraso),
-                        ordem=_cru(atraso),
+                        ordem=cru(atraso),
                     ),
-                    Celula(valor=brl(c.compra_mensal), ordem=_cru(c.compra_mensal)),
+                    Celula(valor=brl(c.compra_mensal), ordem=cru(c.compra_mensal)),
                     Celula(
                         pill=PillComRotulo(status="critico", rotulo="Ligar hoje")
                         if hoje
@@ -915,7 +906,7 @@ def lista_sem_comprar(
         chamada = Chamada(
             status="critico" if n_hoje else "atencao",
             texto=[
-                Trecho(texto=_plural(n, "cliente", "clientes"), destaque=True),
+                Trecho(texto=plural(n, "cliente", "clientes"), destaque=True),
                 Trecho(texto=" que comprava " if n == 1 else " que compravam "),
                 Trecho(texto=f"{moeda(soma)} por mês", destaque=True),
                 Trecho(texto=fim),
@@ -1034,7 +1025,7 @@ def cartao_inatividade(clientes: Sequence[Cliente], ref: date) -> CartaoBarrasHo
         itens.append(
             BarraHorizontal(
                 rotulo=nome,
-                sub=_plural(len(da_faixa), "cliente", "clientes"),
+                sub=plural(len(da_faixa), "cliente", "clientes"),
                 valor=q(soma),
                 status=status,
             )
@@ -1065,7 +1056,7 @@ def cartao_inatividade(clientes: Sequence[Cliente], ref: date) -> CartaoBarrasHo
             else None
         ),
         nota=(
-            f"Até 30 dias sem comprar: {_plural(em_dia, 'cliente', 'clientes')}, comprando "
+            f"Até 30 dias sem comprar: {plural(em_dia, 'cliente', 'clientes')}, comprando "
             "normalmente."
         ),
     )
@@ -1143,6 +1134,8 @@ def tabela_retencao(linhas: Sequence[LinhaSafra]) -> CartaoTabela | None:
         ],
         linhas=corpo,
         nota=_nota_retencao(linhas),
+        # as safras em sequência
+        ordenar=False,
     )
 
 
@@ -1466,7 +1459,7 @@ COLUNAS_DEVOLUCOES = [
 SEM_MOTIVO = "Sem motivo"
 
 
-def _status_devolucao(p: Decimal | None) -> Status | None:
+def status_devolucao(p: Decimal | None) -> Status | None:
     if p is None or p < DEVOLUCAO_ATENCAO:
         return None
     return "critico" if p >= DEVOLUCAO_CRITICO else "atencao"
@@ -1498,10 +1491,10 @@ def lista_devolucoes(
                 id=codigo,
                 celulas=[
                     _celula_cliente(c) if c else Celula(valor=f"Cliente {codigo}", ordem=codigo),
-                    Celula(valor=brl(d.valor), ordem=_cru(d.valor)),
+                    Celula(valor=brl(d.valor), ordem=cru(d.valor)),
                     Celula(valor="—", tom="apagado", ordem=SEM_ORDEM)
                     if p is None
-                    else Celula(valor=pct(p), fundo=_status_devolucao(p), ordem=_cru(p)),
+                    else Celula(valor=pct(p), fundo=status_devolucao(p), ordem=cru(p)),
                     Celula(valor=qtd(Decimal(n_docs)), ordem=float(n_docs)),
                     Celula(valor=motivo, ordem=motivo),
                     _celula_vendedor(c) if c else Celula(valor="—", tom="apagado", ordem=""),
@@ -1813,26 +1806,16 @@ def _consultas(ctx: ContextoConsolidado, ref: date) -> tuple[dict[str, Consulta]
     }
     if cadastro:
         consultas["cadastro"] = (
-            sql.SQL(
-                """
-                select distinct on (codigo) codigo, nome, razao, cidade, vendedor
-                  from ({c}) c
-                 where codigo is not null
-                 order by codigo, nome is null, cidade is null
-                """
-            ).format(c=selecao(cadastro, CAMPOS_CLIENTE, filtro)),
+            um_por_codigo(
+                selecao(cadastro, CAMPOS_CLIENTE, filtro),
+                "nome, razao, cidade, vendedor",
+                ("nome", "cidade"),
+            ),
             p,
         )
     if vendedores:
         consultas["vendedores"] = (
-            sql.SQL(
-                """
-                select distinct on (codigo) codigo, nome, canal, supervisor
-                  from ({x}) x
-                 where codigo is not null
-                 order by codigo, nome is null
-                """
-            ).format(x=selecao(vendedores, CAMPOS_VENDEDOR, filtro)),
+            um_por_codigo(selecao(vendedores, CAMPOS_VENDEDOR, filtro), "nome, canal, supervisor"),
             p,
         )
     if devolucoes:

@@ -5,8 +5,8 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from app.telas.paineis.contrato import CartaoTabela, PainelPayload
-from app.telas.paineis.router import DEMO, demo
+from app.telas.paineis.contrato import CartaoTabela, CartoesDemo, PainelPayload
+from app.telas.paineis.router import DEMO, demo, demo_variante
 
 
 @pytest.mark.parametrize(
@@ -27,6 +27,7 @@ from app.telas.paineis.router import DEMO, demo
         "compras",
         # sem o "ordenacao": null e os "rotular": false da fixture do front
         "compra-preco",
+        "logistica",
     ],
 )
 def test_fixture_do_front_valida_e_volta_igual(tela: str) -> None:
@@ -37,6 +38,19 @@ def test_fixture_do_front_valida_e_volta_igual(tela: str) -> None:
 
     assert payload.tela == tela
     assert payload.model_dump(mode="json", by_alias=True, exclude_defaults=True) == original
+
+
+@pytest.mark.parametrize(("tela", "filtro", "valor"), [("logistica", "devolucao", "motoristas")])
+def test_variante_do_front_valida_e_volta_igual(tela: str, filtro: str, valor: str) -> None:
+    # demo/<tela>-<filtro>-<valor>.json: os cartões que mudam com o filtro (cópia da fixture)
+    original = json.loads((DEMO / f"{tela}-{filtro}-{valor}.json").read_text("utf-8"))
+    cartoes = demo_variante(tela, filtro, valor)  # type: ignore[arg-type]
+
+    assert cartoes is not None
+    assert CartoesDemo.dump_python(cartoes, mode="json", by_alias=True, exclude_defaults=True) == (
+        original
+    )
+    assert demo_variante("logistica", "devolucao", "rotas") is None
 
 
 def test_tipo_de_cartao_desconhecido_recusado() -> None:

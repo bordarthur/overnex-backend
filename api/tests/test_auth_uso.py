@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 
-from app.auth.uso import UsoSessao
+from app.auth.cadastro import SessaoParada, get_verificar_cadastro
 from app.core.config import Settings
 from app.core.db import INSERIR_LOG_ACESSO, USAR_SESSAO, Pool, Sessao, _gravar_logs_e_confirmar
 from app.seguranca.auth import UsuarioToken
@@ -131,6 +131,23 @@ def _ultimo_uso_ha(admin: psycopg.Connection[Any], sessao_id: UUID, minutos: int
     )
 
 
+class _Uso:
+    """O uso da sessão pela conferência do cadastro (app/auth/cadastro.py), como nas rotas."""
+
+    def __init__(self, pool: Pool) -> None:
+        self.verificar = get_verificar_cadastro(pool)
+
+    def iniciar(self, sessao_id: UUID, id_autenticacao: UUID) -> None:
+        self.verificar(id_autenticacao, "auth:teste", sessao=("iniciar", sessao_id))
+
+    def renovar(self, sessao_id: UUID, id_autenticacao: UUID) -> bool:
+        try:
+            self.verificar(id_autenticacao, "auth:teste", sessao=("renovar", sessao_id))
+        except SessaoParada:
+            return False
+        return True
+
+
 def _idade(admin: psycopg.Connection[Any], sessao_id: UUID) -> timedelta | None:
     linha = admin.execute(
         "select now() - ultimo_uso from seg.sessao_uso where sessao_id = %s", (sessao_id,)
@@ -142,7 +159,7 @@ def _idade(admin: psycopg.Connection[Any], sessao_id: UUID) -> timedelta | None:
 def test_db_renovar_logo_depois_de_entrar_e_parada(
     pool: Pool, admin_conn: psycopg.Connection[Any]
 ) -> None:
-    uso = UsoSessao(pool)
+    uso = _Uso(pool)
     sessao_id, id_autenticacao = uuid4(), UUID(OID_A)
 
     uso.iniciar(sessao_id, id_autenticacao)
@@ -163,7 +180,7 @@ def test_db_renovar_logo_depois_de_entrar_e_parada(
 def test_db_pedido_autenticado_conta_como_uso(
     pool: Pool, admin_conn: psycopg.Connection[Any]
 ) -> None:
-    uso = UsoSessao(pool)
+    uso = _Uso(pool)
     sessao_id, id_autenticacao = uuid4(), UUID(OID_A)
     uso.iniciar(sessao_id, id_autenticacao)
     usuario = UsuarioToken(id_autenticacao=id_autenticacao, sessao_id=sessao_id)

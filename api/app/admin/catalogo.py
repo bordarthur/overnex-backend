@@ -7,22 +7,23 @@ app/telas já devolvem só o que tem dado).
 Só entram painéis que existem na API; a FIN-01 (tela antiga de lançamentos) existe mas não
 é painel do catálogo.
 
-Camada = seção de painéis do menu (Comercial, Financeiro, Pessoas, Estoque, Compras), desde
-27/11/2026; as abas Implantação e Painéis da Gestão se organizam por ela. `PAINEIS` está na
-ordem do menu: seção a seção e, dentro dela, como o menu mostra. O nível de cada painel
-(`NIVEIS`: Universal Básico, Universal Completo, Módulo Distribuidora) vai como etiqueta ao
-lado dele. Universal Básico sobe só com as tabelas do ERP; Universal Completo depende do plano
-de contas, do de-para, do orçamento e do saldo inicial.
+Camada = seção de painéis do menu (Comercial, Financeiro, Pessoas, Estoque, Compras,
+Logística), desde 27/11/2026; as abas Implantação e Painéis da Gestão se organizam por ela.
+`PAINEIS` está na ordem do menu: seção a seção e, dentro dela, como o menu mostra. O nível
+de cada painel (`NIVEIS`: Universal Básico, Universal Completo, Módulo Distribuidora) vai como
+etiqueta ao lado dele. Universal Básico sobe só com as tabelas do ERP; Universal Completo
+depende do plano de contas, do de-para, do orçamento e do saldo inicial.
 
 Padrão da matriz "o que cada perfil vê" (aplicado quando o painel é ligado pela primeira vez
-no cliente): Cliente principal vê tudo; Consultor não vê Pessoas; Cliente usuário não vê
-Pessoas, Resultado nem Fluxo de caixa.
+no cliente): Cliente principal vê tudo; Consultor não vê Pessoas. O `padrao` ainda lista o
+Cliente usuário (sem Pessoas, Resultado nem Fluxo de caixa), mas desde 04/12/2026 (migration
+38) ele é marcado pessoa a pessoa e não recebe padrão (app/admin/clientes.py).
 
 Setor (migrations 34 e 35): painel ou camada com `setores` só existe nas empresas com
 alguma unidade desses setores (app/seguranca/setores.py). São do setor Distribuidora, no nível
 Módulo Distribuidora: a Carteira de clientes (COM-04, na seção Comercial, que vale em todos
 os setores), o Estoque (EST-01, seção Estoque), o Compras e o Compra × preço (CMP-01 e
-CMP-02, seção Compras); os outros valem em todos.
+CMP-02, seção Compras) e a Logística (LOG-01, seção Logística); os outros valem em todos.
 
 Dado do painel: `exige` são prefixos de tabela do mart (cfg.fonte_carga.tabela_destino); o
 painel está disponível se alguma fonte ativa com um desses prefixos já teve carga `ok`.
@@ -74,9 +75,10 @@ CAMADAS: tuple[Camada, ...] = (
     Camada("comercial", "Comercial"),
     Camada("financeiro", "Financeiro"),
     Camada("pessoas", "Pessoas"),
-    # só nas empresas Distribuidora (depois Logística, na seção dela)
+    # só nas empresas Distribuidora
     Camada("estoque", "Estoque", setores=frozenset({DISTRIBUIDORA})),
     Camada("compras", "Compras", setores=frozenset({DISTRIBUIDORA})),
+    Camada("logistica", "Logística", setores=frozenset({DISTRIBUIDORA})),
 )
 CAMADA_POR_ID: dict[str, Camada] = {c.id: c for c in CAMADAS}
 
@@ -256,6 +258,28 @@ PAINEIS: tuple[Painel, ...] = (
         # as vendas com quantidade fazem o preço e o custo; compras e devoluções completam
         exige=("f_vendas_",),
         usa=("f_vendas_", "d_bitem_", "f_compras_", "d_fornecedor_", "f_devolucao_"),
+    ),
+    Painel(
+        CODIGOS["logistica"],
+        "logistica",
+        "Logística",
+        "logistica",
+        MODULO_DISTRIBUIDORA,
+        # as entregas fazem a tela; rotas, veículos e motoristas só dão nome e capacidade (sem
+        # as entregas, não há o que mostrar). Em 04/12/2026, nenhum cliente tem essas tabelas
+        exige=("f_entregas_",),
+        usa=(
+            "f_entregas_",
+            "d_rotas_",
+            "d_veiculos_",
+            "d_motorista_",
+            "f_vendas_",
+            "d_cliente_",
+            "f_devolucao_",
+            "f_lancamentos_",
+            "f_folha_",
+        ),
+        nominal="logistica" in NOMINAL,
     ),
 )
 POR_CODIGO: dict[str, Painel] = {p.codigo: p for p in PAINEIS}

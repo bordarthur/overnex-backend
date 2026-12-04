@@ -357,16 +357,24 @@ def test_sem_distribuidora_403(client: TestClient, estado: dict[str, Any]) -> No
     assert client.get("/api/telas/compra-preco").status_code == 403
 
 
-def test_mes_da_carga_sem_venda_vai_ao_mes_anterior(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+NOVEMBRO = date(2026, 11, 1)
+
+
+@pytest.mark.parametrize("venda_sem_par", [False, True])
+def test_mes_da_carga_sem_item_vai_ao_mes_anterior(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, venda_sem_par: bool
 ) -> None:
-    # carga do dia 1º: as vendas de dados() vão só até outubro; o retrato vai até 31/10
+    # carga do dia 1º: as vendas de dados() vão só até outubro; o retrato vai até 31/10.
+    # venda_sem_par: novembro já tem venda, mas só do queijo, que não tem preço em novembro do
+    # ano anterior (o caso da PJ Cortes em 02/12): a lista de itens sairia vazia do mesmo jeito
     lidos: list[date] = []
 
     def ler_dados(ctx: Any, ref: date) -> DadosPreco:
         lidos.append(ref)
         d = dados()
         d.ref = ref
+        if venda_sem_par and ref >= NOVEMBRO:
+            d.vendas["queijo"][NOVEMBRO] = Mensal(valor=D(500), custo=D(300), quantidade=D(10))
         return d
 
     monkeypatch.setattr(compra_preco, "ler_dados", ler_dados)
@@ -384,14 +392,6 @@ def test_mes_da_carga_sem_venda_vai_ao_mes_anterior(
     corpo = client.get("/api/telas/compra-preco").json()
     assert lidos == [date(2026, 11, 1), date(2026, 10, 31)]
     assert [c["id"] for c in corpo["cartoes"]][:2] == ["preco-custo", "itens"]
-
-
-def test_tem_venda_no_mes() -> None:
-    d = dados()
-    assert compra_preco.tem_venda_no_mes(d)
-    d.vendas = {p: {m: v for m, v in s.items() if m != ATUAL} for p, s in d.vendas.items()}
-    assert not compra_preco.tem_venda_no_mes(d)
-    assert itens(d) == []
 
 
 def test_sem_vendas_com_quantidade_vazio(client: TestClient, estado: dict[str, Any]) -> None:

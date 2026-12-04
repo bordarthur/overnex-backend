@@ -202,7 +202,7 @@ Como cada execução sobrescreve a anterior, não há como recuperar a versão d
 
 ## 8. Limitações conhecidas
 
-- **Memória:** cada tabela é carregada inteira em memória (todas as linhas e o Parquet) antes do envio.
+- **Memória:** as linhas são lidas em lotes de 50 mil (`LOTE_LEITURA`), e cada lote vira colunas Arrow antes do próximo; a tabela inteira fica em memória nesse formato, e o Parquet também, antes do envio.
 - **Leitura completa:** o script sempre faz `SELECT *` da tabela inteira; não há filtro nem carga incremental.
 - **Tamanho por arquivo:** o Supabase Storage limita o tamanho de cada arquivo, e o limite depende do plano (no gratuito, 50 MB). O script envia cada arquivo em uma única requisição. Para tabelas muito grandes, seria preciso implementar upload em partes (resumable/TUS) ou dividir o arquivo.
 - **Tipos não suportados pelo pyodbc**, como `sql_variant`, `geography` e `geometry`, fazem a leitura da tabela falhar.

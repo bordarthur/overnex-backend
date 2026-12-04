@@ -450,5 +450,12 @@
       ]
     }
   ],
-  "vazio": "Nenhuma pessoa com esses filtros."
+  "vazio": "Nenhuma pessoa com esses filtros.",
+  "filtros": [
+    {
+      "coluna": 1,
+      "rotulo": "Cargo",
+      "todos": "Todos os cargos"
+    }
+  ]
 }

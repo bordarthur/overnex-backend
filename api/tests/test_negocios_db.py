@@ -88,10 +88,15 @@ def ana_so_com_a_industria(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> I
 
 @pytest.mark.usefixtures("faturado_da_alfa", "ana_so_com_a_industria")
 def test_so_as_unidades_liberadas(client: TestClient) -> None:
-    # com uma unidade só, um negócio só: sem árvore e sem valores
+    # com uma unidade só, um negócio só: desde 04/12/2026, a bandeja vem com ela e os valores
     sessao = client.get("/api/sessao", headers=auth(OID_A)).json()
-    assert ([e["id"] for e in sessao["empresas"]], sessao["negocios"]) == ([EMPRESA_A1], None)
-    assert client.get(NEGOCIOS, headers=auth(OID_A)).json()["unidades"] == {}
+    assert [e["id"] for e in sessao["empresas"]] == [EMPRESA_A1]
+    (setor,) = sessao["negocios"]["setores"]
+    assert [u for g in setor["grupos"] for u in g["unidades"]] == [EMPRESA_A1]
+    assert list(client.get(NEGOCIOS, headers=auth(OID_A)).json()["unidades"]) == [EMPRESA_A1]
+    # e o ?unidades= da bandeja vale nas telas
+    r = client.get("/api/telas/visao-geral", params={"unidades": EMPRESA_A1}, headers=auth(OID_A))
+    assert r.status_code == 200
     # a unidade de fora do vínculo dá 403 nas telas
     r = client.get("/api/telas/visao-geral", params={"unidades": EMPRESA_A2}, headers=auth(OID_A))
     assert r.status_code == 403

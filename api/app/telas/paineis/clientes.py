@@ -27,7 +27,7 @@ Fora por decisão: o aviso (cita um módulo que ainda não existe), as notas que
 (dia da semana, itens por atendimento) e a chamada das faixas.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -43,6 +43,7 @@ from app.telas.calendario import feriados, ultimo_dia_do_mes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis.base import (
+    Consulta,
     Conteudo,
     Fontes,
     Tipo,
@@ -51,9 +52,11 @@ from app.telas.paineis.base import (
     ler_inicio,
     mes_painel,
     meses_antes,
+    palpite_do_mes,
     parametros,
     rotulo,
     selecao,
+    um_por_codigo,
     vendas_sql,
 )
 from app.telas.paineis.contrato import (
@@ -162,16 +165,21 @@ def _nomes_produtos(f: Fontes, ctx: ContextoConsolidado) -> sql.Composable:
         "codigo": ("codigo", "texto"),
         "nome": ("nome", "texto"),
     }
-    return sql.SQL(
-        "select distinct on (codigo) codigo, nome from ({p}) b"
-        " where codigo is not null order by codigo, nome is null"
-    ).format(p=selecao(f.produtos, campos, filtro_empresa(ctx)))
+    return um_por_codigo(selecao(f.produtos, campos, filtro_empresa(ctx)), "nome")
 
 
 def ler_dados(
     conn: Conexao, ctx: ContextoConsolidado, f: Fontes, mes: date, limites: list[Decimal]
 ) -> DadosClientes:
-    rows = conn.execute(
+    """`consulta_dados` numa ida, já lida."""
+    q, p = consulta_dados(ctx, f, mes, limites)
+    return dados_das_linhas(conn.execute(q, p).fetchall())
+
+
+def consulta_dados(
+    ctx: ContextoConsolidado, f: Fontes, mes: date, limites: list[Decimal]
+) -> Consulta:
+    return (
         sql.SQL(
             """
             with v as materialized (
@@ -219,7 +227,10 @@ def ler_dados(
             seis=mes_menos(mes, 2 * MESES_SEMANA),
             limites=limites,
         ),
-    ).fetchall()
+    )
+
+
+def dados_das_linhas(rows: Iterable[Mapping[str, Any]]) -> DadosClientes:
     d = DadosClientes()
     for r in rows:
         valor = r["valor"] or ZERO
@@ -273,14 +284,29 @@ def montar(
     f = fontes(conn, ctx)
     if not f.vendas:
         return Conteudo()
-    panorama = ler_inicio(conn, ctx, f, escolhido, com_vendedores=False).panorama
+    # a consulta principal vai na ida do panorama com o mês provável; só se relê se o
+    # panorama disser outro mês
+    palpite = palpite_do_mes(escolhido, carga.data_snapshot)
+    limites_palpite = limites_faixas(_parametro(conn, ctx, "clientes.faixas_valor", palpite))
+    inicio = ler_inicio(
+        conn,
+        ctx,
+        f,
+        escolhido,
+        com_vendedores=False,
+        junto={"dados": consulta_dados(ctx, f, palpite, limites_palpite)},
+    )
+    panorama = inicio.panorama
     mes = panorama.mes
     if mes is None or panorama.ultimo_dia is None:
         return Conteudo()
     fechado = mes < carga.data_snapshot.replace(day=1)
     mp = mes_painel(conn, ctx, mes, panorama.ultimo_dia, fechado, panorama.dias_venda)
     limites = limites_faixas(_parametro(conn, ctx, "clientes.faixas_valor", mes))
-    dados = ler_dados(conn, ctx, f, mes, limites)
+    if "dados" in inicio.junto and mes == palpite:
+        dados = dados_das_linhas(inicio.junto["dados"])
+    else:
+        dados = ler_dados(conn, ctx, f, mes, limites)
     atual = dados.meses.get(mes)
     if atual is None or not atual.pedidos:
         return Conteudo()
@@ -907,6 +933,8 @@ def cartao_mais_vendem(curva: list[ItemAbc], cortes: CortesMargem) -> CartaoTabe
             ColunaTabela(rotulo=f"vs {MESES_SEMANA} meses", ocultar_no_celular=True),
         ],
         linhas=linhas,
+        # o "Acumulado" só vale do maior para o menor
+        ordenar=False,
     )
 
 

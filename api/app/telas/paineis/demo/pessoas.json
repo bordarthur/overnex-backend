@@ -3619,7 +3619,8 @@
           "ocultarNoCelular": true
         },
         {
-          "rotulo": "Setembro"
+          "rotulo": "Setembro",
+          "ordenavel": false
         },
         {
           "rotulo": "vs 6m"
