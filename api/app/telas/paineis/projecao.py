@@ -49,9 +49,8 @@ from app.telas.moldura import MESES
 from app.telas.paineis.base import Opcoes, Tipo, meses_antes, parametros, selecao
 from app.telas.paineis.contrato import (
     Barra,
-    BarraHorizontal,
     Cartao,
-    CartaoBarrasHorizontais,
+    CartaoDestinos,
     CartaoGraficos,
     CartaoOrigemProjecao,
     CartaoProvisoes,
@@ -60,7 +59,7 @@ from app.telas.paineis.contrato import (
     Chamada,
     ColunasProvisoes,
     ColunaTabela,
-    Escala,
+    DestinoDoCaixa,
     EtiquetaOrigem,
     FiltroPainel,
     GraficoBarras,
@@ -79,6 +78,7 @@ from app.telas.paineis.contrato import (
     ReferenciaBarras,
     ReferenciaLinha,
     SerieLinha,
+    TotalDestinos,
 )
 from app.telas.paineis.formato import CEM, SEMANA, brl, dia_mes, q
 from app.telas.paineis.provisoes import (
@@ -105,7 +105,7 @@ from app.telas.visao_geral.financeiro import (
     titulo_valido,
     ultimo_vencimento_vencido,
 )
-from app.telas.visao_geral.texto import moeda, moeda_sinal, numero
+from app.telas.visao_geral.texto import moeda, moeda_cheia, moeda_sinal, numero
 from app.telas.visao_geral.vendas import (
     TabelaDoCliente,
     de_todas,
@@ -586,8 +586,7 @@ def cartao_saldo(p: Projecao, visao: Visao) -> CartaoGraficos:
                         SerieLinha(
                             nome="Saldo projetado",
                             valores=[q(v, 0) for v in saldos],
-                            estilo="principal",
-                            area=True,
+                            estilo="projecao",
                         )
                     ],
                     referencia=(
@@ -605,6 +604,12 @@ def cartao_saldo(p: Projecao, visao: Visao) -> CartaoGraficos:
             )
         ],
     )
+
+
+def _pct_dica(proporcao: Decimal) -> str:
+    """0,361 → "36,1%"; 0,64 → "64%" (sem o ",0")."""
+    v = q(proporcao * CEM, 1)
+    return f"{numero(v, 0 if v == v.to_integral_value() else 1)}%"
 
 
 def _item(nome: str, valor: Decimal, estilo: Literal["lancado", "nao-lancado"]) -> ItemOrigem:
@@ -669,6 +674,8 @@ def cartao_origem(p: Projecao, visao: Visao) -> CartaoOrigemProjecao | None:
             Trecho(texto=depois),
         ]
     total = lancado + nao_lancado
+    p_lancado = q(lancado / total, 3)
+    p_nao = q(Decimal(1) - p_lancado, 3)
     if visao == LANCADOS:
         subtitulo = (
             f"Próximos {DIAS} dias. Só lançados: o que ainda não foi lançado aparece riscado."
@@ -682,15 +689,23 @@ def cartao_origem(p: Projecao, visao: Visao) -> CartaoOrigemProjecao | None:
     return CartaoOrigemProjecao(
         id="origem-projecao",
         tipo="origem-projecao",
-        largura=5,
+        largura=6,
         titulo="De onde vem a projeção",
         subtitulo=subtitulo,
         barra=[
-            ParteOrigem(rotulo="Lançado", proporcao=q(lancado / total, 3), estilo="lancado"),
+            ParteOrigem(
+                rotulo="Lançado",
+                proporcao=p_lancado,
+                estilo="lancado",
+                dica=f"Lançado · {moeda(lancado)} · {_pct_dica(p_lancado)} do movimento em "
+                f"{DIAS} dias",
+            ),
             ParteOrigem(
                 rotulo="Ainda não lançado",
-                proporcao=q(Decimal(1) - q(lancado / total, 3), 3),
+                proporcao=p_nao,
                 estilo="nao-lancado",
+                dica=f"Ainda não lançado · {moeda(nao_lancado)} · {_pct_dica(p_nao)} do "
+                f"movimento em {DIAS} dias",
             ),
         ],
         texto=texto,
@@ -750,7 +765,7 @@ def cartao_semanas(p: Projecao, visao: Visao) -> CartaoTabela:
     return CartaoTabela(
         id="semana-a-semana",
         tipo="tabela",
-        largura=7,
+        largura=6,
         variante="listrada",
         titulo="Semana a semana",
         subtitulo=(
@@ -916,8 +931,8 @@ def cartao_pago_lancado(p: Projecao) -> CartaoGraficos | None:
     )
 
 
-def cartao_para_onde(p: Projecao) -> CartaoBarrasHorizontais | None:
-    itens = []
+def cartao_para_onde(p: Projecao) -> CartaoDestinos | None:
+    itens: list[tuple[str, Decimal]] = []
     for linha in p.grupos:
         g = POR_ID[linha.id]
         if g.entrada:
@@ -928,17 +943,26 @@ def cartao_para_onde(p: Projecao) -> CartaoBarrasHorizontais | None:
     if not itens:
         return None
     itens.sort(key=lambda nv: -nv[1])
-    return CartaoBarrasHorizontais(
+    total = sum((v for _, v in itens), ZERO)
+    return CartaoDestinos(
         id="para-onde-vai",
-        tipo="barras-horizontais",
+        tipo="fc-destinos",
         largura=6,
         titulo=f"Para onde vai o caixa em {JANELA} dias",
         subtitulo=(
             f"Saídas previstas de {dia_mes(p.janela1[0])} a {dia_mes(p.janela1[-1])}, lançadas e "
             "provisionadas"
         ),
-        escala=Escala(unidade="brl"),
-        itens=[BarraHorizontal(rotulo=nome, valor=q(valor, 0)) for nome, valor in itens],
+        total=TotalDestinos(rotulo="Total previsto", valor=brl(q(total, 0), compacto=False)),
+        itens=[
+            DestinoDoCaixa(
+                rotulo=nome,
+                valor=brl(q(valor, 0)),
+                proporcao=q(valor / total, 4),
+                dica=f"{moeda_cheia(valor)} · {_pct_dica(valor / total)} das saídas previstas",
+            )
+            for nome, valor in itens
+        ],
     )
 
 
@@ -946,9 +970,9 @@ def cartoes(p: Projecao, visao: Visao) -> list[Cartao]:
     """Os cartões da projeção, na ordem da tela."""
     lista: list[Cartao | None] = [
         cartao_saldo(p, visao),
+        cartao_provisoes(p),
         cartao_origem(p, visao),
         cartao_semanas(p, visao),
-        cartao_provisoes(p),
         cartao_pago_lancado(p),
         cartao_para_onde(p),
     ]
@@ -1104,6 +1128,12 @@ def _minimo(valor: Any) -> Decimal | None:
     except InvalidOperation:
         return None
     return d if d.is_finite() and d > 0 else None
+
+
+def minimo_de_caixa(ctx: ContextoConsolidado, data: date) -> Decimal | None:
+    """O caixa mínimo do cliente (financeiro.caixa_minimo) vigente em `data`."""
+    parametros_cliente = parametros_do_cliente(ctx.sessao.conn, ctx.cliente_id)
+    return _minimo(vigente(parametros_cliente, CHAVE_CAIXA_MINIMO, data))
 
 
 def ler(

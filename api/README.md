@@ -32,7 +32,7 @@ Depois, na raiz do repositório, crie (ou recrie) o banco com as migrations e o 
 powershell -ExecutionPolicy Bypass -File supabase\banco_local.ps1
 ```
 
-E siga do passo 2 acima. Rodam a API e `uv run pytest` da API; ficam de fora o pgTAP, os testes de integração da carga (precisam do Storage) e o `docker build`, que o CI cobre. Nunca aponte a API com `AUTH_FAKE=1` para o banco de produção: o token fake se passaria por qualquer usuário.
+E siga do passo 2 acima. Rodam a API e `uv run pytest` da API; ficam de fora o pgTAP, os testes de integração da carga (precisam do Storage) e o `docker build` (nenhum workflow constrói a imagem: a publicação no App Service é por código; ver [Docker](#docker)). Nunca aponte a API com `AUTH_FAKE=1` para o banco de produção: o token fake se passaria por qualquer usuário.
 
 A API só sobe com `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `FRONT_URL` (com `AUTH_PROVEDOR=supabase`, o padrão), mesmo com o token fake. Para o login de verdade em dev, use o projeto do Supabase (a chave publishable está em Project Settings → API Keys).
 
@@ -67,7 +67,7 @@ O front (`overnex-frontend`) chama `/api/...` no próprio domínio, e a API não
 
 ```ts
 // vite.config.ts do front
-server: { proxy: { '/api': 'http://127.0.0.1:8000' } }
+server: { proxy: { '/api': 'http://127.0.0.1:8001' } }
 ```
 
 O token do front em dev é `fake:<id_autenticacao>` de um usuário do seed, ou o `accessToken` de `POST /api/auth/entrar` (ver [Login](#login-com-e-mail-e-senha-apiauth)). Com o proxy do Vite, o cookie do refresh fica no domínio do front, como em produção; em `http://localhost`, use `COOKIE_SEGURO=false`.
@@ -216,6 +216,7 @@ app/
   core/config.py       Settings (DATABASE_URL, AUTH_PROVEDOR, SUPABASE_*, FRONT_URL, COOKIE_SEGURO, ENTRA_*, AMBIENTE, AUTH_FAKE…),
                        ConfigCadastro (só o CLI: chave secreta e DATABASE_URL_ADMIN) e
                        ConfigConvites (só o job de convites: chave secreta e DATABASE_URL_CARGA)
+  core/cabecalhos.py   Cache-Control: no-store e nosniff em toda resposta de /api/*
   core/db.py           pool psycopg (prepare_threshold=None, autocommit; o begin vai junto com
                        a primeira consulta) + uma transação por requisição
   seguranca/auth.py    get_usuario: valida o JWT do Supabase (JWKS ES256, iss, aud, exp, sub, role)
@@ -312,13 +313,13 @@ O front não usa o supabase-js nem fala com o Supabase: chama estas rotas, e a A
 
 - **Tokens:** o access token (JWT, 1 h) vai no corpo da resposta e fica só na memória do front; as outras rotas recebem `Authorization: Bearer <accessToken>`. O refresh token fica no cookie `ovx_refresh` (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, `Secure` quando `COOKIE_SEGURO`, `Max-Age` = `AUTH_REFRESH_SEGUNDOS`, padrão 7 dias). Ao recarregar a página, o front chama `renovar` para ter um access token de novo.
 - **Todas são `POST` e exigem `Content-Type: application/json`** (senão 415). Erros em `{"detail": "..."}`, com texto pronto para o usuário. Corpo inválido (campo faltando, tipo errado) → 422 no formato de sempre.
-- **Respostas com token** levam `Cache-Control: no-store`.
+- **Toda resposta de `/api/*`** leva `Cache-Control: no-store` (a rota que define o próprio fica com ele) e `X-Content-Type-Options: nosniff` ([app/core/cabecalhos.py](app/core/cabecalhos.py)): o navegador não guarda número nem cadastro no cache em disco.
 
 | Rota | Corpo | Sucesso | Erros |
 |---|---|---|---|
 | `entrar` | `{"email", "senha"}` | 200 `RespostaAuth` + cookie | 401 "E-mail ou senha não conferem. Confira os dois e tente de novo." (e-mail inexistente ou senha errada, mesma resposta); 403 "Acesso negado." (sem cadastro ativo; sem cookie); 429 "Foram 5 tentativas com a senha errada." (5 senhas erradas para o e-mail, deste IP, em 15 min) ou "Muitas tentativas. Tente de novo em alguns minutos." (limite por IP ou do Supabase); 503 |
 | `renovar` | `{}` (ou vazio) + cookie | 200 `RespostaAuth` + cookie novo | 401 "Sessão expirada. Entre de novo." (sem cookie ou refresh recusado; cookie apagado); 401 "Sua sessão terminou por falta de uso. Entre de novo." (sessão parada há mais que o tempo da pessoa; cookie apagado e sessão encerrada no Supabase); 403 "Acesso negado." (desativado; cookie apagado); 503 (o cookie fica) |
-| `sair` | `{}` (ou vazio); `Authorization` opcional | 204 sempre, cookie apagado e, com o access token, a sessão encerrada no Supabase (`/logout?scope=local` revoga os refresh tokens dela) | só 415 |
+| `sair` | `{}` (ou vazio); `Authorization` opcional | 204 sempre, cookie apagado e a sessão encerrada no Supabase (`/logout?scope=local` revoga os refresh tokens dela): com o access token; sem ele, ou com ele vencido, pelo refresh token do cookie (troca por uma sessão e a encerra), para que um cookie copiado não renove mais | só 415 |
 | `esqueci-senha` | `{"email"}` | 204, exista ou não o e-mail | 429 "Muitas tentativas. Tente de novo em alguns minutos."; 503 |
 | `definir-senha` | `{"tokenHash", "tipo": "convite" \| "recuperacao", "senha"}` | 200 `RespostaAuth` + cookie | 400 com o que falta na senha ("A senha precisa ter uma letra maiúscula e um número." etc.); 410 "Este link não vale mais." (vencido, já usado ou inexistente); 403; 429; 503 |
 

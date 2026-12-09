@@ -61,7 +61,8 @@ def test_visao_geral_moldura_do_proprio_cliente(
     assert corpo["dadosAte"] == dados_ate
     assert corpo["atualizadoEm"].startswith("2026-10-12T")
     assert corpo["periodos"] == PERIODOS
-    assert corpo["nota"].startswith("Cada cartão tem a própria chave Mês/Acumulado.")
+    # padrão M3.8: sem a nota do topo (a chave Mês/Acumulado fica na caixa de cada indicador)
+    assert "nota" not in corpo
     # sem regra de indicador ainda
     assert corpo["secoes"] == []
 
@@ -71,8 +72,10 @@ def test_visao_geral_demo_traz_as_secoes_do_mockup(client: TestClient) -> None:
     corpo = client.get(VISAO_GERAL, headers=auth(OID_A)).json()
 
     assert [s["id"] for s in corpo["secoes"]][:1] == ["vendas"]
-    kpi = corpo["secoes"][0]["kpis"][0]
-    # opcional sem valor sai do JSON (o front usa `campo?:`), não vai como null
+    # a Meta do mês não tem status: o opcional sem valor sai do JSON (o front usa
+    # `campo?:`), não vai como null
+    kpi = corpo["secoes"][0]["kpis"][1]
+    assert kpi["rotulo"] == "Meta do mês"
     assert "status" not in kpi
     assert "casas" not in kpi["valor"]
     # o cliente continua o do usuário, não o da fixture
@@ -309,40 +312,38 @@ def test_secao_vendas_do_mes_mais_recente(client: TestClient) -> None:
 
     assert [s["id"] for s in secoes] == ["vendas"]
     vendas = secoes[0]
-    assert vendas["resumo"] == "Dados de setembro de 2026."
+    # o topo é o do painel de Vendas (padrão M3.8)
+    assert vendas["resumo"] == (
+        "No ritmo atual, o mês fecha em R$ 4 mil, acima da meta de R$ 4 mil."
+    )
     kpis = {k["rotulo"]: k for k in vendas["kpis"]}
     assert list(kpis) == [
-        "Meta de setembro",
-        "Faturado até 15/09",
-        "Projeção de fechamento",
-        "A realizar por dia útil",
+        "Vendido até 15/09",
+        "Meta do mês",
+        "Projeção do mês",
+        "Nova meta diária",
     ]
+    assert all(k["telaDestino"] == "vendas" for k in kpis.values())
     # setembro/2026: 21 dias úteis (7/09 é feriado); até 15/09, 10
-    assert kpis["Meta de setembro"]["valor"]["valor"] == 4000
+    assert kpis["Meta do mês"]["valor"]["valor"] == 4000
+    assert kpis["Meta do mês"]["curto"] == "50,0% feito · faltam R$ 2 mil"
     # linha sem data e agosto ficam de fora
-    faturado = kpis["Faturado até 15/09"]
-    assert faturado["valor"]["valor"] == 2000
-    assert faturado["contexto"] == "meta até a data: R$ 2 mil"  # 4000 × 10 / 21
-    assert faturado["status"] == "saudavel"
-    projecao = kpis["Projeção de fechamento"]
+    vendido = kpis["Vendido até 15/09"]
+    assert vendido["valor"]["valor"] == 2000
+    assert vendido["curto"].startswith("meta até hoje R$ ")
+    projecao = kpis["Projeção do mês"]
     assert projecao["valor"]["valor"] == 4200  # 200 por dia × 21
-    assert projecao["contexto"] == "R$ 200 acima da meta"
+    assert projecao["curto"] == "meta R$ 4 mil"
     assert projecao["status"] == "saudavel"
-    realizar = kpis["A realizar por dia útil"]
-    assert round(realizar["valor"]["valor"], 2) == 181.82  # 2000 / 11
-    assert realizar["contexto"] == "hoje vende R$ 200 por dia"
+    assert kpis["Nova meta diária"]["curto"] == "hoje vende R$ 200 por dia"
 
-    [ind] = vendas["indicadores"]
-    assert ind["id"] == "vendas-meta"
-    # o mês usa a projeção: 4200 de 4000
-    assert ind["periodos"]["mes"]["status"] == "saudavel"
-    assert ind["periodos"]["mes"]["ponteiro"] == 105
-    assert ind["periodos"]["mes"]["referencia"] == "projeção de R$ 4 mil contra meta de R$ 4 mil"
-    # ano com o realizado — agosto: 999 de 1000; setembro: 2000 de 4000
-    assert ind["periodos"]["ano"]["referencia"] == "R$ 3 mil de ago a set contra meta de R$ 5 mil"
-    assert ind["tendencia"]["rotulos"] == ["ago-26", "set-26"]
-    assert ind["tendencia"]["real"] == [999, 4200]
-    assert ind["tendencia"]["referencia"] == [1000, 4000]
+    # o andamento no lugar do velocímetro de vendas contra a meta
+    assert vendas["estiloIndicadores"] == "linha"
+    assert "vendas-meta" not in [i["id"] for i in vendas["indicadores"]]
+    (andamento,) = vendas["cartoes"]
+    assert andamento["tipo"] == "vgx-andamento"
+    assert len(andamento["acumulado"]["dias"]) == 30
+    assert andamento["acumulado"]["meta"][-1] == 4000
 
 
 @pytest.mark.usefixtures("vendas_do_bruno")
@@ -357,8 +358,8 @@ def test_feriado_do_cliente_entra_nos_dias_uteis(
     kpis = {k["rotulo"]: k for k in vendas["kpis"]}
 
     # 9 dias úteis passados, 20 no mês
-    assert round(kpis["Projeção de fechamento"]["valor"]["valor"], 2) == 4444.44
-    assert kpis["A realizar por dia útil"]["contexto"] == "hoje vende R$ 222 por dia"
+    assert round(kpis["Projeção do mês"]["valor"]["valor"], 2) == 4444.44
+    assert kpis["Nova meta diária"]["curto"] == "hoje vende R$ 222 por dia"
 
 
 @pytest.mark.usefixtures("vendas_do_bruno")
@@ -374,7 +375,9 @@ def test_secao_custos_com_cmv_por_ramo(
     assert kpis["CMV do mês"]["valor"]["valor"] == 82.5
     assert kpis["Lucro bruto até 15/09"]["valor"]["valor"] == 350
     # total de agosto: 800 / 999
-    assert kpis["CMV do mês"]["contexto"].endswith("do mês anterior (80,1%)")
+    assert kpis["CMV do mês"]["curto"].endswith("do mês anterior (80,1%)")
+    assert kpis["CMV do mês"]["telaDestino"] == "resultado"
+    assert custos["estiloIndicadores"] == "acelerador"
     [mercearia] = [i for i in custos["indicadores"] if i["id"] == "cmv-mercearia"]
     assert mercearia["nome"] == "CMV de mercearia"
     assert mercearia["periodos"]["mes"]["valor"]["valor"] == 85  # 850 / 1000
@@ -431,12 +434,12 @@ def test_visao_geral_de_mes_fechado(client: TestClient) -> None:
     # dadosAte continua o da última carga
     assert corpo["dadosAte"] == "2026-10-11"
     [vendas] = corpo["secoes"]
-    assert vendas["resumo"] == "Dados de agosto de 2026."
+    assert vendas["resumo"] == "Agosto fechou em R$ 999, 99,9% da meta."
     kpis = {k["rotulo"]: k for k in vendas["kpis"]}
-    # mês fechado: sem projeção nem "A realizar"; o faturado é o do mês inteiro
-    assert list(kpis) == ["Meta de agosto", "Faturado em agosto"]
-    assert kpis["Faturado em agosto"]["valor"]["valor"] == 999
-    assert kpis["Faturado em agosto"]["contexto"] == "vendas até 31/08"
+    # mês fechado: sem projeção nem nova meta; o vendido é o do mês inteiro
+    assert list(kpis) == ["Vendido em agosto", "Meta do mês"]
+    assert kpis["Vendido em agosto"]["valor"]["valor"] == 999
+    assert kpis["Vendido em agosto"]["curto"] == "meta R$ 1 mil"
 
 
 @pytest.mark.usefixtures("vendas_do_bruno")
@@ -457,10 +460,11 @@ def test_visao_geral_de_mes_fora_da_tabela_sai_do_resumo(
 
     [vendas] = corpo["secoes"]
     kpis = {k["rotulo"]: k for k in vendas["kpis"]}
-    # sem meta em julho: só o faturado do mês inteiro
+    # fora da tabela de vendas, o painel não tem o mês: os kpis da seção, no formato novo;
+    # sem meta em julho, só o faturado do mês inteiro
     assert list(kpis) == ["Faturado em julho"]
     assert kpis["Faturado em julho"]["valor"]["valor"] == 500
-    assert kpis["Faturado em julho"]["contexto"] == "vendas até 31/07"
+    assert kpis["Faturado em julho"]["curto"] == "vendas até 31/07"
 
 
 def test_visao_geral_mes_fora_do_formato_422(client: TestClient) -> None:
@@ -486,14 +490,12 @@ def test_faixas_do_farol_vem_de_cfg_parametro_cliente(
         """,
         (CLIENTE_B,),
     )
-    [vendas] = client.get(VISAO_GERAL, headers=auth(OID_B)).json()["secoes"]
-    ind = vendas["indicadores"][0]
-
-    # 105% da meta: abaixo dos 110% do parâmetro
-    assert ind["periodos"]["mes"]["status"] == "critico"
-    assert ind["periodos"]["mes"]["ponteiro"] == 105
-    assert ind["gauge"]["min"] == 0
-    assert ind["gauge"]["faixas"][0] == {"de": 0, "ate": 110, "status": "critico"}
+    [vendas] = client.get(VISAO_GERAL, params={"mes": "2026-08"}, headers=auth(OID_B)).json()[
+        "secoes"
+    ]
+    # padrão M3.8: o velocímetro de vendas contra a meta sai com o andamento, e o status
+    # dos kpis do topo segue as regras do manual (app/telas/regras_m38.py), não o parâmetro
+    assert "vendas-meta" not in [i["id"] for i in vendas["indicadores"]]
 
 
 @pytest.mark.usefixtures("vendas_do_bruno")
@@ -611,15 +613,14 @@ def test_vendas_com_colunas_da_pj_e_duas_tabelas(client: TestClient) -> None:
     secoes = {s["id"]: s for s in client.get(VISAO_GERAL, headers=auth(OID_B)).json()["secoes"]}
 
     vendas = secoes["vendas"]
-    assert vendas["resumo"] == "Dados de setembro de 2026."
     kpis = {k["rotulo"]: k for k in vendas["kpis"]}
-    assert kpis["Meta de setembro"]["valor"]["valor"] == 4000
+    assert kpis["Meta do mês"]["valor"]["valor"] == 4000
     # agosto, da tabela antiga, fica fora do mês
-    assert kpis["Faturado até 15/09"]["valor"]["valor"] == 2000
-    [ind] = [i for i in vendas["indicadores"] if i["id"] == "vendas-meta"]
-    # agosto vem do resumo da tabela antiga
-    assert ind["periodos"]["ano"]["referencia"] == "R$ 3 mil de ago a set contra meta de R$ 5 mil"
-    assert ind["tendencia"]["real"] == [999, 4200]
+    assert kpis["Vendido até 15/09"]["valor"]["valor"] == 2000
+    # os 13 meses do andamento: agosto vem da tabela antiga (as duas tabelas se somam)
+    (andamento,) = vendas["cartoes"]
+    assert andamento["mensal"]["rotulos"] == ["ago-26", "set-26"]
+    assert andamento["mensal"]["real"] == [999, None]
 
     custos = secoes["custos"]
     assert custos["resumo"] == "Dados de setembro de 2026, por grupo de produto."
@@ -659,7 +660,7 @@ def titulos_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
         """,
         {"c": CLIENTE_B},
     )
-    # a pagar: 300 vence em 20/10 (15 dias); pago em setembro: 600 (a média paga)
+    # a pagar: 300 vence em 20/10 (15 dias); pago em setembro: 600 (a mediana paga)
     admin_conn.execute(
         """
         insert into mart.f_despesas_pj
@@ -689,9 +690,12 @@ def test_financeiro_com_proximos_dias_e_pagar_lancado(client: TestClient) -> Non
     # os prazos médios ficam no painel Receber e pagar
     assert financeiro["indicadores"] == []
     # sem série de inadimplência (os títulos são de outubro): só os dois cartões novos
-    assert [c["tipo"] for c in financeiro["cartoes"]] == ["proximos-dias", "pagar-lancado"]
+    # padrão M3.8: a cascata vgx-janelas no lugar do próximos dias
+    assert [c["tipo"] for c in financeiro["cartoes"]] == ["vgx-janelas", "pagar-lancado"]
 
     proximos, lancado = financeiro["cartoes"]
+    assert proximos["janelaPadrao"] == 2
+    assert lancado["telaDestino"] == "receber-pagar"
     assert [m["id"] for m in proximos["modos"]] == ["lancado", "projecao"]
     sete, quinze, trinta = proximos["janelas"]
     assert [j["ate"] for j in proximos["janelas"]] == ["até 18/10", "até 26/10", "até 10/11"]
@@ -713,7 +717,7 @@ def test_financeiro_com_proximos_dias_e_pagar_lancado(client: TestClient) -> Non
     assert lancado["percentual"]["valor"] == 50
     assert lancado["status"] == "atencao"
     assert lancado["nota"] == (
-        "Faltam R$ 300 para chegar à média paga por mês (R$ 600, em setembro)."
+        "Faltam R$ 300 para chegar à mediana paga por mês (R$ 600, em setembro)."
     )
     (grupo,) = lancado["grupos"]
     assert [p["rotulo"] for p in grupo["pagos"]] == ["set"]
@@ -724,7 +728,7 @@ def test_financeiro_com_proximos_dias_e_pagar_lancado(client: TestClient) -> Non
     )
     # o KPI usa a mesma conta
     kpis = {k["rotulo"]: k for k in financeiro["kpis"]}
-    assert kpis["A pagar, 30 dias"]["contexto"] == "só o que está lançado: 50% da média paga"
+    assert kpis["A pagar, 30 dias"]["curto"] == "só o que está lançado: 50% da mediana paga"
 
 
 @pytest.fixture

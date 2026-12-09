@@ -98,7 +98,7 @@ def test_kpis_sem_saldo_comecam_no_a_receber() -> None:
     assert kpis[0].valor.valor == D(4000)
     assert kpis[0].contexto == "a vencer no total: R$ 9 mil; carteira: R$ 10 mil"
     assert kpis[0].status is None
-    assert kpis[1].contexto == "só o que está lançado: 58% da média paga"
+    assert kpis[1].contexto == "só o que está lançado: 58% da mediana paga"
     assert kpis[1].status == "atencao"  # entre 50% e 80%
 
 
@@ -230,7 +230,7 @@ def test_proximos_dias_sem_saldo_com_a_projecao_so_do_a_pagar() -> None:
     assert [m.status for m in cartao.modos] == ["saudavel", "atencao"]
     assert cartao.nota == (
         "Só o lançado usa o que já está no sistema; com a projeção, cada janela completa o a "
-        "pagar até a média paga (R$ 6 mil por mês), proporcional aos dias, porque contas "
+        "pagar até a mediana paga (R$ 6 mil por mês), proporcional aos dias, porque contas "
         "ainda não lançadas também passam pelo caixa. Sem recebimentos nos meses fechados, "
         "não há média recebida para projetar as vendas novas."
     )
@@ -243,7 +243,7 @@ def test_proximos_dias_sem_saldo_com_a_projecao_so_do_a_pagar() -> None:
     assert cartao.minimo is None
     assert cartao.legenda.saldo is None
     assert cartao.legenda.novas == "Vendas novas, pela média recebida"
-    assert cartao.legenda.falta == "Contas a lançar, pela média paga"
+    assert cartao.legenda.falta == "Contas a lançar, pela mediana paga"
 
 
 def test_proximos_dias_com_saldo_minimo_e_projecao_como_no_mockup() -> None:
@@ -288,11 +288,11 @@ def test_proximos_dias_com_saldo_minimo_e_projecao_como_no_mockup() -> None:
         "Cada linha começa no saldo de hoje e soma o que vence a receber na janela. Embaixo, o "
         "que vence a pagar volta do fim dessa barra. O traço marca onde o caixa termina; a "
         "linha tracejada é o caixa mínimo. Na projeção, o hachurado claro são vendas novas, "
-        "pela média recebida, e o escuro, contas ainda não lançadas, pela média paga."
+        "pela média recebida, e o escuro, contas ainda não lançadas, pela mediana paga."
     )
     assert cartao.nota == (
         "Só o lançado usa o que já está no sistema; com a projeção, cada janela completa o a "
-        "receber até a média recebida (R$ 6,10 mi por mês) e o a pagar até a média paga "
+        "receber até a média recebida (R$ 6,10 mi por mês) e o a pagar até a mediana paga "
         "(R$ 6,31 mi por mês), proporcionais aos dias, porque vendas novas e contas ainda não "
         "lançadas também passam pelo caixa."
     )
@@ -384,22 +384,23 @@ def _grupo(lancado: int, *pagos: int, nome: str = GRUPO_UNICO) -> GrupoPagamento
     return GrupoPagamento(nome, D(lancado), _pagos(*pagos))
 
 
-def test_pagar_lancado_um_grupo_contra_a_media_paga() -> None:
+def test_pagar_lancado_um_grupo_contra_a_mediana_paga() -> None:
     grupo = _grupo(3660, 6120, 6280, 6410, 6220, 6350, 6480)
-    # outubro é o mês aberto: fica fora da média e das barras
+    # outubro é o mês aberto: fica fora da mediana e das barras
     grupo.pagos[date(2026, 10, 1)] = {"valor": D(99999)}
 
     cartao = cartao_pagar_lancado(HOJE, [grupo], PADROES["pagar_lancado"])
 
     assert cartao is not None
     assert cartao.tipo == "pagar-lancado"
-    media = D(37860) / 6  # 6.310
+    # mediana de 6.120, 6.220, 6.280, 6.350, 6.410 e 6.480: (6.280 + 6.350) ÷ 2
+    media = D(6315)
     assert cartao.percentual.valor == D(3660) / media * 100  # ~58%
     assert (cartao.percentual.unidade, cartao.percentual.casas) == ("pct", 0)
     assert cartao.status == "atencao"  # entre 50% e 80%
-    assert cartao.texto == "da média paga por mês já está lançada para os próximos 30 dias."
+    assert cartao.texto == "da mediana paga por mês já está lançada para os próximos 30 dias."
     assert cartao.nota == (
-        "Faltam R$ 3 mil para chegar à média paga por mês (R$ 6 mil, de abril a setembro)."
+        "Faltam R$ 3 mil para chegar à mediana paga por mês (R$ 6 mil, de abril a setembro)."
     )
     assert cartao.rotulo_grupos == "Pago por mês e lançado para 30 dias"
     assert cartao.explicacao is not None
@@ -409,7 +410,7 @@ def test_pagar_lancado_um_grupo_contra_a_media_paga() -> None:
     assert (g.status, g.percentual.valor) == ("atencao", cartao.percentual.valor)
     assert g.texto == "lançado; falta R$ 3 mil"
     assert [p.rotulo for p in g.pagos] == ["abr", "mai", "jun", "jul", "ago", "set"]
-    assert (g.media.valor.valor, g.media.rotulo) == (media, "média R$ 6 mil")
+    assert (g.media.valor.valor, g.media.rotulo) == (media, "mediana R$ 6 mil")
     assert g.proximos.rotulo == "30 dias"
     assert g.proximos.lancado.valor.valor == D(3660)
     assert g.proximos.falta.valor.valor == media - D(3660)
@@ -421,11 +422,11 @@ def test_pagar_lancado_status_e_falta_zero() -> None:
     critico = cartao_pagar_lancado(HOJE, [_grupo(400, 1000)], farol)
     assert critico is not None
     assert critico.status == "critico"  # 40%
-    assert critico.nota == "Faltam R$ 600 para chegar à média paga por mês (R$ 1 mil, em abril)."
+    assert critico.nota == "Faltam R$ 600 para chegar à mediana paga por mês (R$ 1 mil, em abril)."
     saudavel = cartao_pagar_lancado(HOJE, [_grupo(1200, 1000)], farol)
     assert saudavel is not None
     assert saudavel.status == "saudavel"  # 120%
-    assert saudavel.nota == "O lançado já cobre a média paga por mês (R$ 1 mil, em abril)."
+    assert saudavel.nota == "O lançado já cobre a mediana paga por mês (R$ 1 mil, em abril)."
     # lançado acima da média: nada falta
     assert saudavel.grupos[0].proximos.falta.valor.valor == 0
     assert saudavel.grupos[0].texto == "lançado; nada falta"
@@ -448,7 +449,7 @@ def test_pagar_lancado_nota_com_anos_diferentes() -> None:
     )
     assert cartao is not None
     assert cartao.nota == (
-        "Faltam R$ 100 para chegar à média paga por mês (R$ 200, de dezembro de 2025 a "
+        "Faltam R$ 100 para chegar à mediana paga por mês (R$ 200, de dezembro de 2025 a "
         "janeiro de 2026)."
     )
     assert [p.rotulo for p in cartao.grupos[0].pagos] == ["dez-25", "jan-26"]
@@ -479,19 +480,20 @@ def test_pagar_lancado_por_grupo_como_no_mockup() -> None:
     cartao = cartao_pagar_lancado(hoje, grupos, PADROES["pagar_lancado"])
 
     assert cartao is not None
-    # 3,66 mi lançados contra 6,31 mi de média: 58%
+    # 3,66 mi lançados contra a mediana paga do total (6,31 mi): 58%. Com a mediana, a falta
+    # é a do mockup M3.8 (R$ 2,51 mi)
     assert round(cartao.percentual.valor) == 58
     assert cartao.status == "atencao"
     assert cartao.nota == (
-        "Faltam R$ 2,65 mi: R$ 1,35 mi em custos fixos, despesas e impostos, R$ 1,04 mi em "
-        "fornecedores, R$ 240 mil em capex e R$ 20 mil em dívida."
+        "Faltam R$ 2,51 mi: R$ 1,37 mi em custos fixos, despesas e impostos, R$ 1,00 mi em "
+        "fornecedores e R$ 140 mil em capex."
     )
     assert cartao.rotulo_grupos == "Por grupo de pagamento"
     assert cartao.explicacao == (
         "Em cada grupo (fornecedores, custos fixos, despesas e impostos, dívida e capex), as "
         "barras cinza são o que a empresa pagou por mês. A barra da direita é o que já está "
         "lançado para vencer nos próximos 30 dias; o hachurado é o que falta para chegar à "
-        "média do grupo. Capex oscila muito: confira se há investimento previsto antes de "
+        "mediana do grupo. Capex oscila muito: confira se há investimento previsto antes de "
         "tratar como falta."
     )
     resumo = [
@@ -499,16 +501,16 @@ def test_pagar_lancado_por_grupo_como_no_mockup() -> None:
         for g in cartao.grupos
     ]
     assert resumo == [
-        ("Fornecedores", "atencao", 73, "lançado; falta R$ 1,04 mi", "média R$ 3,90 mi"),
+        ("Fornecedores", "atencao", 74, "lançado; falta R$ 1,00 mi", "mediana R$ 3,86 mi"),
         (
             "Custos fixos, despesas e impostos",
             "critico",
             31,
-            "lançado; falta R$ 1,35 mi",
-            "média R$ 1,96 mi",
+            "lançado; falta R$ 1,37 mi",
+            "mediana R$ 1,98 mi",
         ),
-        ("Dívida", "saudavel", 90, "lançado; falta R$ 20 mil", "média R$ 210 mil"),
-        ("Capex", None, 0, "lançado; falta R$ 240 mil", "média R$ 240 mil"),
+        ("Dívida", "saudavel", 100, "lançado; nada falta", "mediana R$ 190 mil"),
+        ("Capex", None, 0, "lançado; falta R$ 140 mil", "mediana R$ 140 mil"),
     ]
     assert [g.nota for g in cartao.grupos[:3]] == [None, None, None]
     assert cartao.grupos[3].nota == (

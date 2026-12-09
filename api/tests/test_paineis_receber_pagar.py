@@ -13,21 +13,15 @@ import pytest
 from fastapi import HTTPException
 
 from app.core.db import Sessao
-from app.farol.parametro import PADROES
 from app.seguranca.acesso import ContextoConsolidado
 from app.seguranca.auth import UsuarioToken
 from app.telas.calendario import feriados_nacionais, ultimo_dia_do_mes
 from app.telas.moldura import Cliente, UltimaCarga
+from app.telas.paineis import fluxo_caixa
 from app.telas.paineis import receber_pagar as rp
 from app.telas.paineis.base import Conteudo
 from app.telas.paineis.contrato import (
-    CartaoBarrasHorizontais,
-    CartaoDoisLados,
-    CartaoJanelas,
-    CartaoTabela,
-    FiltroTabela,
     PainelPayload,
-    PillComRotulo,
 )
 from app.telas.visao_geral.vendas import TabelaDoCliente, mes_menos
 
@@ -36,7 +30,7 @@ CARGA = UltimaCarga(data_snapshot=date(2026, 10, 13), fim=None)
 OUTUBRO = date(2026, 10, 1)
 
 
-def _ctx() -> ContextoConsolidado:
+def _ctx(distribuidora: bool = False) -> ContextoConsolidado:
     sessao = Sessao(conn=object(), usuario=UsuarioToken(id_autenticacao=UUID(int=1)))  # type: ignore[arg-type]
     return ContextoConsolidado(
         sessao=sessao,
@@ -47,6 +41,7 @@ def _ctx() -> ContextoConsolidado:
         papel="gestor",
         codigo_tela="FIN-03",
         ve_dado_nominal=True,
+        setor_das_empresas=((UUID(int=4), "distribuidora" if distribuidora else None),),
     )
 
 
@@ -78,15 +73,24 @@ def _carteira(**valores: int) -> list[Decimal]:
 
 def _lado(carteira: list[Decimal], prazo: int, vencido_pct: int = 5) -> list[dict[str, Any]]:
     """Carteira de hoje, 12 fins de mês com 1.000 em aberto e `vencido_pct`% vencido (o
-    último 8%), pagos de 1.000 por mês com o `prazo`, e 6 safras."""
+    último 8%) a 20 dias de atraso médio, pagos de 1.000 por mês com o `prazo`, 12 safras e
+    5.300 a vencer em 30 dias no começo de cada mês do minigráfico."""
     linhas: list[dict[str, Any]] = [{"parte": "carteira", "dia": None, "v": carteira}]
     for n in range(12, 0, -1):
         m = mes_menos(OUTUBRO, n)
         pct = 8 if n == 1 else vencido_pct
         faixas = [D(pct) * 10 * f for f in (D("0.4"), D("0.3"), D("0.2"), D("0.1"), D(0))]
-        linhas.append({"parte": "serie", "dia": ultimo_dia_do_mes(m), "v": [*faixas, D(1000)]})
+        linhas.append(
+            {
+                "parte": "serie",
+                "dia": ultimo_dia_do_mes(m),
+                "v": [*faixas, D(1000), sum(faixas, D(0)) * 20],
+            }
+        )
         linhas.append({"parte": "pagos", "dia": m, "v": [D(1000), D(1000 * prazo)]})
-    for n in range(6, 0, -1):
+        if n <= 5:
+            linhas.append({"parte": "inicios", "dia": m, "v": [D(5300)]})
+    for n in range(12, 0, -1):
         m = mes_menos(OUTUBRO, n)
         linhas.append({"parte": "safra", "dia": m, "v": [D(1000), D(100 + n), D(50), D(30), D(20)]})
     return linhas
@@ -171,6 +175,7 @@ def leituras(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
                 prox_30=5200,
                 pessoas_atraso=64,
                 pessoas=1400,
+                dias_vencido=528 * 30,
             ),
             prazo=30,
         ),
@@ -210,14 +215,21 @@ def leituras(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(rp, "fontes", lambda conn, ctx: estado["fontes"])
     monkeypatch.setattr(rp, "em_uma_ida", em_uma_ida)
     monkeypatch.setattr(rp, "feriados", _feriados)
-    monkeypatch.setattr(rp, "farol", lambda conn, c, indicador, ref: PADROES[indicador])
+    # 20 dias de estoque (só com o módulo Distribuidora)
+    monkeypatch.setattr(rp, "cobertura_media", lambda ctx, data: D(20))
+    # o saldo do fluxo de caixa (sem saldo cadastrado: None)
+    estado["saldo"] = None
+    monkeypatch.setattr(fluxo_caixa, "saldo_ate", lambda ctx, ate: estado["saldo"])
+    estado["monkeypatch"] = monkeypatch
     return estado
 
 
 def _montar(
-    pedidos: dict[str, str | None] | None = None, escolhido: date | None = None
+    pedidos: dict[str, str | None] | None = None,
+    escolhido: date | None = None,
+    distribuidora: bool = False,
 ) -> Conteudo:
-    return rp.montar(_ctx(), escolhido, CARGA, pedidos or {})
+    return rp.montar(_ctx(distribuidora), escolhido, CARGA, pedidos or {})
 
 
 def _cartao(c: Conteudo, id_: str) -> Any:
@@ -249,317 +261,326 @@ def test_posicao_d2_e_fins_de_mes(leituras: dict[str, Any]) -> None:
     assert pos.fins[0] == date(2025, 10, 31)
     assert pos.fins[-1] == date(2026, 9, 30)
     assert len(pos.limites) == 12
+    # o começo dos 5 meses fechados do minigráfico
+    assert pos.inicios == [date(2026, m, 1) for m in (5, 6, 7, 8, 9)]
 
 
 def test_chance_de_receber() -> None:
-    def chance(pago: int | None) -> Any:
+    def chance(pago: int | None) -> tuple[str, str | None]:
         historico = None if pago is None else D(100)
         p = rp.pessoas_das_linhas(
             [_pessoa("1", "X", historico=historico, historico_pago=D(pago or 0))]
         )[0][0]
-        return rp.chance(p)
+        return rp._chance(p)
 
-    assert chance(95).pill == PillComRotulo(status="saudavel", rotulo="Alta")
-    assert chance(75).pill == PillComRotulo(status="atencao", rotulo="Média")
-    assert chance(10).pill == PillComRotulo(status="critico", rotulo="Baixa")
-    assert chance(None).valor == "sem histórico"
-    # o front ordena a pílula pelo `ordem`; sem histórico vai para o fim
-    assert [chance(x).ordem for x in (95, 75, 10, None)] == [3, 2, 1, None]
+    assert chance(95) == ("Alta", "saudavel")
+    assert chance(90) == ("Alta", "saudavel")
+    assert chance(75) == ("Média", "atencao")
+    assert chance(10) == ("Baixa", "critico")
+    assert chance(None) == ("sem histórico", None)
 
 
 def test_opcoes_de_vendedor_pelo_nome_do_cadastro() -> None:
-    o = rp.opcoes_vendedor(["2", "1", "3"], {"1": "DIEGO ALVES", "3": "Diego Alves"})
+    o = rp.opcoes_vendedor(["2", "1", "3"], {"1": "DIEGO ALVES", "2": None})
     assert o is not None
     assert [(x.id, x.rotulo) for x in o.filtro.opcoes] == [
         ("todos", "Todos"),
         ("diego-alves", "Diego Alves"),
-        ("diego-alves-3", "Diego Alves"),
         ("vendedor-2", "Vendedor 2"),
+        ("vendedor-3", "Vendedor 3"),
     ]
-    assert o.valores["diego-alves-3"] == ("3",)
+    assert o.valores["diego-alves"] == ("1",)
     assert rp.opcoes_vendedor([], {}) is None
 
 
-def test_status_da_semana_e_da_safra() -> None:
-    assert rp.status_semana(D(100), D(100)) == "saudavel"
-    assert rp.status_semana(D(120), D(100)) == "atencao"
-    assert rp.status_semana(D(140), D(100)) == "critico"
-    assert rp.status_semana(D(140), None) is None
-    assert rp.status_safra(D(10), D(10)) == "saudavel"
-    assert rp.status_safra(D(11), D(10)) == "atencao"
-    assert rp.status_safra(D(12), D(10)) == "critico"
+IDS = ["caixa", "contas", "prazos", "safra", "inad12", "idade", "ciclo"]
+IDS_MODULO = ["modulo-distribuidora", "cobrar", "limite"]
 
 
-# ---------- a tela ----------
+def test_tela_completa_sem_o_modulo(leituras: dict[str, Any]) -> None:
+    corpo = _payload(_montar())
 
-
-def test_tela_completa(leituras: dict[str, Any]) -> None:
-    c = _montar()
-    corpo = _payload(c)
-
-    assert [f["id"] for f in corpo["filtros"]] == ["vendedor", "atraso"]
-    assert [k.rotulo for k in c.kpis] == [
+    # sem unidade da Distribuidora: sem o filtro de atraso e sem o módulo
+    assert [f["id"] for f in corpo["filtros"]] == ["vendedor"]
+    assert corpo["kpis"] == []
+    assert [c["id"] for c in corpo["cartoes"]] == IDS
+    assert [c["tipo"] for c in corpo["cartoes"]] == [
+        "rp-cascata",
+        "rp-lados",
+        "rp-prazos",
+        "rp-safra",
+        "rp-inad12",
+        "rp-idade",
+        "rp-ciclo",
+    ]
+    assert [d["rotulo"] for d in corpo["destaques"]] == [
         "A receber em 30 dias",
         "A pagar em 30 dias",
         "Inadimplência",
     ]
-    assert c.kpis[0].contexto == "títulos emitidos, vencimento de 13/10 a 12/11"
-    pagar = c.kpis[1]
-    assert pagar.contexto == "de 13/10 a 12/11, só o que está lançado: 50% da média paga"
-    assert pagar.status == "atencao"
-    inad = c.kpis[2]
-    # 528 de 7.130 em aberto
-    assert inad.valor.valor == D("7.41")
-    assert inad.contexto == "média de 12 meses: 5,3%"
-    assert [x.id for x in c.cartoes] == [
-        "proximos-dias",
-        "contas-receber-pagar",
-        "quem-cobrar",
-        "pagar-semana",
-        "inadimplencia-safra",
-        "inadimplencia-12-meses",
-        "idade-vencidos",
-        "prazos",
-        "limite-credito",
-    ]
-    # sem vendedor escolhido, uma ida só: vendedores e a leitura principal juntos
+    assert all(d["padrao"] == "vgx" for d in corpo["destaques"])
+    # as leituras numa ida só
     assert leituras["chamadas"] == [
-        ["cadastro", "clientes", "codigos", "fornecedores", "pagar", "receber"],
+        ["cadastro", "clientes", "codigos", "fornecedores", "pagar", "receber"]
     ]
 
 
-def test_com_vendedor_escolhido_a_leitura_espera_a_lista(leituras: dict[str, Any]) -> None:
-    # o vendedor pedido é conferido contra a lista antes de filtrar a leitura: duas idas
-    _montar(pedidos={"vendedor": "diego-alves"})
-    assert leituras["chamadas"] == [
-        ["cadastro", "codigos"],
-        ["clientes", "fornecedores", "pagar", "receber"],
+def test_com_o_modulo_distribuidora(leituras: dict[str, Any]) -> None:
+    corpo = _payload(_montar(distribuidora=True))
+
+    assert [f["id"] for f in corpo["filtros"]] == ["vendedor", "atraso"]
+    assert [c["id"] for c in corpo["cartoes"]] == IDS + IDS_MODULO
+    modulo = corpo["cartoes"][len(IDS)]
+    assert modulo["tipo"] == "rp-modulo"
+    assert modulo["rotulo"] == "Módulo Distribuidora"
+    # o estoque entra no ciclo
+    ciclo = next(c for c in corpo["cartoes"] if c["id"] == "ciclo")
+    assert ciclo["hoje"]["apoio"] == "estoque + receber − pagar"
+    venda = ciclo["hoje"]["linhas"][0]
+    assert [e["tom"] for e in venda["etapas"]] == ["estoque", "recebimento"]
+    # 20 de estoque + 30 de recebimento − 24 de pagamento
+    preso = ciclo["hoje"]["linhas"][2]["etapas"][0]
+    assert (preso["de"], preso["ate"], preso["rotulo"]) == (24, 50, "Preso 26 d")
+    assert ciclo["mensal"]["serie"]["valores"][-1] == 26
+
+
+def test_destaques(leituras: dict[str, Any]) -> None:
+    receber, pagar, inad = _payload(_montar())["destaques"]
+
+    assert receber["valor"] == {"valor": 5200.0, "unidade": "brl", "compacto": False}
+    assert receber["curto"] == "carteira R$ 7 mil"
+    assert "status" not in receber
+    assert receber["tendencia"]["real"] == [5300.0, 5300.0, 5300.0, 5300.0, 5300.0, 5200.0]
+    # 3.000 lançados contra a mediana de 6.000: 50%, atenção
+    assert pagar["curto"] == "50% da mediana paga"
+    assert pagar["status"] == "atencao"
+    assert "Faltam lançar R$ 3 mil" in pagar["explicacao"]
+    # 528 ÷ 7.130 = 7,4% contra a média 5,25% (11 meses de 5% e um de 8%): +2,1 p.p., crítico
+    assert inad["valor"]["valor"] == pytest.approx(7.41, abs=0.01)
+    assert inad["delta"] == "+2,1 p.p."
+    assert inad["deltaRuim"] is True
+    assert inad["status"] == "critico"
+    assert inad["curto"] == "média de 12 meses 5,3%"
+    assert len(inad["tendencia"]["real"]) == 6
+
+
+def test_cascata_pela_mediana_paga(leituras: dict[str, Any]) -> None:
+    caixa = _payload(_montar())["cartoes"][0]
+
+    assert caixa["janelaPadrao"] == 2
+    assert caixa["telaDestino"] == "fluxo-caixa"
+    assert caixa["legenda"]["falta"] == "Contas a lançar, pela mediana paga"
+    j30 = caixa["janelas"][2]
+    assert j30["receber"]["valor"] == 5200
+    assert j30["pagar"]["valor"] == 3000
+    # 6.000 pagos por mês: faltam 3.000 em 30 dias
+    assert j30["falta"]["valor"] == 3000
+    # sem saldo: o fim é a sobra da janela
+    assert j30["fim"]["lancado"]["texto"] == "entra mais do que sai"
+
+
+def test_lados(leituras: dict[str, Any]) -> None:
+    contas = _payload(_montar())["cartoes"][1]
+    receber, pagar = contas["lados"]
+
+    assert [f["id"] for f in receber["faixas"]] == [
+        "mais_90",
+        "ate_90",
+        "ate_60",
+        "ate_30",
+        "compensando",
+        "a_vencer",
     ]
+    # o em compensação zerado fica (o quadro apaga); o a vencer não tem quadro
+    assert receber["faixas"][4]["valor"] == 0
+    assert receber["faixas"][5]["quadro"] is False
+    assert receber["faixas"][0]["quadro"] is True
+    assert receber["faixas"][0]["vencido"] is True
+    assert receber["vencido"]["valor"]["valor"] == 528
+    assert receber["vencido"]["texto"] == "7,4% da carteira · 64 clientes"
+    maiores = receber["maiores"]
+    assert maiores["colunas"] == ["Cliente", "Vencido", "A vencer", "Total", "%"]
+    assert maiores["linhas"][0]["nome"] == "Mercantil Aurora"
+    assert maiores["linhas"][0]["vencido"] == 58200
+    assert maiores["linhas"][0]["aVencer"] == 83800
+    # no a pagar, sem faixa de compensação, e o aviso do lançado
+    assert "compensando" not in [f["id"] for f in pagar["faixas"]]
+    assert pagar["alerta"]["texto"] == "só 50% lançado"
+    assert pagar["maiores"]["linhas"][0]["vencido"] is None
 
 
-def test_janelas_com_o_alerta_de_dado_incompleto(leituras: dict[str, Any]) -> None:
-    janelas = _cartao(_montar(), "proximos-dias")
-    assert isinstance(janelas, CartaoJanelas)
-    trinta = janelas.janelas[2]
+def test_prazos(leituras: dict[str, Any]) -> None:
+    prazos = _payload(_montar())["cartoes"][2]
 
-    # as datas da janela no título: de hoje até hoje + N dias
-    assert [j.titulo for j in janelas.janelas] == [
-        "Próximos 7 dias (13/10 a 20/10)",
-        "Próximos 15 dias (13/10 a 28/10)",
-        "Próximos 30 dias (13/10 a 12/11)",
+    assert [g["rotulo"] for g in prazos["grupos"]] == ["A receber", "A pagar"]
+    rotulos = [i["rotulo"] for g in prazos["grupos"] for i in g["itens"]]
+    assert rotulos == [
+        "Prazo médio vencido",
+        "Prazo médio de recebimento",
+        "Prazo médio vencido a pagar",
+        "Prazo médio de pagamento",
     ]
-    assert [(x.rotulo, x.valor.valor, x.tipo) for x in trinta.linhas] == [
-        ("A receber", 5200, None),
-        ("A pagar", -3000, None),
-        ("Sobra no período", 2200, "total"),
-    ]
-    assert janelas.alerta is not None
-    assert janelas.alerta.texto[1].texto == "50% da média paga"
+    pagamento = prazos["grupos"][1]["itens"][1]
+    # no pagamento, menos dias é pior: 24 contra a média 24
+    assert pagamento["valor"]["valor"] == 24
+    assert pagamento["delta"] == "na média"
+    vencido = prazos["grupos"][0]["itens"][0]
+    # hoje: 15.840 ÷ 528 = 30 dias; média: 20
+    assert vencido["valor"]["valor"] == 30
+    assert vencido["delta"] == "+10 dias"
+    assert vencido["status"] == "critico"
+    assert vencido["deltaRuim"] is True
+    recebimento = prazos["grupos"][0]["itens"][1]
+    assert recebimento["valor"]["valor"] == 30
+    assert recebimento["delta"] == "na média"
 
 
-def test_dois_lados(leituras: dict[str, Any]) -> None:
-    cartao = _cartao(_montar(), "contas-receber-pagar")
-    assert isinstance(cartao, CartaoDoisLados)
-    receber, pagar = cartao.lados
+def test_safra_com_a_media_de_12_meses(leituras: dict[str, Any]) -> None:
+    safra = _payload(_montar())["cartoes"][3]
 
-    assert receber.total == "em aberto: R$ 7 mil"
-    assert [k.rotulo for k in receber.kpis] == ["Vencido", "Prazo médio", "Clientes em atraso"]
-    assert receber.kpis[1].contexto == "média de 12 meses: 30"
-    assert receber.kpis[2].contexto == "4,6% dos 1400 clientes com título em aberto"
-    assert [(i.rotulo, i.status) for i in receber.idade] == [
-        ("A vencer", "saudavel"),
-        ("1 a 30 dias", "atencao"),
-        ("31 a 60", "critico"),
-        ("61 a 90", "critico"),
-        ("Mais de 90", "critico"),
-    ]
-    # o a vencer fica só na barra, nos dois lados; as outras faixas não mandam o campo
-    for lado in (receber, pagar):
-        assert [i.so_na_barra for i in lado.idade] == [True, None, None, None, None]
-    assert (receber.rotulo_participacao, pagar.rotulo_participacao) == (
-        "da carteira",
-        "do total",
-    )
-    assert receber.maiores[0].nome == "Mercantil Aurora"
-    assert receber.maiores[0].etiqueta == "vencido"
-    assert receber.maiores[1].nome == "Cliente 11"
-    assert receber.observacao is None
-    assert pagar.alerta == "lançado: 50% da média paga"
-    assert pagar.maiores[0].nome == "Frigorífico Boi Bom"
-    # a pagar sem vencido: a faixa vazia fica sem status
-    assert pagar.idade[2].status is None
+    assert len(safra["linhas"]) == 6
+    assert safra["linhas"][0]["mes"] == "abr-26"
+    # setembro ainda não fez 15 dias (30/09 + 15 = 15/10 > 13/10): tudo null; agosto fez 15
+    # e 30 dias, não 60
+    assert {c["valor"] for c in safra["linhas"][-1]["celulas"]} == {None}
+    agosto = safra["linhas"][-2]["celulas"]
+    assert agosto[0]["valor"] is not None
+    assert agosto[1]["valor"] is not None
+    assert agosto[2] == {"valor": None, "status": None}
+    assert safra["vazio"] == "—"
+    assert [x["status"] for x in safra["legenda"]] == ["saudavel", "atencao", "critico"]
 
 
-def test_em_compensacao_ganha_faixa_e_quadro_no_a_receber(leituras: dict[str, Any]) -> None:
-    # 400 do a receber e 300 do a pagar venceram há menos de 2 dias úteis (D+2)
-    leituras["receber"][0]["v"] = _carteira(
-        a_vencer=6202, compensando=400, ate_30=320, ate_60=98, ate_90=52, mais_90=58
-    )
-    leituras["pagar"][0]["v"] = _carteira(a_vencer=4574, compensando=300, ate_30=40, prox_30=3000)
-    cartao = _cartao(_montar(), "contas-receber-pagar")
-    receber, pagar = cartao.lados
+def test_status_da_safra_nas_fronteiras() -> None:
+    from app.telas.regras_m38 import status_safra
 
-    # no a receber, sai do a vencer e tem quadro (não é só da barra)
-    assert [(i.rotulo, i.valor.valor, i.status, i.so_na_barra) for i in receber.idade[:3]] == [
-        ("A vencer", 6202, "saudavel", True),
-        ("Em compensação", 400, "saudavel", None),
-        ("1 a 30 dias", 320, "atencao", None),
-    ]
-    assert sum(i.participacao for i in receber.idade) == pytest.approx(D(100), abs=D("0.3"))
-    # o total da carteira não muda
-    assert receber.total == "em aberto: R$ 7 mil"
-    # no a pagar, continua dentro do a vencer
-    assert [(i.rotulo, i.valor.valor) for i in pagar.idade[:2]] == [
-        ("A vencer", 4874),
-        ("1 a 30 dias", 40),
-    ]
+    assert status_safra(D(10), D(10)) == "saudavel"
+    assert status_safra(D("11.5"), D(10)) == "atencao"
+    assert status_safra(D("11.6"), D(10)) == "critico"
 
 
-def test_quem_cobrar_mostra_ate_20_clientes(leituras: dict[str, Any]) -> None:
-    assert rp.QUEM_COBRAR == 20
-    muitos = [
-        _pessoa(str(100 + n), f"Cliente {n}", vencido=D(1000 - n), atraso=10, ordem_cobrar=n)
-        for n in range(1, 26)
-    ]
-    antes = list(CLIENTES)
-    CLIENTES[:] = muitos
-    try:
-        tabela = _cartao(_montar(), "quem-cobrar")
-    finally:
-        CLIENTES[:] = antes
-    assert len(tabela.linhas) == 20
-    assert tabela.linhas[-1].celulas[0].valor == "Cliente 20"
+def test_inad12_e_idade(leituras: dict[str, Any]) -> None:
+    cartoes = {c["id"]: c for c in _payload(_montar())["cartoes"]}
+    inad = cartoes["inad12"]
+    assert len(inad["serie"]["rotulos"]) == 13
+    assert inad["serie"]["titulos"][-1] == "out-26 · até 13/10"
+    assert inad["serie"]["media"]["rotulo"] == "5,3%"
+    assert inad["serie"]["marcos"][0]["i"] == 0
+    assert inad["legenda"]["atual"] == "Outubro, até 13/10"
+
+    idade = cartoes["idade"]
+    assert [s["tom"] for s in idade["series"]] == ["warn", "c1", "c2", "c3"]
+    assert len(idade["totais"]) == 12
+    # o primeiro mês: 50 vencidos, 35 de 1 a 30 dias (70%)
+    assert idade["totais"][0] == 50
+    assert idade["series"][0]["participacoes"][0] == 70
 
 
 def test_quem_cobrar(leituras: dict[str, Any]) -> None:
-    tabela = _cartao(_montar(), "quem-cobrar")
-    assert isinstance(tabela, CartaoTabela)
-    aurora, sem_nome = tabela.linhas
+    cobrar = next(
+        c for c in _payload(_montar(distribuidora=True))["cartoes"] if c["id"] == "cobrar"
+    )
 
-    assert [c.rotulo for c in tabela.colunas][-1] == "Vendedor"
-    assert aurora.celulas[0].etiqueta == "parou de comprar"
-    assert aurora.celulas[2].fundo == "saudavel"
-    assert aurora.celulas[3].pill == PillComRotulo(status="atencao", rotulo="Média")
-    assert aurora.celulas[4].valor == "Diego"
-    assert sem_nome.celulas[0].etiqueta is None
-    assert sem_nome.celulas[2].fundo == "critico"
-    assert sem_nome.celulas[4].valor == "Vendedor 2"
-    assert tabela.filtros == [
-        FiltroTabela(coluna=3, rotulo="Chance", todos="Todas as chances"),
-        FiltroTabela(coluna=4, rotulo="Vendedor", todos="Todos os vendedores"),
-    ]
-    assert tabela.ordenar is None
-
-
-def test_pagar_por_semana(leituras: dict[str, Any]) -> None:
-    cartao = _cartao(_montar(), "pagar-semana")
-    assert isinstance(cartao, CartaoBarrasHorizontais)
-
-    assert [i.sub for i in cartao.itens][:2] == ["13/10 a 19/10", "20/10 a 26/10"]
-    # média paga por semana: 6.000 × 12 ÷ 52 ≈ 1.385
-    assert [i.status for i in cartao.itens] == ["saudavel", "saudavel", "saudavel", "critico"]
-    assert cartao.chamada is not None
-    assert cartao.chamada.texto[0].texto == "Semana 4 (03/11 a 09/11): R$ 2 mil a pagar"
-
-
-def test_safra_ainda_nao(leituras: dict[str, Any]) -> None:
-    tabela = _cartao(_montar(), "inadimplencia-safra")
-    agosto, setembro = tabela.linhas[-2:]
-    # as safras ficam em sequência: o cabeçalho não ordena
-    assert tabela.ordenar is False
-
-    assert agosto.celulas[0].valor == "ago-26"
-    assert agosto.celulas[1].valor.valor == D("10.20")
-    assert agosto.celulas[3].valor == "ainda não"
-    assert all(c.valor == "ainda não" for c in setembro.celulas[1:])
-
-
-def test_series_de_12_meses(leituras: dict[str, Any]) -> None:
-    c = _montar()
-    linhas = _cartao(c, "inadimplencia-12-meses").graficos[0].grafico
-    assert linhas.marcadores[0].rotulo == "8,0%"
-    assert linhas.referencia.rotulo == "média de 12 meses 5,3%"
-    idade = _cartao(c, "idade-vencidos").graficos[0].grafico
-    assert idade.paleta == "atraso"
-    assert [s.nome for s in idade.series] == list(rp.FAIXAS_SERIE)
-    prazos = _cartao(c, "prazos").graficos[0].grafico
-    assert [s.rotulo_fim for s in prazos.series] == ["Pagamento, 24 d", "Recebimento, 30 d"]
-    # 12 meses cruzam anos: o rótulo do eixo é o mesmo da dica ("out-25")
-    for grafico in (linhas, prazos):
-        assert grafico.titulos is not None
-        assert grafico.rotulos == grafico.titulos
-    assert "-" in idade.rotulos[0]
-    # sem estoque a custo não há prazo de estoque: o ciclo de caixa (só no demo) não sai
-    assert "ciclo-caixa" not in [x.id for x in c.cartoes]
+    assert cobrar["colunas"] == ["Cliente", "Vencido", "Atraso", "Chance", "Vendedor"]
+    aurora, sem_nome = cobrar["linhas"]
+    assert aurora["motivo"] == "parou de comprar"
+    assert (aurora["chance"], aurora["chanceStatus"]) == ("Média", "atencao")
+    assert aurora["vendedor"] == "Diego"
+    assert sem_nome["nome"] == "Cliente 11"
+    assert sem_nome["chanceStatus"] is None
+    assert sem_nome["motivo"] is None
+    assert cobrar["botoes"]["todos"] == "Ver todos os 2"
+    assert cobrar["primeiras"] == 2
 
 
 def test_limite_de_credito(leituras: dict[str, Any]) -> None:
-    tabela = _cartao(_montar(), "limite-credito")
-    (linha,) = tabela.linhas
-    assert linha.celulas[0].etiqueta == "título vencido"
-    assert linha.celulas[3].valor.valor == 82000
-
+    limite = next(
+        c for c in _payload(_montar(distribuidora=True))["cartoes"] if c["id"] == "limite"
+    )
+    assert limite["linhas"] == [
+        {
+            "nome": "Mercantil Aurora",
+            "motivo": "tem título vencido",
+            "limite": 60000,
+            "aberto": 142000,
+            "excesso": 82000,
+        }
+    ]
+    # sem limite no cadastro, o Quem cobrar fica sozinho na fileira
     leituras["fontes"] = _fontes(limite=False)
-    assert "limite-credito" not in [x.id for x in _montar().cartoes]
+    corpo = _payload(_montar(distribuidora=True))
+    assert [c["id"] for c in corpo["cartoes"]][-2:] == ["modulo-distribuidora", "cobrar"]
+    assert corpo["cartoes"][-1]["largura"] == 12
 
 
-def test_filtro_de_vendedor_tira_o_a_pagar_das_janelas(leituras: dict[str, Any]) -> None:
-    c = _montar({"vendedor": "diego-alves", "atraso": "ate-30"})
-    janelas = _cartao(c, "proximos-dias")
-
-    assert [x.rotulo for x in janelas.janelas[0].linhas] == ["A receber"]
-    assert janelas.alerta is None
-    assert c.kpis[0].contexto == "títulos do vendedor, vencimento de 13/10 a 12/11"
-    assert _cartao(c, "contas-receber-pagar").lados[0].titulo == "Contas a receber do vendedor"
+def test_filtro_de_vendedor_tira_a_cascata(leituras: dict[str, Any]) -> None:
+    corpo = _payload(_montar({"vendedor": "diego-alves"}))
+    assert "caixa" not in [c["id"] for c in corpo["cartoes"]]
+    assert corpo["cartoes"][0]["lados"][0]["titulo"] == "Contas a receber do vendedor"
 
 
 def test_sem_vendedor_nos_titulos(leituras: dict[str, Any]) -> None:
     leituras["fontes"] = _fontes(vendedor=False)
-    c = _montar()
-    assert [f.id for f in c.filtros] == ["atraso"]
-    assert [x.rotulo for x in _cartao(c, "quem-cobrar").colunas][-1] == "Chance"
-    # sem a coluna Vendedor, sem o filtro dela
-    assert [f.rotulo for f in _cartao(c, "quem-cobrar").filtros] == ["Chance"]
-    with pytest.raises(HTTPException):
-        _montar({"vendedor": "diego-alves"})
+    corpo = _payload(_montar(distribuidora=True))
+    assert [f["id"] for f in corpo["filtros"]] == ["atraso"]
+    cobrar = next(c for c in corpo["cartoes"] if c["id"] == "cobrar")
+    assert "Vendedor" not in cobrar["colunas"]
+    assert {ln["vendedor"] for ln in cobrar["linhas"]} == {"—"}
 
 
 def test_so_a_receber(leituras: dict[str, Any]) -> None:
     leituras["fontes"] = _fontes(pagar=False)
-    c = _montar()
-    assert [k.rotulo for k in c.kpis] == ["A receber em 30 dias", "Inadimplência"]
-    assert "pagar-semana" not in [x.id for x in c.cartoes]
-    # sem o par (a pagar por semana), "Quem cobrar" ocupa a linha inteira
-    assert _cartao(c, "quem-cobrar").largura == 12
-    assert _cartao(c, "inadimplencia-safra").largura == 7
-    assert _cartao(c, "inadimplencia-12-meses").largura == 5
+    corpo = _payload(_montar())
+    ids = [c["id"] for c in corpo["cartoes"]]
+    # sem o a pagar: sem cascata e sem ciclo
+    assert "caixa" not in ids
+    assert "ciclo" not in ids
+    assert [d["rotulo"] for d in corpo["destaques"]] == ["A receber em 30 dias", "Inadimplência"]
 
 
 def test_filtro_desconhecido_422(leituras: dict[str, Any]) -> None:
-    for pedidos in ({"atraso": "mais-120"}, {"vendedor": "ninguem"}):
+    for pedidos in ({"vendedor": "fulano"}, {"atraso": "ontem"}):
         with pytest.raises(HTTPException) as erro:
-            _montar(pedidos)
-        assert erro.value.detail == "Filtro inválido."
-
-
-def test_sem_titulos_vem_vazio(leituras: dict[str, Any]) -> None:
-    leituras["fontes"] = rp.Fontes([], [], [], [], [])
-    c = _montar()
-    assert (c.filtros, c.kpis, c.cartoes) == ([], [], [])
+            _montar(pedidos, distribuidora=True)
+        assert erro.value.status_code == 422
+    # sem o módulo, o filtro de atraso não existe
     with pytest.raises(HTTPException):
         _montar({"atraso": "ate-30"})
 
 
-def test_mes_fechado_usa_o_fim_do_mes(
-    leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    posicoes: list[date] = []
-    original = rp.posicao
+def test_sem_titulos_vem_vazio(leituras: dict[str, Any]) -> None:
+    leituras["fontes"] = rp.Fontes([], [], [], [], [])
+    assert _montar().cartoes == []
+    with pytest.raises(HTTPException):
+        _montar({"vendedor": "x"})
 
-    def posicao(conn: Any, ctx: Any, hoje: date) -> rp.Posicao:
-        posicoes.append(hoje)
-        return original(conn, ctx, hoje)
 
-    monkeypatch.setattr(rp, "posicao", posicao)
-    _montar(escolhido=date(2026, 8, 1))
-    assert posicoes == [date(2026, 8, 31)]
+def test_mes_fechado_usa_o_fim_do_mes(leituras: dict[str, Any]) -> None:
+    visto: dict[str, Any] = {}
+    real = rp.posicao
+
+    def posicao(conn: Any, ctx: Any, hoje: date) -> Any:
+        visto["hoje"] = hoje
+        return real(conn, ctx, hoje)
+
+    leituras["monkeypatch"].setattr(rp, "posicao", posicao)
+    rp.montar(_ctx(), date(2026, 8, 1), CARGA, {})
+    assert visto["hoje"] == date(2026, 8, 31)
+
+
+def test_cascata_com_o_saldo_do_fluxo_de_caixa(leituras: dict[str, Any]) -> None:
+    leituras["saldo"] = fluxo_caixa.SaldoCaixa(dia=date(2026, 10, 12), valor=D(1000), minimo=D(500))
+    caixa = _payload(_montar())["cartoes"][0]
+
+    assert caixa["saldo"]["valor"] == 1000
+    assert caixa["minimo"] == {"valor": 500, "rotulo": "caixa mínimo R$ 500"}
+    assert caixa["legenda"]["saldo"] == "Saldo hoje"
+    # 30 dias: 1.000 + 5.200 − 3.000
+    j30 = caixa["janelas"][2]
+    assert j30["fim"]["lancado"]["valor"]["valor"] == 3200
+    assert j30["fim"]["lancado"]["texto"] == "caixa no fim"
+    # com filtro de vendedor, sem cascata e sem ler o saldo
+    leituras["saldo"] = None
+    assert "caixa" not in [
+        c["id"] for c in _payload(_montar({"vendedor": "diego-alves"}))["cartoes"]
+    ]

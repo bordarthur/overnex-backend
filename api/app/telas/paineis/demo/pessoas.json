@@ -17,86 +17,129 @@
       }
     ]
   },
-  "destaques": [],
-  "kpis": [
+  "destaques": [
     {
+      "padrao": "vgx",
       "rotulo": "Colaboradores",
       "valor": {
         "valor": 127,
         "unidade": "qtd"
       },
-      "contexto": "eram 125 em outubro de 2025"
+      "curto": "125 em out/25",
+      "explicacao": "Colaboradores · eram 125 em outubro de 2025",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [128, 132, 124, 127, 127, 127],
+        "unidade": "qtd"
+      }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Folha com encargos",
       "valor": {
         "valor": 820000,
         "unidade": "brl"
       },
-      "contexto": "11,8% do faturamento; média de 11 meses 11,4%",
-      "status": "atencao"
+      "curto": "11,8% do faturamento",
+      "status": "atencao",
+      "explicacao": "Folha com encargos · 11,8% do faturamento; média de 11 meses 11,4%"
     },
     {
-      "rotulo": "Faturamento por colaborador",
+      "padrao": "vgx",
+      "rotulo": "Receita por pessoa",
       "valor": {
         "valor": 54724,
         "unidade": "brl",
         "casasMil": 1
       },
-      "contexto": "por mês; R$ 53,1 mil em outubro de 2025",
-      "status": "saudavel"
+      "delta": "+3%",
+      "curto": "vs. out/25",
+      "status": "saudavel",
+      "explicacao": "Faturamento por colaborador · por mês; R$ 53,1 mil em outubro de 2025",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [53594, 51136, 53710, 55984, 52677, 54724],
+        "unidade": "brl"
+      }
     },
     {
-      "rotulo": "Custo médio por pessoa",
+      "padrao": "vgx",
+      "rotulo": "Custo por pessoa",
       "valor": {
         "valor": 6457,
         "unidade": "brl",
         "casasMil": 1
       },
-      "contexto": "salário, encargos, ajuda de custo e premiação"
+      "curto": "Média mensal",
+      "explicacao": "Custo médio por pessoa · salário, encargos, ajuda de custo e premiação"
     }
   ],
+  "kpis": [],
   "apoios": [],
   "cartoes": [
     {
+      "tipo": "pes-mudancas",
       "id": "mudou-na-equipe",
-      "tipo": "destaques",
       "largura": 12,
       "titulo": "O que mudou na equipe",
-      "subtitulo": "Os fatos do mês, para ler em 10 segundos",
       "itens": [
         {
-          "categoria": "Saídas",
-          "titulo": "Logística perdeu 7 pessoas em junho",
-          "texto": "O pico do ano. Em 12 meses foram 26 saídas no setor.",
-          "status": "critico"
+          "padrao": "vgx",
+          "rotulo": "Saídas",
+          "valor": {
+            "valor": 7,
+            "unidade": "qtd"
+          },
+          "curto": "Logística · junho",
+          "status": "critico",
+          "explicacao": "Logística perdeu 7 pessoas em junho. O pico do ano. Em 12 meses foram 26 saídas no setor."
         },
         {
-          "categoria": "Rotatividade",
-          "titulo": "29% em 12 meses",
-          "texto": "Quase 1 em cada 3 vagas foi reposta no ano.",
-          "status": "critico"
+          "padrao": "vgx",
+          "rotulo": "Rotatividade",
+          "valor": {
+            "valor": 29,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "curto": "Em 12 meses",
+          "status": "critico",
+          "explicacao": "29% em 12 meses. Quase 1 em cada 3 vagas foi reposta no ano."
         },
         {
-          "categoria": "Tempo de casa",
-          "titulo": "31% com menos de 1 ano",
-          "texto": "Muita gente nova: treinamento e integração pesam.",
-          "status": "atencao"
+          "padrao": "vgx",
+          "rotulo": "Tempo de casa",
+          "valor": {
+            "valor": 31,
+            "unidade": "pct",
+            "casas": 0
+          },
+          "curto": "Com menos de 1 ano",
+          "status": "atencao",
+          "explicacao": "31% com menos de 1 ano. Muita gente nova: treinamento e integração pesam."
         },
         {
-          "categoria": "Produtividade",
-          "titulo": "R$ 54,7 mil por pessoa",
-          "texto": "Cada colaborador gera 3% a mais que em outubro de 2025.",
-          "status": "saudavel"
+          "padrao": "vgx",
+          "rotulo": "Produtividade",
+          "valor": {
+            "valor": 54724,
+            "unidade": "brl",
+            "casasMil": 1
+          },
+          "curto": "Por pessoa no mês",
+          "status": "saudavel",
+          "explicacao": "R$ 54,7 mil por pessoa. Cada colaborador gera 3% a mais que em outubro de 2025."
         }
       ]
     },
     {
-      "id": "faturamento-por-colaborador",
       "tipo": "numero-grafico",
+      "id": "faturamento-por-colaborador",
       "largura": 12,
       "titulo": "Faturamento por colaborador",
       "subtitulo": "Quanto de faturamento cada pessoa da equipe gera por mês",
+      "cabecalho": "vgx",
+      "explicacao": "O faturamento do mês é dividido pelo número de colaboradores. O tracejado indica a média do período.",
       "numero": {
         "valor": {
           "valor": 54724,
@@ -180,69 +223,84 @@
       }
     },
     {
+      "tipo": "pes-composicao",
       "id": "colaboradores-por-setor",
-      "tipo": "graficos",
       "largura": 12,
       "titulo": "Colaboradores por setor",
-      "subtitulo": "Total no topo de cada barra",
-      "graficos": [
+      "subtitulo": "Cada coluna representa 100% da equipe do mês. O total acima e os números nas faixas indicam pessoas.",
+      "explicacao": "Passe sobre uma coluna ou toque nela para ver quantas pessoas trabalhavam em cada setor e a participação de cada um na equipe daquele mês.",
+      "unidade": "qtd",
+      "rotulos": [
+        "out/25",
+        "nov/25",
+        "dez/25",
+        "jan/26",
+        "fev/26",
+        "mar/26",
+        "abr/26",
+        "mai/26",
+        "jun/26",
+        "jul/26",
+        "ago/26",
+        "set/26"
+      ],
+      "titulos": [
+        "out/25 · 125 pessoas",
+        "nov/25 · 124 pessoas",
+        "dez/25 · 127 pessoas",
+        "jan/26 · 128 pessoas",
+        "fev/26 · 129 pessoas",
+        "mar/26 · 125 pessoas",
+        "abr/26 · 128 pessoas",
+        "mai/26 · 132 pessoas",
+        "jun/26 · 124 pessoas",
+        "jul/26 · 127 pessoas",
+        "ago/26 · 127 pessoas",
+        "set/26 · 127 pessoas"
+      ],
+      "totais": [125, 124, 127, 128, 129, 125, 128, 132, 124, 127, 127, 127],
+      "series": [
         {
-          "grafico": {
-            "tipo": "empilhado",
-            "unidade": "qtd",
-            "rotulos": [
-              "out-25",
-              "nov-25",
-              "dez-25",
-              "jan-26",
-              "fev-26",
-              "mar-26",
-              "abr-26",
-              "mai-26",
-              "jun-26",
-              "jul-26",
-              "ago-26",
-              "set-26"
-            ],
-            "rotulosNasBarras": true,
-            "totais": [125, 124, 127, 128, 129, 125, 128, 132, 124, 127, 127, 127],
-            "series": [
-              {
-                "nome": "Logística",
-                "valores": [67, 66, 69, 68, 70, 70, 74, 78, 73, 74, 73, 73]
-              },
-              {
-                "nome": "Comercial",
-                "valores": [31, 32, 32, 32, 30, 28, 29, 29, 27, 28, 29, 29]
-              },
-              {
-                "nome": "Administrativo",
-                "valores": [6, 5, 6, 9, 9, 9, 12, 12, 11, 12, 12, 12]
-              },
-              {
-                "nome": "Expedição",
-                "valores": [10, 10, 10, 10, 11, 11, 10, 10, 10, 10, 10, 10]
-              },
-              {
-                "nome": "Estoque",
-                "valores": [6, 6, 6, 4, 4, 4, 0, 0, 0, 0, 0, 0]
-              },
-              {
-                "nome": "Financeiro",
-                "valores": [5, 5, 4, 5, 5, 3, 3, 3, 3, 3, 3, 3]
-              }
-            ]
-          }
+          "nome": "Logística",
+          "valores": [67, 66, 69, 68, 70, 70, 74, 78, 73, 74, 73, 73],
+          "participacoes": [53.6, 53.2, 54.3, 53.1, 54.3, 56, 57.8, 59.1, 58.9, 58.3, 57.5, 57.5]
+        },
+        {
+          "nome": "Comercial",
+          "valores": [31, 32, 32, 32, 30, 28, 29, 29, 27, 28, 29, 29],
+          "participacoes": [24.8, 25.8, 25.2, 25, 23.3, 22.4, 22.7, 22, 21.8, 22, 22.8, 22.8]
+        },
+        {
+          "nome": "Administrativo",
+          "valores": [6, 5, 6, 9, 9, 9, 12, 12, 11, 12, 12, 12],
+          "participacoes": [4.8, 4, 4.7, 7, 7, 7.2, 9.4, 9.1, 8.9, 9.4, 9.4, 9.4]
+        },
+        {
+          "nome": "Expedição",
+          "valores": [10, 10, 10, 10, 11, 11, 10, 10, 10, 10, 10, 10],
+          "participacoes": [8, 8.1, 7.9, 7.8, 8.5, 8.8, 7.8, 7.6, 8.1, 7.9, 7.9, 7.9]
+        },
+        {
+          "nome": "Estoque",
+          "valores": [6, 6, 6, 4, 4, 4, 0, 0, 0, 0, 0, 0],
+          "participacoes": [4.8, 4.8, 4.7, 3.1, 3.1, 3.2, 0, 0, 0, 0, 0, 0]
+        },
+        {
+          "nome": "Financeiro",
+          "valores": [5, 5, 4, 5, 5, 3, 3, 3, 3, 3, 3, 3],
+          "participacoes": [4, 4, 3.1, 3.9, 3.9, 2.4, 2.3, 2.3, 2.4, 2.4, 2.4, 2.4]
         }
       ]
     },
     {
-      "id": "setor-mes-a-mes",
       "tipo": "graficos",
+      "id": "setor-mes-a-mes",
       "largura": 12,
-      "colunas": 3,
       "titulo": "Cada setor, mês a mês",
       "subtitulo": "Escala própria em cada gráfico, para mostrar a variação",
+      "cabecalho": "vgx",
+      "explicacao": "Os valores são pessoas na folha de cada mês. Compare meses dentro do mesmo setor. Cada gráfico tem sua própria escala.",
+      "colunas": 3,
       "graficos": [
         {
           "titulo": "Logística",
@@ -385,7 +443,7 @@
               }
             ]
           },
-          "cor": 0
+          "cor": 4
         },
         {
           "titulo": "Comercial",
@@ -528,7 +586,7 @@
               }
             ]
           },
-          "cor": 1
+          "cor": 6
         },
         {
           "titulo": "Administrativo",
@@ -671,7 +729,7 @@
               }
             ]
           },
-          "cor": 2
+          "cor": 0
         },
         {
           "titulo": "Expedição",
@@ -814,7 +872,7 @@
               }
             ]
           },
-          "cor": 3
+          "cor": 5
         },
         {
           "titulo": "Estoque",
@@ -957,7 +1015,7 @@
               }
             ]
           },
-          "cor": 4
+          "cor": 1
         },
         {
           "titulo": "Financeiro",
@@ -1100,20 +1158,22 @@
               }
             ]
           },
-          "cor": 5
+          "cor": 2
         }
       ]
     },
     {
-      "id": "cargos-salarios",
       "tipo": "tabela",
-      "largura": 7,
-      "variante": "compacta",
+      "id": "cargos-salarios",
+      "largura": 6,
       "titulo": "Cargos e salários",
+      "subtitulo": "Agregado por cargo. Nomes só no perfil de RH.",
+      "cabecalho": "vgx",
+      "explicacao": "O salário médio resume a remuneração por cargo. O custo mensal inclui encargos. A identificação individual depende da permissão do perfil.",
+      "variante": "compacta",
       "nomes": {
         "rotulo": "Mostrar nomes"
       },
-      "subtitulo": "Agregado por cargo. Nomes só no perfil de RH.",
       "colunas": [
         {
           "rotulo": "Cargo"
@@ -1492,11 +1552,13 @@
       ]
     },
     {
-      "id": "folha-por-setor",
       "tipo": "barras-horizontais",
-      "largura": 5,
+      "id": "folha-por-setor",
+      "largura": 6,
       "titulo": "Folha por setor",
       "subtitulo": "Setembro, com encargos, e custo por pessoa",
+      "cabecalho": "vgx",
+      "explicacao": "As barras comparam a despesa com encargos dos setores apresentados em setembro. Abaixo do setor estão o quadro e o custo por pessoa.",
       "escala": {
         "unidade": "brl"
       },
@@ -1529,11 +1591,13 @@
       ]
     },
     {
-      "id": "admissoes-turnover",
       "tipo": "graficos",
+      "id": "admissoes-turnover",
       "largura": 12,
       "titulo": "Admissões, desligamentos e turnover",
       "subtitulo": "Entrada e saída de nomes na folha e o turnover de cada mês contra a média",
+      "cabecalho": "vgx",
+      "explicacao": "Escolha o setor para atualizar os dois gráficos. As colunas mostram entradas e saídas. A linha mostra a rotatividade mensal em percentual.",
       "legenda": [
         {
           "nome": "Admissões",
@@ -3524,11 +3588,13 @@
       ]
     },
     {
-      "id": "turnover-por-setor",
       "tipo": "barras-horizontais",
+      "id": "turnover-por-setor",
       "largura": 6,
       "titulo": "Turnover por setor",
       "subtitulo": "Saídas em 12 meses sobre a média de pessoas do setor",
+      "cabecalho": "vgx",
+      "explicacao": "O percentual divide as saídas em 12 meses pelo número médio de pessoas do setor no período.",
       "escala": {
         "unidade": "pct",
         "casas": 0
@@ -3567,11 +3633,13 @@
       ]
     },
     {
-      "id": "tempo-de-casa",
       "tipo": "barras-horizontais",
+      "id": "tempo-de-casa",
       "largura": 6,
       "titulo": "Tempo de casa",
       "subtitulo": "Quanto tempo cada pessoa está na empresa, pelo primeiro mês na folha",
+      "cabecalho": "vgx",
+      "explicacao": "Cada percentual representa a parcela da equipe naquela faixa de permanência, contada desde o primeiro mês na folha.",
       "escala": {
         "unidade": "pct",
         "casas": 0
@@ -3600,11 +3668,13 @@
       ]
     },
     {
-      "id": "produtividade-por-setor",
       "tipo": "lista-detalhe",
+      "id": "produtividade-por-setor",
       "largura": 12,
       "titulo": "Produtividade por setor",
       "subtitulo": "Um indicador por setor. Clique num setor para ver os 12 meses; o tracejado é a média.",
+      "cabecalho": "vgx",
+      "explicacao": "Selecione uma linha para acompanhar os 12 meses. Cada setor tem seu próprio indicador e unidade. O tracejado representa a média.",
       "colunas": [
         {
           "rotulo": "Setor"

@@ -258,17 +258,21 @@ def test_vendas_do_mes(client: TestClient) -> None:
     vendido = corpo["destaques"][0]
     assert vendido["rotulo"] == "Vendido até 09/10"
     assert vendido["valor"]["valor"] == 3500
+    assert vendido["padrao"] == "vgx"
+    assert vendido["curto"].startswith("meta até hoje R$ ")
+    assert [d["rotulo"] for d in corpo["destaques"]][1:3] == ["Meta do mês", "Projeção do mês"]
     # outubro/2026: 21 dias úteis (12/10 é feriado); até 09/10, 7
-    assert vendido["contexto"] == "7 de 21 dias úteis; 35,0% da meta"
-    projecao = corpo["destaques"][1]
+    assert corpo["destaques"][1]["curto"].startswith("35,0% feito")
+    projecao = corpo["destaques"][2]
     assert projecao["valor"]["valor"] == 10500  # 500 por dia × 21
     apoios = {a["rotulo"]: a["valor"]["valor"] for a in corpo["apoios"]}
     assert apoios["Pedidos"] == 5
     assert apoios["Ticket por pedido"] == 700
     ids = [c["id"] for c in corpo["cartoes"]]
-    assert ids[0] == "andamento-mes"
+    assert ids[0] == "andamento"
     assert "canais" in ids
-    assert "linhas-produto" in ids
+    assert "linhas" in ids
+    assert all(c["tipo"].startswith("vd-") for c in corpo["cartoes"])
 
 
 @pytest.mark.usefixtures("paineis_do_bruno")
@@ -276,11 +280,13 @@ def test_vendas_filtros_mudam_os_numeros(client: TestClient) -> None:
     varejo = client.get(VENDAS, params={"canal": "varejo"}, headers=auth(OID_B)).json()
     assert varejo["destaques"][0]["valor"]["valor"] == 1000
     # meta do varejo: só a do V2
-    assert varejo["destaques"][0]["contexto"].endswith("25,0% da meta")
+    assert varejo["destaques"][1]["curto"].startswith("25,0% feito")
 
     aves = client.get(VENDAS, params={"linha": "aves"}, headers=auth(OID_B)).json()
     assert aves["destaques"][0]["valor"]["valor"] == 1200
-    assert "meta" not in aves["destaques"][0]["contexto"]
+    # sem meta com filtro de linha
+    assert "Meta do mês" not in [d["rotulo"] for d in aves["destaques"]]
+    assert not aves["destaques"][0]["curto"].startswith("meta")
 
     r = client.get(VENDAS, params={"linha": "suinos"}, headers=auth(OID_B))
     assert r.status_code == 422
@@ -290,7 +296,7 @@ def test_vendas_filtros_mudam_os_numeros(client: TestClient) -> None:
 @pytest.mark.usefixtures("paineis_do_bruno")
 def test_vendas_de_mes_fechado(client: TestClient) -> None:
     corpo = client.get(VENDAS, params={"mes": "2026-09"}, headers=auth(OID_B)).json()
-    assert [d["rotulo"] for d in corpo["destaques"]] == ["Vendido em setembro", "Meta de setembro"]
+    assert [d["rotulo"] for d in corpo["destaques"]] == ["Vendido em setembro", "Meta do mês"]
     assert corpo["destaques"][0]["valor"]["valor"] == 3000
 
 
@@ -322,12 +328,14 @@ def test_clientes_e_atendimentos(client: TestClient) -> None:
 
     assert corpo["filtros"] == []
     assert "aviso" not in corpo
-    kpis = {k["rotulo"]: k for k in corpo["kpis"]}
+    assert corpo["kpis"] == []
+    topo = {k["rotulo"]: k for k in corpo["destaques"]}
     # 5 pedidos em 7 dias úteis, projetados para 21
-    assert kpis["Atendimentos no mês"]["valor"]["valor"] == 15
-    assert kpis["Ticket médio por atendimento"]["valor"]["valor"] == 700
+    assert topo["Projeção de atendimentos"]["valor"]["valor"] == 15
+    assert topo["Ticket médio"]["valor"]["valor"] == 700
     # P1 tem dois produtos: 6 itens em 5 pedidos
-    assert kpis["Itens por atendimento"]["valor"]["valor"] == 1.2
+    assert topo["Itens por atendimento"]["valor"]["valor"] == 1.2
+    assert all(c["tipo"].startswith("cl-") for c in corpo["cartoes"])
     assert client.get(CLIENTES, params={"canal": "x"}, headers=auth(OID_B)).status_code == 200
 
 
@@ -353,17 +361,18 @@ def test_receber_pagar(client: TestClient) -> None:
     corpo = r.json()
     vendedor = next(f for f in corpo["filtros"] if f["id"] == "vendedor")
     assert [o["rotulo"] for o in vendedor["opcoes"]] == ["Todos", "Ana Ribeiro", "Bruno Lima"]
-    assert corpo["kpis"][0]["rotulo"] == "A receber em 30 dias"
-    lados = next(c for c in corpo["cartoes"] if c["id"] == "contas-receber-pagar")["lados"]
+    assert corpo["kpis"] == []
+    assert corpo["destaques"][0]["rotulo"] == "A receber em 30 dias"
+    lados = next(c for c in corpo["cartoes"] if c["id"] == "contas")["lados"]
     # o título de 800 da V2 venceu em 30/09: em 11/10 está vencido (D+2 em 02/10)
-    assert lados[0]["total"] == "em aberto: R$ 800"
-    assert lados[0]["kpis"][0]["valor"]["valor"] == 800
+    assert lados[0]["total"] == "em aberto R$ 800"
+    assert lados[0]["vencido"]["valor"]["valor"] == 800
 
     # o título da Ana Ribeiro (V1) foi pago
     corpo = client.get(
         RECEBER_PAGAR, headers=auth(OID_B), params={"vendedor": "ana-ribeiro"}
     ).json()
-    assert all(c["id"] != "contas-receber-pagar" for c in corpo["cartoes"])
+    assert all(c["id"] != "contas" for c in corpo["cartoes"])
     assert (
         client.get(RECEBER_PAGAR, headers=auth(OID_B), params={"vendedor": "ninguem"}).status_code
         == 422
@@ -426,12 +435,15 @@ def test_pessoas(client: TestClient) -> None:
     corpo = r.json()
     assert corpo["tela"] == "pessoas"
     assert corpo["filtros"] == []
-    kpis = {k["rotulo"]: k for k in corpo["kpis"]}
+    # padrão M3.8: o topo vem nos destaques (cartões pequenos), os kpis vazios
+    assert corpo["kpis"] == []
+    topo = {k["rotulo"]: k for k in corpo["destaques"]}
+    assert all(k["padrao"] == "vgx" for k in topo.values())
     # "DIANA  LIMA" e "Diana Lima" são a mesma pessoa
-    assert kpis["Colaboradores"]["valor"]["valor"] == 2
-    assert kpis["Folha com encargos"]["valor"]["valor"] == 5600
+    assert topo["Colaboradores"]["valor"]["valor"] == 2
+    assert topo["Folha com encargos"]["valor"]["valor"] == 5600
     # faturado de setembro (3.000) ÷ 2 pessoas
-    assert kpis["Faturamento por colaborador"]["valor"]["valor"] == 1500
+    assert topo["Receita por pessoa"]["valor"]["valor"] == 1500
     folha = next(c for c in corpo["cartoes"] if c["id"] == "folha-por-setor")
     assert [i["rotulo"] for i in folha["itens"]] == ["Comercial", "Logística"]
     # sem folha em outubro (o mês da carga): os números são de setembro
@@ -581,7 +593,9 @@ def test_fluxo_caixa(client: TestClient) -> None:
     corpo = r.json()
     assert corpo["tela"] == "fluxo-caixa"
     assert [o["id"] for o in corpo["filtros"][0]["opcoes"]] == ["mes", "ano"]
-    saldo = corpo["destaques"][0]
+    inicial, saldo = corpo["destaques"][:2]
+    assert (inicial["rotulo"], inicial["valor"]["valor"]) == ("Saldo inicial", 800)
+    assert all(d["padrao"] == "vgx" for d in corpo["destaques"] + corpo["apoios"])
     # 100 + (1.000 − 300) em setembro + (500 − 20) em outubro
     assert saldo["rotulo"] == "Saldo final de outubro"
     assert saldo["valor"]["valor"] == 1280
@@ -615,7 +629,7 @@ def test_fluxo_caixa_mes_e_acumulado(
             "delete from mart.resumo_mensal where cliente_id = %s and tabela = %s",
             (CLIENTE_B, "f_vendas_teste_fluxo"),
         )
-    assert corpo["destaques"][0]["valor"]["valor"] == 800
+    assert corpo["destaques"][1]["valor"]["valor"] == 800
     ano = client.get(FLUXO, params={"visao": "ano"}, headers=auth(OID_B)).json()
     arvore = next(c for c in ano["cartoes"] if c["id"] == "fluxo-realizado")
     assert arvore["colunas"][-1] == {"rotulo": "Acumulado 2026", "total": True}
@@ -634,7 +648,7 @@ def test_fluxo_caixa_projecao(client: TestClient) -> None:
     corpo = client.get(FLUXO, headers=auth(OID_B)).json()
     assert corpo["filtros"][1]["id"] == "projecao"
     assert corpo["filtros"][1]["cartao"] == "saldo-projetado"
-    assert [c["id"] for c in corpo["cartoes"]][:2] == ["saldo-projetado", "origem-projecao"]
+    assert [c["id"] for c in corpo["cartoes"]][:2] == ["saldo-projetado", "provisoes"]
     # D0 = 06/10 (último dia com caixa); sem títulos, o saldo só lançado fica parado
     serie = _cartao(corpo, "saldo-projetado")["graficos"][0]["grafico"]["series"][0]
     assert serie["valores"][0] == 1280

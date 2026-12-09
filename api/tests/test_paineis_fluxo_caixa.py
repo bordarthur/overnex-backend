@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.telas.paineis import fluxo_caixa
-from app.telas.paineis.contrato import CartaoArvoreMensal, CartaoGraficos, GraficoCascata
+from app.telas.paineis.contrato import CartaoArvoreMensal, CartaoGraficos, CartaoPonte
 from app.telas.paineis.fluxo_caixa import Fluxo, classificar, conteudo, fluxo_das_linhas
 from app.telas.plano import Plano, plano_das_linhas
 
@@ -128,22 +128,34 @@ def test_visao_mes_padrao_e_o_ultimo_mes_com_caixa() -> None:
     c = conteudo(_fluxo(), PLANO, None, {})
 
     assert [o.rotulo for o in c.filtros[0].opcoes] == ["Setembro", "Acumulado de 2026"]
-    saldo, fco, variacao = c.destaques
+    inicial, saldo, variacao, fco = c.destaques
+    assert all(getattr(d, "padrao", None) == "vgx" for d in c.destaques)
+    assert (inicial.rotulo, float(inicial.valor.valor)) == ("Saldo inicial", 1240)  # type: ignore[union-attr]
+    assert inicial.curto == "Abertura de setembro"  # type: ignore[union-attr]
+    # o saldo inicial de cada mês com caixa (o caixa começa em junho)
+    assert inicial.tendencia.real == [900, 1000, 1190, 1240]  # type: ignore[union-attr]
     assert (saldo.rotulo, float(saldo.valor.valor)) == ("Saldo final de setembro", 1845)  # type: ignore[union-attr]
-    assert saldo.contexto == "começou o mês em R$ 1 mil"
-    assert (float(fco.valor.valor), fco.contexto, fco.status) == (
+    assert saldo.curto == "começou o mês em R$ 1 mil"  # type: ignore[union-attr]
+    assert (float(fco.valor.valor), fco.curto, fco.status) == (  # type: ignore[union-attr]
         600,
-        "-R$ 50 em agosto",
+        "\u2212R$ 50 em agosto",
         "saudavel",
-    )  # type: ignore[union-attr]
-    assert (float(variacao.valor.valor), variacao.contexto) == (605, "R$ 50 em agosto")  # type: ignore[union-attr]
-    assert [(a.rotulo, float(a.valor.valor)) for a in c.apoios] == [  # type: ignore[union-attr]
-        ("Entradas operacionais", 600),
-        ("Saídas operacionais", 0),
-        ("Financiamentos (FCF)", 0),
-        ("Investimentos (FCI)", 0),
-        ("Sem classificação", 5),
+    )
+    assert fco.regra is not None  # type: ignore[union-attr]
+    assert fco.tendencia.real == [100, 200, -50, 600]  # type: ignore[union-attr]
+    assert (float(variacao.valor.valor), variacao.curto) == (605, "R$ 50 em agosto")  # type: ignore[union-attr]
+    assert [(a.rotulo, float(a.valor.valor), a.curto) for a in c.apoios] == [  # type: ignore[union-attr]
+        ("Entradas operacionais", 600, "Setembro"),
+        ("Saídas operacionais", 0, "Setembro"),
+        ("Financiamentos (FCF)", 0, "Setembro"),
+        ("Investimentos (FCI)", 0, "Setembro"),
+        ("Sem classificação", 5, "Setembro"),
     ]
+    assert c.apoios[0].explicacao == (  # type: ignore[union-attr]
+        "Entradas operacionais em setembro, pela data de compensação."
+    )
+    # sem movimento no mês: 0 na série
+    assert c.apoios[2].tendencia.real == [0, 0, 200, 0]  # type: ignore[union-attr]
     assert c.aviso is not None
     assert c.aviso.tom == "info"
     assert any(t.destaque and t.texto == "R$ 5 de setembro" for t in c.aviso.texto)
@@ -204,23 +216,25 @@ def test_visao_ano_com_coluna_do_acumulado() -> None:
     assert v["saldo-inicial"][-1] == 900
     assert v["saldo-final"][-1] == 1845
     assert v["fco"][-1] == 850
-    saldo, fco, _ = c.destaques
-    assert saldo.contexto == "começou junho em R$ 900"
+    inicial, saldo, _, fco = c.destaques
+    assert inicial.curto == "Abertura de junho"  # type: ignore[union-attr]
+    assert saldo.curto == "começou junho em R$ 900"  # type: ignore[union-attr]
     # 2025 sem caixa: sem comparação
-    assert fco.contexto is None
+    assert fco.curto is None  # type: ignore[union-attr]
+    assert c.apoios[0].curto == "Acumulado de 2026"  # type: ignore[union-attr]
 
 
 def test_cascata_do_saldo_inicial_ao_final() -> None:
     c = conteudo(_fluxo(), PLANO, None, {})
     cartao = _cartoes(c)["saldo-cascata"]
-    assert isinstance(cartao, CartaoGraficos)
+    assert isinstance(cartao, CartaoPonte)
+    assert (cartao.tipo, cartao.largura, cartao.cabecalho) == ("fc-ponte", 6, "vgx")
+    assert cartao.explicacao is not None
     # setembro termina depois do último dia com caixa
     assert cartao.subtitulo is not None
     assert cartao.subtitulo.startswith("Setembro, até 15/09.")
-    g = cartao.graficos[0].grafico
-    assert isinstance(g, GraficoCascata)
     # passos sem valor (financiamento e investimento em setembro) não saem
-    assert [(p.rotulo, float(p.de), float(p.ate)) for p in g.passos] == [
+    assert [(p.rotulo, float(p.de), float(p.ate)) for p in cartao.passos] == [
         ("Saldo inicial", 0, 1240),
         ("Operação", 1240, 1840),
         ("Sem classificação", 1840, 1845),
@@ -245,7 +259,7 @@ def test_geracao_por_mes() -> None:
 def test_sem_saldo_cadastrado_so_o_movimento() -> None:
     c = conteudo(_fluxo(saldos=[]), PLANO, None, {})
     assert "saldo-cascata" not in _cartoes(c)
-    assert [d.rotulo for d in c.destaques] == ["Geração operacional (FCO)", "Variação do caixa"]
+    assert [d.rotulo for d in c.destaques] == ["Variação do caixa", "Geração operacional (FCO)"]
     assert c.aviso is not None
     assert c.aviso.tom == "atencao"
     assert _arvore(c)["saldo-final"] == [None, None, None, None]
@@ -331,9 +345,10 @@ def test_visao_desde_o_primeiro_mes_com_caixa() -> None:
     assert v["saldo-inicial"][-1] == 1000
     # 1.000 + 100 − 30 + 100 + 190 + 50 + 605
     assert v["saldo-final"][-1] == 2015
-    saldo, fco, _ = c.destaques
-    assert saldo.contexto == "começou novembro de 2025 em R$ 1 mil"
-    assert fco.contexto is None
+    inicial, saldo, _, fco = c.destaques
+    assert inicial.curto == "Abertura de novembro de 2025"  # type: ignore[union-attr]
+    assert saldo.curto == "começou novembro de 2025 em R$ 1 mil"  # type: ignore[union-attr]
+    assert fco.curto is None  # type: ignore[union-attr]
     geracao = _cartoes(c)["geracao-caixa"]
     assert isinstance(geracao, CartaoGraficos)
     # só meses com caixa, no máximo 12

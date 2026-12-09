@@ -1424,3 +1424,15 @@ def montar(
     conteudo = montar_conteudo(produtos, secoes, pedidos, carga.data_snapshot, hoje)
     conteudo.frescor = texto
     return conteudo
+
+
+def cobertura_media(ctx: ContextoConsolidado, data: date) -> Decimal | None:
+    """Dias de estoque da empresa (Σ estoque a custo ÷ Σ venda por dia a custo), o mesmo da
+    "Cobertura média" do painel: o trecho de estoque do ciclo de caixa (Receber e pagar).
+    None sem fonte de estoque ou sem venda."""
+    lido = lidos("estoque", lambda: ler_produtos(ctx, data))
+    if lido is None:
+        return None
+    produtos, _ = lido
+    por_dia = _soma(produtos, "venda_dia")
+    return _soma(produtos, "estoque") / por_dia if por_dia > 0 else None

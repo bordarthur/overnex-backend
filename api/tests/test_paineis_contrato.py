@@ -40,7 +40,10 @@ def test_fixture_do_front_valida_e_volta_igual(tela: str) -> None:
     assert payload.model_dump(mode="json", by_alias=True, exclude_defaults=True) == original
 
 
-@pytest.mark.parametrize(("tela", "filtro", "valor"), [("logistica", "devolucao", "motoristas")])
+@pytest.mark.parametrize(
+    ("tela", "filtro", "valor"),
+    [("logistica", "devolucao", "motoristas"), ("fluxo-caixa", "projecao", "provisoes")],
+)
 def test_variante_do_front_valida_e_volta_igual(tela: str, filtro: str, valor: str) -> None:
     # demo/<tela>-<filtro>-<valor>.json: os cartões que mudam com o filtro (cópia da fixture)
     original = json.loads((DEMO / f"{tela}-{filtro}-{valor}.json").read_text("utf-8"))

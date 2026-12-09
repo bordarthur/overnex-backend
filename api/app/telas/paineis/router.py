@@ -543,9 +543,9 @@ def montar(
         frescor=conteudo.frescor,
         filtros=conteudo.filtros,
         aviso=conteudo.aviso,
-        destaques=conteudo.destaques,
+        destaques=list(conteudo.destaques),
         kpis=conteudo.kpis,
-        apoios=conteudo.apoios,
+        apoios=list(conteudo.apoios),
         cartoes=conteudo.cartoes,
         escopo=escopo,
     )

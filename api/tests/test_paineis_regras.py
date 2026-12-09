@@ -17,11 +17,10 @@ from app.core.db import Sessao
 from app.farol.parametro import PADROES
 from app.seguranca.acesso import ContextoConsolidado
 from app.seguranca.auth import UsuarioToken
-from app.telas.calendario import dias_uteis, feriados_nacionais
+from app.telas.calendario import feriados_nacionais, ultimo_dia_do_mes
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis import base, clientes, equipe, vendas
 from app.telas.paineis.contrato import PainelPayload
-from app.telas.paineis.formato import brl
 from app.telas.visao_geral.contra_referencia import rotulos_meses
 from app.telas.visao_geral.vendas import TabelaDoCliente
 
@@ -29,6 +28,7 @@ D = Decimal
 CARGA = UltimaCarga(data_snapshot=date(2026, 10, 13), fim=None)
 OUTUBRO = date(2026, 10, 1)
 ULTIMA_VENDA = date(2026, 10, 9)
+SETEMBRO_20 = date(2026, 9, 20)
 
 
 def _ctx() -> ContextoConsolidado:
@@ -113,8 +113,7 @@ def leituras(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
         monkeypatch.setattr(modulo, "fontes", lambda conn, ctx: FONTES)
         monkeypatch.setattr(modulo, "ler_inicio", ler_inicio)
         monkeypatch.setattr(modulo, "feriados", _feriados)
-    for modulo in (vendas, equipe):
-        monkeypatch.setattr(modulo, "farol", lambda conn, c, indicador, ref: PADROES[indicador])
+    monkeypatch.setattr(equipe, "farol", lambda conn, c, indicador, ref: PADROES[indicador])
     monkeypatch.setattr(base, "feriados", _feriados)
     monkeypatch.setattr(clientes, "_parametro", lambda conn, ctx, chave, mes: None)
     return chamadas
@@ -222,11 +221,17 @@ def test_curva_de_rampa_media_dos_melhores_nos_primeiros_meses() -> None:
     assert equipe.curva_de_rampa(["a"], OUTUBRO, primeiros, inicio, atingimento) is None
 
 
-def _produto(codigo: str, valor: int, custo: int) -> clientes.Produto:
-    return clientes.Produto(codigo, codigo, "Bovinos", D(valor), D(custo), D(valor), D(valor))
+def _produto(
+    codigo: str, valor: int, custo: int, recente: int | None = None, ultima: date | None = None
+) -> clientes.Produto:
+    r = D(valor) if recente is None else D(recente)
+    serie = {m: D(valor) / 12 for m in _meses(12)}
+    return clientes.Produto(
+        codigo, codigo, "Bovinos", D(valor), D(custo), r, D(valor), serie, ultima or SETEMBRO_20
+    )
 
 
-def test_curva_abc_e_cortes_da_margem() -> None:
+def test_curva_abc() -> None:
     produtos = [
         _produto("p1", 700, 600),
         _produto("p2", 150, 90),
@@ -238,71 +243,92 @@ def test_curva_abc_e_cortes_da_margem() -> None:
     assert curva is not None
     # p1 começa em 0%; p2 em 70%: ainda A; p3 em 85%: B; p4 em 95%: C
     assert [i.classe for i in curva] == ["A", "A", "B", "C", "C"]
+    assert [i.rank for i in curva] == [1, 2, 3, 4, 5]
     assert curva[-1].acumulado == 100
+    cv = clientes.curvas(curva)
+    # inteiros que somam 100 em cada linha
+    for coluna in (cv.pct_itens, cv.pct_receita, cv.pct_margem):
+        assert coluna is not None
+        assert sum(coluna.values()) == 100
+    assert cv.pct_itens == {"A": 40, "B": 20, "C": 40}
 
-    tercos = clientes.cortes_margem(curva, None)
-    assert tercos.tercos
-    assert [tercos.classe(i.p.margem) for i in curva] == ["C", "B", "B", "A", "A"]
-    fixos = clientes.cortes_margem(curva, {"a": 33, "b": 27})
-    assert (fixos.a, fixos.b, fixos.tercos) == (D(33), D(27), False)
-    assert fixos.classe(D("30")) == "B"
 
-
-def test_faixas_de_valor() -> None:
-    padrao = list(clientes.FAIXAS_PADRAO)
-    assert clientes.rotulos_faixas(padrao) == [
+def test_faixas_de_ticket() -> None:
+    assert clientes.rotulos_faixas([D(1500), D(3000), D(6000)]) == [
+        "Até R$ 1.500",
+        "R$ 1.500 a 3 mil",
+        "R$ 3 a 6 mil",
+        "Acima de R$ 6 mil",
+    ]
+    assert clientes.rotulos_faixas([D(500), D(2000), D(5000), D(10000)]) == [
         "Até R$ 500",
         "R$ 500 a 2 mil",
         "R$ 2 a 5 mil",
         "R$ 5 a 10 mil",
         "Acima de R$ 10 mil",
     ]
+    assert clientes.rotulos_faixas([D(40), D(80), D(160)])[0] == "Até R$ 40"
     assert clientes.limites_faixas({"limites": [100, 1000]}) == [D(100), D(1000)]
-    # fora de ordem ou inválido: o padrão
-    assert clientes.limites_faixas({"limites": [1000, 100]}) == padrao
-    assert clientes.limites_faixas("x") == padrao
+    # sem o parâmetro, fora de ordem ou inválido: as faixas saem do ticket médio
+    assert clientes.limites_faixas(None) is None
+    assert clientes.limites_faixas({"limites": [1000, 100]}) is None
+    assert clientes.limites_faixas("x") is None
 
 
 # ---------- Vendas ----------
 
+# venda de cada dia útil nos meses anteriores, por dia da semana (segunda a sexta)
+VENDA_SEMANA = (D(180), D(170), D(150), D(160), D(170))
 
-def _dias_uteis_ate(dia: date) -> list[date]:
-    fer = _feriados(None, None, OUTUBRO, dia)
-    d, dias = OUTUBRO, []
-    while d <= dia:
+
+def _uteis(mes: date, ate: date | None = None) -> list[date]:
+    fim = ate or ultimo_dia_do_mes(mes)
+    fer = _feriados(None, None, mes, fim)
+    d, dias = mes, []
+    while d <= fim:
         if d.weekday() < 5 and d not in fer:
             dias.append(d)
         d += timedelta(days=1)
     return dias
 
 
+def _dias_uteis_ate(dia: date) -> list[date]:
+    return _uteis(OUTUBRO, dia)
+
+
 def _dados_vendas() -> vendas.DadosVendas:
     dados = vendas.DadosVendas()
-    for i, dia in enumerate(_dias_uteis_ate(ULTIMA_VENDA)):
-        dados.dias[dia] = (D(100 + 10 * i), D(5))
-    total = sum((v for v, _ in dados.dias.values()), D(0))
-    dados.meses[OUTUBRO] = vendas.MesVendas(total, total * D("0.7"), D(30), 40, 20)
-    for k, m in enumerate(_meses(12)):
-        dados.meses[m] = vendas.MesVendas(D(3000 + k), D(2000), D(90), 100, 30)
+    for m in _meses(12):
+        for d in _uteis(m):
+            v = VENDA_SEMANA[d.weekday()]
+            dados.dias[d] = vendas.DiaVendas(v, v * D("0.7"), D(5), 4, 3)
+        total = sum(
+            (x.valor for dia, x in dados.dias.items() if dia >= m and dia.month == m.month), D(0)
+        )
+        pedidos = sum(
+            x.pedidos for dia, x in dados.dias.items() if dia >= m and dia.month == m.month
+        )
+        dados.meses[m] = vendas.MesVendas(total, total * D("0.7"), D(90), pedidos, 30)
         dados.linhas[(m, "BOVINOS")] = (D(2000), D(1500))
         dados.linhas[(m, "Aves")] = (D(1000), D(600))
+    for i, dia in enumerate(_dias_uteis_ate(ULTIMA_VENDA)):
+        v = D(100 + 10 * i)
+        dados.dias[dia] = vendas.DiaVendas(v, v * D("0.7"), D(5), 4, 3)
+        dados.produtos[dia] = [
+            vendas.ProdutoDoDia("Picanha", D(12), v * D("0.4")),
+            vendas.ProdutoDoDia("Alcatra", D(8), v * D("0.3")),
+        ]
+    total = sum((x.valor for dia, x in dados.dias.items() if dia >= OUTUBRO), D(0))
+    dados.meses[OUTUBRO] = vendas.MesVendas(total, total * D("0.7"), D(30), 28, 20)
     dados.linhas[(OUTUBRO, "BOVINOS")] = (total * D("0.6"), total * D("0.5"))
     dados.linhas[(OUTUBRO, "Aves")] = (total * D("0.4"), total * D("0.2"))
     dados.por_vendedor = {"1": total * D("0.5"), "2": total * D("0.3"), "3": total * D("0.2")}
-    # mês anterior: 30 clientes, metade até o 6º dia útil
+    # mês anterior: 30 clientes, metade até o 7º dia útil
     dados.novos_anterior = {date(2026, 9, 2): 15, date(2026, 9, 25): 15}
-    # 7 dias úteis até 09/10; em setembro (feriado em 07/09), o 7º é 10/09
-    dados.dias_anterior = {
-        date(2026, 9, 2): D(100),
-        date(2026, 9, 10): D(200),
-        date(2026, 9, 11): D(999),
-    }
     return dados
 
 
-def test_vendas_monta_o_painel_e_passa_os_filtros(
-    leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _ler(monkeypatch: pytest.MonkeyPatch, leituras: dict[str, Any]) -> vendas.DadosVendas:
     dados = _dados_vendas()
 
     def ler_dados(conn: Any, ctx: Any, f: Any, mes: date, vend: Any, linhas: Any) -> Any:
@@ -310,95 +336,172 @@ def test_vendas_monta_o_painel_e_passa_os_filtros(
         return dados
 
     monkeypatch.setattr(vendas, "ler_dados", ler_dados)
-    conteudo = vendas.montar(_ctx(), None, CARGA, {"canal": "varejo"})
-    corpo = _payload("vendas", conteudo)
+    return dados
 
-    # canal varejo → os vendedores do varejo; sem linha
-    mes, vend, linhas = leituras["vendas"]
-    assert mes == OUTUBRO
+
+IDS_VENDAS = [
+    "andamento",
+    "fatores",
+    "ritmo",
+    "outros-meses",
+    "linhas",
+    "canais",
+    "doze-meses",
+    "participacao",
+]
+
+
+def test_vendas_abaixo_da_meta_monta_os_cartoes_do_padrao(
+    leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dados = _ler(monkeypatch, leituras)
+    corpo = _payload("vendas", vendas.montar(_ctx(), None, CARGA, {}))
+
+    assert leituras["vendas"] == (OUTUBRO, None, None)
+    total = dados.meses[OUTUBRO].valor  # 910 em 7 dias úteis
+    du_mes = len(_uteis(OUTUBRO))
+    projecao = total / 7 * du_mes
+    meta = D(3100)
+    assert [d["rotulo"] for d in corpo["destaques"]] == [
+        "Vendido até 09/10",
+        "Meta do mês",
+        "Projeção do mês",
+        "Nova meta diária",
+    ]
+    assert all(d["padrao"] == "vgx" for d in corpo["destaques"] + corpo["apoios"])
+    vendido, meta_mes, proj, nova = corpo["destaques"]
+    assert vendido["valor"] == {"valor": float(total), "unidade": "brl", "compacto": False}
+    assert vendido["curto"].startswith("meta até hoje R$ ")
+    assert vendido["deltaRuim"] is True
+    assert len(vendido["tendencia"]["real"]) == 6
+    assert meta_mes["progresso"]["max"] == pytest.approx(3410)
+    assert "status" not in meta_mes
+    assert proj["valor"]["valor"] == pytest.approx(float(projecao), abs=0.01)
+    assert proj["status"] == "critico"
+    assert proj["delta"].startswith("−")
+    assert nova["curto"].startswith("hoje vende R$ ")
+    assert [a["rotulo"] for a in corpo["apoios"]] == [
+        "Pedidos",
+        "Ticket por pedido",
+        "Margem bruta",
+        "Pedidos por cliente",
+    ]
+
+    assert [c["id"] for c in corpo["cartoes"]] == IDS_VENDAS
+    assert [c["tipo"] for c in corpo["cartoes"]] == [f"vd-{i}" for i in IDS_VENDAS]
+    cartoes = {c["id"]: c for c in corpo["cartoes"]}
+
+    andamento = cartoes["andamento"]
+    visao = andamento["visoes"][0]
+    assert [t["estilo"] for t in visao["regua"]["trechos"]] == ["real", "proj", "falta"]
+    assert visao["regua"]["fim"] == "Supermeta R$ 3 mil"
+    ac = visao["acumulado"]
+    assert len(ac["meta"]) == len(andamento["dias"]) == 31
+    assert ac["meta"][-1] == 3100
+    assert ac["supermeta"][-1] == 3410
+    assert ac["hoje"] == 8
+    assert ac["realizado"][8] == float(total)
+    assert ac["realizado"][9] is None
+    assert ac["previsto"][:8] == [None] * 8
+    assert ac["previsto"][-1] == pytest.approx(float(projecao), abs=1)
+    assert ac["necessario"][-1] == 3100
+    assert andamento["dias"][11]["titulo"] == "12/10 · seg · feriado"
+    assert andamento["dias"][2]["titulo"] == "03/10 · sáb · sem venda"
+
+    ritmo = cartoes["ritmo"]
+    passados = [d for d in ritmo["dias"] if not d.get("futuro")]
+    futuros = [d for d in ritmo["dias"] if d.get("futuro")]
+    assert len(passados) == 7
+    assert len(futuros) == du_mes - 7
+    assert sum(d["meta"] for d in ritmo["dias"]) == pytest.approx(3100, abs=len(ritmo["dias"]))
+    # a nova meta dos dias que faltam soma o que falta
+    assert sum(d["valor"] for d in futuros) == pytest.approx(float(meta - total), abs=len(futuros))
+    assert ritmo["subiu"] is True
+    assert all(d["subiu"] for d in futuros)
+    assert futuros[0]["marca"] == "pós-feriado"
+    assert futuros[0]["titulo"] == "13/10 · ter · pós-feriado · falta vender"
+    assert [d["marca"] for d in futuros[-2:]] == ["fim do mês", "fim do mês"]
+    detalhe = passados[0]["detalhe"]
+    assert detalhe["titulo"] == "Quinta, 01/10"
+    assert [n["rotulo"] for n in detalhe["numeros"]] == [
+        "Vendido",
+        "Meta do dia",
+        "Pedidos",
+        "Clientes",
+        "Ticket por pedido",
+    ]
+    assert detalhe["itens"]["linhas"][0][0] == "Picanha"
+
+    outros = cartoes["outros-meses"]
+    assert [m["id"] for m in outros["modos"]] == ["uteis", "corridos"]
+    uteis = outros["modos"][0]
+    assert uteis["tituloAte"] == "Até o 7º dia útil"
+    assert len(uteis["meses"]) == 12
+    # os meses anteriores fecharam acima da meta (3.400 e tanto contra 3.100)
+    assert all(m["bateu"] for m in uteis["meses"])
+    assert uteis["atual"]["atual"] is True
+    assert uteis["falta"] == float(meta - total)
+
+    fatores = cartoes["fatores"]
+    assert fatores["titulo"] == "Por que a meta escorrega"
+    assert [f["nome"] for f in fatores["fatores"]] == [
+        "Clientes que compram no mês",
+        "Pedidos por cliente",
+        "Ticket por pedido",
+    ]
+    assert fatores["equacao"] == "Faturamento = clientes × pedidos por cliente × ticket"
+
+    linhas = cartoes["linhas"]
+    assert [ln["nome"] for ln in linhas["linhas"]] == ["Bovinos", "Aves"]
+    assert linhas["linhas"][0]["part"] == 60
+    assert linhas["total"]["part"] == 100
+    assert linhas["total"]["difPart"] is None
+
+    doze = cartoes["doze-meses"]
+    assert len(doze["vendas"]["meses"]) == 13
+    assert doze["vendas"]["meses"][-1]["projecao"] is True
+
+    part = cartoes["participacao"]
+    assert [s["nome"] for s in part["series"]] == ["Bovinos", "Aves"]
+    for i in range(len(part["rotulos"])):
+        assert sum(s["valores"][i] for s in part["series"]) == 100
+
+
+def test_vendas_acima_da_meta_no_canal(
+    leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _ler(monkeypatch, leituras)
+    corpo = _payload("vendas", vendas.montar(_ctx(), None, CARGA, {"canal": "varejo"}))
+
+    # canal varejo → os vendedores do varejo; meta 800 + 600 + 700 = 2.100, abaixo da projeção
+    _mes, vend, linhas = leituras["vendas"]
     assert sorted(vend) == ["2", "3", "4"]
     assert linhas is None
     assert [f["id"] for f in corpo["filtros"]] == ["canal", "linha"]
-    assert [o["id"] for o in corpo["filtros"][1]["opcoes"]] == ["todas", "aves", "bovinos"]
-
-    total = dados.meses[OUTUBRO].valor
-    du_mes = dias_uteis(
-        OUTUBRO, date(2026, 10, 31), _feriados(None, None, OUTUBRO, date(2026, 10, 31))
-    )
-    du = len(_dias_uteis_ate(ULTIMA_VENDA))
-    vendido, projecao, necessario = corpo["destaques"]
-    assert vendido["rotulo"] == "Vendido até 09/10"
-    assert vendido["valor"]["valor"] == float(total)
-    assert projecao["valor"]["valor"] == pytest.approx(float(total / du * du_mes), abs=0.01)
-    # meta do varejo: 800 + 600 + 700
-    meta = D(2100)
-    assert necessario["valor"]["valor"] == pytest.approx(
-        float((meta - total) / (du_mes - du)), abs=0.01
-    )
-    ids = [c["id"] for c in corpo["cartoes"]]
-    assert ids == [
-        "andamento-mes",
-        "fatores-meta",
-        "ritmo-dia",
-        "linhas-produto",
-        "canais",
-        "vendas-12-meses",
-        "participacao-linhas",
-    ]
-    andamento = corpo["cartoes"][0]
-    assert [v["id"] for v in andamento["visoes"]] == ["valor", "volume"]
-    # sem supermeta
-    assert {s["estilo"] for s in andamento["visoes"][0]["grafico"]["series"]} == {
-        "meta",
-        "projecao",
-        "realizado",
-    }
-    canais = corpo["cartoes"][4]
-    assert [i["nome"] for i in canais["itens"]] == ["Varejo"]
-    # o farol das linhas ordena pelo `ordem`: o mais grave primeiro na ordem decrescente
-    gravidade = {"critico": 3, "atencao": 2, "saudavel": 1}
-    farois = [ln["celulas"][-1] for ln in corpo["cartoes"][3]["linhas"]]
-    assert farois
-    for celula in farois:
-        assert celula.get("ordem") == gravidade.get(celula.get("pill"))
-
-    estat = {e["rotulo"]: e for e in andamento["estatisticas"]}
-    # sem supermeta; "Vendido em setembro" saiu
-    assert list(estat) == [
-        "Dias úteis",
-        "Ritmo atual",
-        "Necessário para a meta",
-        "Melhor e pior dia",
-        "No mesmo dia de setembro",
-    ]
-    melhor_pior = estat["Melhor e pior dia"]
-    assert melhor_pior["valor"] == "R$ 160 · R$ 100"
-    assert melhor_pior["partes"] == [
-        {"valor": 160.0, "unidade": "brl"},
-        {"valor": 100.0, "unidade": "brl"},
-    ]
-    assert melhor_pior["contexto"] == "09/10 e 01/10"
-    # setembro até 10/09: 100 + 200; hoje: 910
-    mesmo_dia = estat["No mesmo dia de setembro"]
-    assert mesmo_dia["valor"]["valor"] == 300
-    assert mesmo_dia["contexto"] == "+R$ 610 contra hoje"
-    assert mesmo_dia["status"] == "saudavel"
+    cartoes = {c["id"]: c for c in corpo["cartoes"]}
+    visao = cartoes["andamento"]["visoes"][0]
+    assert "falta" not in {t["estilo"] for t in visao["regua"]["trechos"]}
+    assert visao["acumulado"]["necessario"] is None
+    ritmo = cartoes["ritmo"]
+    assert ritmo["subiu"] is False
+    assert ritmo["rotulos"]["necessario"].endswith("(a meta não baixa)")
+    futuros = [d for d in ritmo["dias"] if d.get("futuro")]
+    # a meta não baixa: a nova meta é a própria meta do dia
+    assert all(d["valor"] == d["meta"] for d in futuros)
+    assert [i["nome"] for i in cartoes["canais"]["itens"]] == ["Varejo"]
+    assert corpo["destaques"][2]["status"] == "saudavel"
 
 
 def test_vendas_com_filtro_de_linha_tira_a_meta(
     leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(vendas, "ler_dados", lambda *a: _dados_vendas())
+    _ler(monkeypatch, leituras)
     corpo = _payload("vendas", vendas.montar(_ctx(), None, CARGA, {"linha": "bovinos"}))
 
-    ids = [c["id"] for c in corpo["cartoes"]]
-    assert "fatores-meta" not in ids
-    assert "linhas-produto" not in ids
-    assert "participacao-linhas" not in ids
-    assert "da meta" not in corpo["destaques"][0]["contexto"]
-    # o ritmo fica sozinho na fileira
-    ritmo = next(c for c in corpo["cartoes"] if c["id"] == "ritmo-dia")
-    assert ritmo["largura"] == 12
+    # sem meta: os cartões contra a meta saem; o topo compara com a média de 12 meses
+    assert corpo["cartoes"] == []
+    assert [d["rotulo"] for d in corpo["destaques"]] == ["Vendido até 09/10", "Projeção do mês"]
+    assert corpo["destaques"][0]["curto"].startswith("média R$ ")
 
 
 def test_vendas_filtro_invalido_422(leituras: dict[str, Any]) -> None:
@@ -410,86 +513,55 @@ def test_vendas_filtro_invalido_422(leituras: dict[str, Any]) -> None:
 def test_vendas_mes_fechado_sem_projecao(
     leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(vendas, "ler_dados", lambda *a: _dados_vendas())
+    _ler(monkeypatch, leituras)
     novembro = UltimaCarga(data_snapshot=date(2026, 11, 20), fim=None)
     corpo = _payload("vendas", vendas.montar(_ctx(), OUTUBRO, novembro, {}))
 
-    rotulos = [d["rotulo"] for d in corpo["destaques"]]
-    assert rotulos == ["Vendido em outubro", "Meta de outubro"]
+    assert [d["rotulo"] for d in corpo["destaques"]] == ["Vendido em outubro", "Meta do mês"]
+    ids = [c["id"] for c in corpo["cartoes"]]
+    assert "outros-meses" not in ids
     andamento = corpo["cartoes"][0]
-    assert "projecao" not in {t["estilo"] for t in andamento["regua"]["trechos"]}
-    # mês fechado: setembro inteiro (3.011) contra outubro (910)
-    anterior = andamento["estatisticas"][-1]
-    assert anterior["rotulo"] == "Vendido em setembro"
-    assert anterior["valor"]["valor"] == 3011
-    assert anterior["contexto"] == "−R$ 2 mil contra outubro"
-    assert anterior["status"] == "atencao"
+    assert [t["estilo"] for t in andamento["visoes"][0]["regua"]["trechos"]] == ["real", "falta"]
+    assert andamento["visoes"][0]["regua"]["trechos"][1]["rotulo"] == "Abaixo da meta"
+    ritmo = next(c for c in corpo["cartoes"] if c["id"] == "ritmo")
+    assert not any(d.get("futuro") for d in ritmo["dias"])
 
 
-def _calculo(supermeta: Decimal | None) -> vendas.Calculo:
-    # 10 de 20 dias úteis: projeção = 2 × vendido = 6,54 mi
-    mp = base.MesPainel(
-        mes=OUTUBRO,
-        ultimo_dia=date(2026, 10, 14),
-        fechado=False,
-        feriados=frozenset(),
-        du_mes=20,
-        du_passados=10,
+def test_meta_do_dia_soma_a_meta_e_pesa_o_pos_feriado() -> None:
+    uteis = _uteis(OUTUBRO)
+    fer = frozenset(_feriados(None, None, OUTUBRO, date(2026, 10, 31)))
+    metas = vendas.metas_do_dia(D(2100), uteis, {}, fer)
+    assert sum(metas.values()) == pytest.approx(D(2100))
+    # sem peso de semana: o dia depois do feriado (13/10) vale 12% mais que um dia comum, e os
+    # dois últimos dias úteis, 6% mais
+    comum = metas[date(2026, 10, 14)]
+    assert metas[date(2026, 10, 13)] / comum == pytest.approx(D("1.12"))
+    assert metas[date(2026, 10, 30)] / comum == pytest.approx(D("1.06"))
+    # com peso: segunda (1,2) contra quarta (0,8)
+    pesado = vendas.metas_do_dia(D(2100), uteis, {0: D("1.2"), 2: D("0.8")}, fer)
+    assert pesado[date(2026, 10, 5)] / pesado[date(2026, 10, 7)] == pytest.approx(D("1.5"))
+
+
+def test_pesos_da_semana_pela_venda_media() -> None:
+    dados = _dados_vendas()
+    pesos = vendas.pesos_da_semana(
+        dados.dias, _meses(3), lambda d: d.weekday() < 5 and d not in feriados_nacionais(2026)
     )
-    atual = vendas.MesVendas(D(3_270_000), D(0), D(0), 1, 1)
-    return vendas.Calculo(
-        mp=mp, atual=atual, meta=D(7_000_000), f_meta=PADROES["vendas_meta"], supermeta=supermeta
-    )
+    media = sum(VENDA_SEMANA, D(0)) / 5
+    assert pesos[0] == pytest.approx(VENDA_SEMANA[0] / media, rel=D("0.02"))
+    assert pesos[2] < 1 < pesos[0]
 
 
-def test_estatisticas_para_a_supermeta() -> None:
-    itens = {
-        i.rotulo: i
-        for i in vendas.estatisticas(_calculo(D(7_590_000)), vendas.DadosVendas(), OUTUBRO)
-    }
-
-    sup = itens["Para a supermeta"]
-    assert sup.valor == brl(D(1_050_000))
-    assert sup.contexto == "acima da projeção"
-    # 6,54 ÷ 7,59 = 86%: abaixo de 90, crítico
-    assert sup.status == "critico"
-
-    # sem supermeta, ou com a projeção já acima dela: não sai
-    for supermeta in (None, D(6_000_000)):
-        rotulos = [
-            i.rotulo
-            for i in vendas.estatisticas(_calculo(supermeta), vendas.DadosVendas(), OUTUBRO)
-        ]
-        assert "Para a supermeta" not in rotulos
+def test_percentuais_inteiros_somam_cem() -> None:
+    assert vendas.inteiros_que_somam_cem([D(1), D(1), D(1)]) == [D(34), D(33), D(33)]
+    assert sum(vendas.inteiros_que_somam_cem([D("33.4"), D("33.3"), D("33.3")])) == 100
+    assert vendas.inteiros_que_somam_cem([D(0), D(0)]) == [D(0), D(0)]
 
 
-def test_estatisticas_melhor_e_pior_dia_com_partes() -> None:
-    dados = vendas.DadosVendas(
-        dias={date(2026, 10, 14): (D(1_210_000), D(0)), date(2026, 10, 12): (D(20_000), D(0))}
-    )
-    itens = {i.rotulo: i for i in vendas.estatisticas(_calculo(None), dados, OUTUBRO)}
-
-    item = itens["Melhor e pior dia"]
-    assert item.valor == "R$ 1,21 mi · R$ 20 mil"
-    assert item.partes == [brl(D(1_210_000)), brl(D(20_000))]
-    assert item.contexto == "14/10 e 12/10"
-
-
-def test_estatisticas_no_mesmo_dia_abaixo_e_atencao() -> None:
-    dados = vendas.DadosVendas(dias_anterior={date(2026, 9, 3): D(3_362_000)})
-    # corte em 14/09: o 10º dia útil de setembro
-    itens = vendas.estatisticas(_calculo(None), dados, OUTUBRO, date(2026, 9, 14))
-
-    item = itens[-1]
-    assert item.rotulo == "No mesmo dia de setembro"
-    assert item.contexto == "−R$ 92 mil contra hoje"
-    assert item.status == "atencao"
-    # sem venda no mês anterior até o corte: não sai
-    vazio = vendas.DadosVendas(dias_anterior={date(2026, 9, 20): D(5)})
-    rotulos = [
-        i.rotulo for i in vendas.estatisticas(_calculo(None), vazio, OUTUBRO, date(2026, 9, 14))
-    ]
-    assert "No mesmo dia de setembro" not in rotulos
+def test_barra_contra_a_meta_decide_pelo_inteiro_que_aparece() -> None:
+    # 99,5% aparece como 100%: azul; 99,4%, 99%: laranja
+    assert vendas.bateu(D("99.5")) == "saudavel"
+    assert vendas.bateu(D("99.4")) == "atencao"
 
 
 def test_mes_painel_conta_o_dia_com_venda_menos_o_domingo(leituras: dict[str, Any]) -> None:
@@ -531,14 +603,15 @@ def test_corte_anterior_conta_os_dias_uteis_com_feriado(leituras: dict[str, Any]
 
 
 def _dados_equipe() -> equipe.DadosEquipe:
-    d = equipe.DadosEquipe()
+    d = equipe.DadosEquipe(mes_tela=OUTUBRO)
     for codigo, valor, clientes_ in (("1", 500, 8), ("2", 250, 6), ("3", 300, 9), ("4", 200, 4)):
         d.mes[codigo] = equipe.DoMes(D(valor), D(valor) * D("0.7"), clientes_)
         d.mensal[(OUTUBRO, codigo)] = D(valor)
         for k, m in enumerate(_meses(12)):
             d.mensal[(m, codigo)] = D(valor * 2 - 10 * k * (codigo == "4"))
     d.mes["99"] = equipe.DoMes(D(50), D(30), 1)
-    d.equipe = equipe.DoMes(D(1250), D(875), 25)
+    d.equipe_mensal = {m: equipe.DoMes(D(2400), D(1700), 30) for m in _meses(5)}
+    d.equipe_mensal[OUTUBRO] = equipe.DoMes(D(1250), D(875), 25)
     d.novos_anterior = {date(2026, 9, 2): 10, date(2026, 9, 28): 10}
     return d
 
@@ -566,16 +639,52 @@ def test_equipe_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.Mon
     assert sorted(vend) == ["2", "3", "4"]
     assert time == ["2", "3", "4"]
     assert [f["id"] for f in corpo["filtros"]] == ["canal", "supervisor"]
-    assert corpo["destaques"][0]["rotulo"] == "Vendedores no ritmo da meta"
+    ritmo = corpo["destaques"][0]
+    assert ritmo["padrao"] == "vgx"
+    assert ritmo["rotulo"] == "Vendedores no ritmo da meta"
+    assert ritmo["explicacao"].startswith("Quantos vendedores projetam fechar o mês")
+    assert ritmo["regra"].startswith("Saudável com todos")
+    # 6 meses, o último é o da tela; a referência é a equipe com meta de cada mês
+    assert ritmo["tendencia"]["rotulos"][-1] == "out-26"
+    assert len(ritmo["tendencia"]["real"]) == 6
+    assert ritmo["tendencia"]["referencia"][-1] == 3
+    assert corpo["destaques"][1]["tendencia"]["referencia"] == [100] * 6
+    assert corpo["kpis"] == []
+    # apoios: sem status, com a explicação e a tendência
+    apoios = {a["rotulo"]: a for a in corpo["apoios"]}
+    assert "status" not in apoios["Clientes atendidos"]
+    assert apoios["Clientes atendidos"]["tendencia"]["real"] == [30] * 5 + [25]
+    vencido = apoios["Vencido nas carteiras"]["tendencia"]["real"]
+    assert vencido[-1] == 5000
     ids = [c["id"] for c in corpo["cartoes"]]
     assert ids[0] == "destaques-mes"
+    destaques_mes = corpo["cartoes"][0]
+    assert destaques_mes["tipo"] == "eq-destaques"
+    assert all(i["rotulo"].startswith(("Destaque · ", "Atenção! ")) for i in destaques_mes["itens"])
+    assert "subtitulo" not in destaques_mes
     assert {"ranking", "mapa-produtividade", "atingimento-6-meses", "report-equipe"} <= set(ids)
     ranking = next(c for c in corpo["cartoes"] if c["id"] == "ranking")
     assert next(i["nome"] for i in ranking["itens"]) == "Elisa Rocha"
     elisa = ranking["itens"][0]
     assert elisa["detalhe"] == "Varejo · novo, 6º mês"
+    # sem a rampa ao lado, o ranking ocupa a linha inteira
+    assert ranking["largura"] == (8 if "rampa" in ids else 12)
     report = next(c for c in corpo["cartoes"] if c["id"] == "report-equipe")
+    assert report["tipo"] == "eq-indicadores"
     rotulos = [c["rotulo"] for c in report["colunas"]]
+    assert "% da meta" in rotulos
+    # cada grupo começa no vendedor e cobre as outras colunas uma vez
+    grupos = {g["id"]: g["colunas"] for g in report["grupos"]}
+    assert list(grupos) == ["vendas", "ritmo", "clientes", "margem"]
+    assert all(cols[0] == 0 for cols in grupos.values())
+    assert sorted(i for cols in grupos.values() for i in cols[1:]) == list(range(1, len(rotulos)))
+    assert [rotulos[i] for i in grupos["margem"]] == [
+        "Vendedor",
+        "Margem",
+        "Vencido na carteira",
+        "Prazo de recebimento",
+    ]
+    assert report["grupoPadrao"] == "vendas"
     assert "Mix meta" not in rotulos
     assert "Vencido na carteira" in rotulos
     assert report["filtros"] == [{"coluna": 1, "rotulo": "Canal", "todos": "Todos os canais"}]
@@ -624,12 +733,15 @@ def _dados_clientes() -> clientes.DadosClientes:
         if dia.weekday() < 6:
             d.dias[dia] = (D(3000), 2 if dia.weekday() == 0 else 1)
         dia += timedelta(days=1)
-    d.faixas = {0: (20, D(5000)), 1: (30, D(30000)), 4: (5, D(60000))}
+    d.faixas = {0: (20, D(5000)), 1: (30, D(30000)), 3: (5, D(60000))}
+    d.limites = [D(500), D(1000), D(2000)]
     d.produtos = [
         _produto("p1", 700, 600),
         _produto("p2", 150, 90),
         _produto("p3", 100, 70),
         _produto("p4", 30, 10),
+        # sem venda desde maio
+        _produto("p5", 20, 5, recente=0, ultima=date(2026, 5, 10)),
     ]
     return d
 
@@ -693,37 +805,127 @@ def test_clientes_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.M
 
     assert corpo["filtros"] == []
     assert "aviso" not in corpo
-    assert [k["rotulo"] for k in corpo["kpis"]] == [
-        "Atendimentos no mês",
-        "Ticket médio por atendimento",
+    assert corpo["kpis"] == []
+    assert corpo["apoios"] == []
+    topo = corpo["destaques"]
+    assert [k["rotulo"] for k in topo] == [
+        "Ticket médio",
+        "Projeção de atendimentos",
         "Itens por atendimento",
         "Atendimentos por dia útil",
     ]
-    assert corpo["kpis"][3]["contexto"].endswith("são os dias mais fortes")
-    ids = [c["id"] for c in corpo["cartoes"]]
+    assert all(k["padrao"] == "vgx" for k in topo)
+    # sem orçado: contra a média dos 12 meses (40 atendimentos); 10 em 7 dias úteis → 30
+    projecao = topo[1]
+    assert projecao["valor"]["valor"] == 30
+    assert projecao["curto"] == "média de 12 meses 40"
+    assert projecao["delta"] == "\u221225,0%"
+    assert projecao["status"] == "critico"
+    assert projecao["telaDestino"] == "vendas"
+    assert len(projecao["tendencia"]["real"]) == 6
+    ids = [(c["id"], c["tipo"], c["largura"]) for c in corpo["cartoes"]]
     assert ids == [
-        "atendimentos-ticket",
-        "dia-semana",
-        "faixas-valor",
-        "curva-abc",
-        "cruzamento-abc",
-        "itens-mais-vendem",
-        "itens-atendimento",
+        ("atend-ticket", "cl-atend-ticket", 12),
+        ("abc", "cl-abc", 12),
+        ("itens-abc", "cl-itens", 12),
+        ("dia-semana", "cl-dia-semana", 6),
+        ("faixas-ticket", "cl-faixas", 6),
+        ("cesta", "cl-cesta", 12),
     ]
-    faixas = corpo["cartoes"][2]
-    assert next(linha["valores"] for linha in faixas["linhas"]) == [36.4, 5.3]
-    # o "Acumulado" só vale na ordem da API
-    assert corpo["cartoes"][5]["ordenar"] is False
-    # 13 barras: 12 meses e outubro em projeção
-    barras = corpo["cartoes"][0]["graficos"][0]["grafico"]["grupos"]
-    assert len(barras) == 13
-    assert barras[-1]["barras"][0]["estilo"] == "projecao"
-    # os meses cruzam anos: o rótulo leva o ano, e o "*" da projeção fica no fim
-    assert [barras[0]["rotulo"], barras[-1]["rotulo"]] == ["out-25", "out-26*"]
-    assert barras[-1]["titulo"] == "out-26 (projeção)"
+    atend = corpo["cartoes"][0]
+    meses = atend["atendimentos"]["meses"]
+    # 12 meses e outubro: até hoje 10, projeção 30
+    assert len(meses) == 13
+    assert meses[-1] == {
+        "rotulo": "out-26",
+        "valor": 30,
+        "atual": True,
+        "ate": 10,
+        "titulo": "out-26 · este mês",
+    }
+    assert atend["ticket"]["referencia"]["tipo"] == "media"
+    assert atend["legenda"]["orcado"] is None
+
+    abc = corpo["cartoes"][1]
+    for chave in ("pctItens", "pctReceita", "pctMargem"):
+        assert sum(k[chave] for k in abc["classes"]) == 100
+    assert abc["pareto"]["classes"] == ["A", "A", "B", "C", "C"]
+    assert abc["pareto"]["cortes"] == [{"apos": 2, "rotulo": "85%"}, {"apos": 3, "rotulo": "95%"}]
+    assert abc["classes"][2]["mudou"] == "1 sem venda há mais de 90 dias"
+
+    itens = corpo["cartoes"][2]
+    curva_a, _, curva_c = itens["curvas"]
+    # na A, p1 tem margem de 14,3%: abaixo de 27%
+    assert curva_a["linhas"][0]["status"] == "atencao"
+    assert curva_a["linhas"][0]["motivo"].startswith("margem baixa")
+    # na C, do que menos vende, com o sem venda primeiro
+    assert [x["nome"] for x in curva_c["linhas"]] == ["p5", "p4"]
+    assert curva_c["linhas"][0]["semVenda"] == "sem venda"
+    assert curva_c["linhas"][0]["vs3"] is None
+    assert curva_c["verTodos"] is None
+    assert len(curva_a["linhas"][0]["serie"]) == 12
+
+    faixas = corpo["cartoes"][4]
+    for chave in ("atendimentos", "faturamento"):
+        assert sum(f[chave] for f in faixas["faixas"]) == 100
+    assert [f["rotulo"] for f in faixas["faixas"]] == [
+        "Até R$ 500",
+        "R$ 500 a 1 mil",
+        "R$ 1 a 2 mil",
+        "Acima de R$ 2 mil",
+    ]
+    assert faixas["periodo"].startswith("Últimos 3 meses · faixas pelo ticket médio")
+
+    dias = corpo["cartoes"][3]["dias"]
+    # sem venda no domingo
+    assert [d["rotulo"] for d in dias] == ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 
 
 def test_clientes_nao_tem_filtro(leituras: dict[str, Any]) -> None:
     with pytest.raises(HTTPException) as erro:
         clientes.montar(_ctx(), None, CARGA, {"canal": "varejo"})
     assert erro.value.status_code == 422
+
+
+def test_carteiras_com_o_vencido_no_fim_de_cada_mes() -> None:
+    linhas = [
+        {
+            "parte": "prazo",
+            "vendedor": "1",
+            "posicao": None,
+            "vencido": None,
+            "dias_valor": D(2800),
+            "pago": D(100),
+        },
+        {
+            "parte": "prazo",
+            "vendedor": "2",
+            "posicao": None,
+            "vencido": None,
+            "dias_valor": None,
+            "pago": None,
+        },
+        {
+            "parte": "vencido",
+            "vendedor": "1",
+            "posicao": date(2026, 9, 30),
+            "vencido": D(700),
+            "dias_valor": None,
+            "pago": None,
+        },
+        {
+            "parte": "vencido",
+            "vendedor": "1",
+            "posicao": date(2026, 10, 12),
+            "vencido": D(1000),
+            "dias_valor": None,
+            "pago": None,
+        },
+    ]
+    carteiras = equipe.carteiras_das_linhas(linhas, date(2026, 10, 12))
+
+    um = carteiras["1"]
+    assert (um.vencido, um.prazo) == (D(1000), D(28))
+    assert um.vencido_mensal == {date(2026, 9, 1): D(700), OUTUBRO: D(1000)}
+    # sem título vencido na posição de hoje: zero; sem pagamento no período: sem prazo
+    assert (carteiras["2"].vencido, carteiras["2"].prazo) == (D(0), None)

@@ -46,75 +46,117 @@
   ],
   "destaques": [
     {
+      "padrao": "vgx",
       "rotulo": "Receita líquida",
       "valor": {
         "valor": 6840000,
         "unidade": "brl"
       },
-      "contexto": "2,2% acima do orçado",
-      "status": "saudavel"
+      "curto": "2,2% acima do orçado",
+      "status": "saudavel",
+      "explicacao": "2,2% acima do orçado. Na DRE, o realizado é R$ 6.838.000. O gráfico compara os últimos seis meses com o orçado em reais.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [7927000, 7585500, 6791400, 7028800, 7452900, 6838000],
+        "referencia": [6697800, 6788500, 6734800, 6615500, 6605300, 6690000],
+        "unidade": "brl",
+        "nomes": {
+          "real": "Realizado",
+          "referencia": "Orçado"
+        },
+        "estilo": "colunas"
+      }
     },
     {
+      "padrao": "vgx",
       "rotulo": "EBITDA",
       "valor": {
         "valor": 613000,
         "unidade": "brl"
       },
-      "contexto": "8,8% da receita bruta; orçado 9,8%",
-      "status": "atencao"
+      "curto": "8,8% da receita bruta; orçado 9,8%",
+      "status": "atencao",
+      "explicacao": "8,8% da receita bruta; orçado 9,8%. Na DRE, o realizado é R$ 613.000. O gráfico compara os últimos seis meses com o orçado em percentual da receita bruta.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [8, 7.4, 7.1, 8.6, 9.1, 8.8],
+        "referencia": [9.9, 9.6, 9.5, 9.9, 10.1, 9.8],
+        "unidade": "pct",
+        "casas": 1,
+        "nomes": {
+          "real": "Realizado",
+          "referencia": "Orçado"
+        },
+        "estilo": "linha"
+      }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Lucro líquido",
       "valor": {
         "valor": 421000,
         "unidade": "brl"
       },
-      "contexto": "6,1% da receita bruta; orçado 7,0%",
-      "status": "atencao"
+      "curto": "6,1% da receita bruta; orçado 7,0%",
+      "status": "atencao",
+      "explicacao": "6,1% da receita bruta; orçado 7,0%. Na DRE, o realizado é R$ 421.000. O gráfico compara os últimos seis meses com o orçado em reais.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [354100, 406300, 415600, 380000, 398900, 421000],
+        "referencia": [481600, 479300, 470700, 468400, 475700, 475000],
+        "unidade": "brl",
+        "nomes": {
+          "real": "Realizado",
+          "referencia": "Orçado"
+        },
+        "estilo": "colunas"
+      }
     }
   ],
   "kpis": [],
   "apoios": [
     {
+      "padrao": "vgx",
       "rotulo": "Margem bruta",
       "valor": {
         "valor": 32.3,
         "unidade": "pct",
         "casas": 1
-      }
+      },
+      "curto": "R$ 2,25 mi de lucro bruto",
+      "explicacao": "Quanto sobra da receita líquida depois dos custos. Em setembro, o lucro bruto foi de R$ 2.248.000."
     },
     {
+      "padrao": "vgx",
       "rotulo": "Margem de contribuição",
       "valor": {
         "valor": 28.5,
         "unidade": "pct",
         "casas": 1
-      }
+      },
+      "curto": "R$ 1,98 mi para cobrir despesas fixas e gerar resultado",
+      "explicacao": "Quanto sobra depois dos custos e das despesas variáveis. Em setembro, R$ 1.983.000 ficaram para pagar as despesas fixas e gerar resultado."
     },
     {
+      "padrao": "vgx",
       "rotulo": "Ponto de equilíbrio",
       "valor": {
         "valor": 4720000,
         "unidade": "brl"
-      }
+      },
+      "curto": "69% da receita líquida cobre os custos e as despesas",
+      "explicacao": "A receita líquida que paga todos os custos e despesas do mês, sem lucro nem prejuízo."
     },
     {
+      "padrao": "vgx",
       "rotulo": "Margem de segurança",
       "valor": {
         "valor": 31,
         "unidade": "pct",
         "casas": 0
-      }
-    },
-    {
-      "rotulo": "Maior ofensor",
-      "valor": "Custo de bovinos −R$ 182 mil",
-      "status": "critico"
-    },
-    {
-      "rotulo": "Maior favorável",
-      "valor": "Receita de bovinos +R$ 110 mil",
-      "status": "saudavel"
+      },
+      "curto": "R$ 2,12 mi de receita acima do equilíbrio",
+      "explicacao": "Quanto a receita líquida pode cair antes de a empresa dar prejuízo."
     }
   ],
   "cartoes": [
@@ -122,9 +164,10 @@
       "id": "resultado-12-meses",
       "tipo": "graficos",
       "largura": 12,
-      "colunas": 3,
+      "cabecalho": "vgx",
       "titulo": "Resultado mês a mês contra o orçado",
-      "subtitulo": "Últimos 12 meses. O traço sobre cada barra é o orçado; barra vermelha é mês pior que o orçado; a linha de cima é o percentual da receita bruta.",
+      "colunas": 3,
+      "subtitulo": "Últimos 12 meses · valores em reais. A linha superior, quando presente, mostra a participação na receita bruta.",
       "graficos": [
         {
           "titulo": "Receita bruta",
@@ -750,269 +793,39 @@
             "texto": "a receita veio acima do orçado em 9 dos 12 meses, mas a margem de contribuição caiu de 31% para 29% desde maio. As despesas fixas estão no orçado. O EBITDA e o lucro só ficam abaixo do orçado por causa da margem."
           }
         ]
-      }
-    },
-    {
-      "id": "dre-cascata",
-      "tipo": "graficos",
-      "largura": 7,
-      "titulo": "DRE em cascata: da receita ao lucro",
-      "subtitulo": "Setembro. Para onde vai cada real vendido",
-      "explicacao": "Mostra o caminho de cada real vendido: da receita bruta, tira deduções, custos e despesas até sobrar o lucro.",
-      "graficos": [
+      },
+      "explicacao": "Compare cada coluna com o traço do orçamento. Nos custos e nas despesas, gastar menos é favorável.",
+      "legenda": [
         {
-          "grafico": {
-            "tipo": "cascata",
-            "unidade": "brl",
-            "passos": [
-              {
-                "rotulo": "Receita",
-                "de": 0,
-                "ate": 6950000,
-                "valor": 6950000,
-                "estilo": "total"
-              },
-              {
-                "rotulo": "Deduções",
-                "de": 6950000,
-                "ate": 6838000,
-                "valor": -112000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Custos",
-                "de": 6838000,
-                "ate": 2248000,
-                "valor": -4590000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Variáveis",
-                "de": 2248000,
-                "ate": 1983000,
-                "valor": -265000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Fixas",
-                "de": 1983000,
-                "ate": 613000,
-                "valor": -1370000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "EBITDA",
-                "de": 0,
-                "ate": 613000,
-                "valor": 613000,
-                "estilo": "total"
-              },
-              {
-                "rotulo": "D&A",
-                "de": 613000,
-                "ate": 574000,
-                "valor": -39000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Financeiro",
-                "de": 574000,
-                "ate": 516000,
-                "valor": -58000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "IR/CSLL",
-                "de": 516000,
-                "ate": 421000,
-                "valor": -95000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Lucro",
-                "de": 0,
-                "ate": 421000,
-                "valor": 421000,
-                "estilo": "total"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "ponto-equilibrio",
-      "tipo": "barra-partes",
-      "largura": 5,
-      "titulo": "Ponto de equilíbrio",
-      "subtitulo": "Quanto a empresa precisa vender para pagar todas as contas",
-      "explicacao": "É quanto a empresa precisa vender para pagar todos os custos. Sai da conta despesas fixas ÷ margem de contribuição. A folga mostra quanto as vendas podem cair antes de dar prejuízo.",
-      "partes": [
-        {
-          "rotulo": "Equilíbrio R$ 4,72 mi",
-          "proporcao": 0.69,
-          "estilo": "serie-clara"
+          "nome": "No orçamento ou melhor",
+          "marca": "quadrado-azul"
         },
         {
-          "rotulo": "Folga 31%",
-          "proporcao": 0.31,
-          "estilo": "saudavel"
+          "nome": "Pior que o orçamento",
+          "marca": "quadrado-laranja"
+        },
+        {
+          "nome": "Orçado",
+          "marca": "pontilhada"
         }
       ],
-      "escala": {
-        "inicio": "0",
-        "fim": "Receita líquida de setembro: R$ 6,84 mi"
-      },
-      "texto": [
+      "paletas": [
         {
-          "texto": "Com margem de contribuição de 29%, cada R$ 100 vendidos deixam R$ 29 para pagar as despesas fixas de R$ 1,37 mi. A empresa empata em R$ 4,72 mi e pode perder até "
+          "id": "azul-laranja",
+          "rotulo": "Azul e laranja"
         },
         {
-          "texto": "31% das vendas",
-          "destaque": true
-        },
-        {
-          "texto": " antes de dar prejuízo. Em maio, essa folga era de 34%."
+          "id": "cinza-vermelho",
+          "rotulo": "Cinza e vermelho"
         }
-      ]
-    },
-    {
-      "id": "ponte-ebitda",
-      "tipo": "graficos",
-      "largura": 7,
-      "titulo": "Ponte do EBITDA: do orçado ao realizado",
-      "subtitulo": "O que explica os R$ 53 mil a menos em setembro",
-      "explicacao": "Começa no EBITDA orçado e soma ou subtrai o efeito de cada grupo de contas até chegar no realizado. Barra azul ajudou; vermelha atrapalhou.",
-      "nota": "Escala a partir de R$ 480 mil para mostrar as diferenças.",
-      "graficos": [
-        {
-          "grafico": {
-            "tipo": "cascata",
-            "unidade": "brl",
-            "piso": 480000,
-            "passos": [
-              {
-                "rotulo": "Orçado",
-                "de": 480000,
-                "ate": 666000,
-                "valor": 666000,
-                "estilo": "total"
-              },
-              {
-                "rotulo": "Receita",
-                "de": 666000,
-                "ate": 711000,
-                "valor": 45000,
-                "estilo": "positivo"
-              },
-              {
-                "rotulo": "Custo da mercadoria",
-                "de": 711000,
-                "ate": 627200,
-                "valor": -83800,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Despesas variáveis",
-                "de": 627200,
-                "ate": 615200,
-                "valor": -12000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Folha",
-                "de": 615200,
-                "ate": 591200,
-                "valor": -24000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Outras fixas",
-                "de": 591200,
-                "ate": 613000,
-                "valor": 21800,
-                "estilo": "positivo"
-              },
-              {
-                "rotulo": "Realizado",
-                "de": 480000,
-                "ate": 613000,
-                "valor": 613000,
-                "estilo": "total"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "maiores-desvios",
-      "tipo": "desvios",
-      "largura": 5,
-      "titulo": "Maiores desvios contra o orçado",
-      "subtitulo": "Contas de nível 3 que mais mexeram no resultado de setembro",
-      "escala": {
-        "unidade": "brl"
-      },
-      "grupos": [
-        {
-          "titulo": "Pioram o resultado",
-          "status": "critico",
-          "itens": [
-            {
-              "nome": "Custo bovinos",
-              "detalhe": "Custos",
-              "valor": -182000
-            },
-            {
-              "nome": "Peixes",
-              "detalhe": "Receita bruta",
-              "valor": -30000
-            },
-            {
-              "nome": "Aves",
-              "detalhe": "Receita bruta",
-              "valor": -20000
-            },
-            {
-              "nome": "Custo suínos",
-              "detalhe": "Custos",
-              "valor": -15000
-            }
-          ]
-        },
-        {
-          "titulo": "Melhoram o resultado",
-          "status": "saudavel",
-          "itens": [
-            {
-              "nome": "Bovinos",
-              "detalhe": "Receita bruta",
-              "valor": 110000
-            },
-            {
-              "nome": "Outras receitas operacionais",
-              "detalhe": "Receita bruta",
-              "valor": 40000
-            },
-            {
-              "nome": "Embutidos / industrializados",
-              "detalhe": "Receita bruta",
-              "valor": 20000
-            },
-            {
-              "nome": "Suínos",
-              "detalhe": "Receita bruta",
-              "valor": 20000
-            }
-          ]
-        }
-      ]
+      ],
+      "rotuloPaletas": "Cores do gráfico mensal"
     },
     {
       "id": "dre-gerencial",
       "tipo": "dre",
       "largura": 12,
+      "cabecalho": "vgx",
       "titulo": "DRE gerencial de setembro, pelo plano de contas",
       "subtitulo": "Clique numa linha para abrir o nível seguinte. Só aparecem as contas com movimento ou orçamento nesta empresa.",
       "explicacao": "A DRE pelo plano de contas, com orçado e diferença. Clique numa linha para abrir o nível seguinte. A chave “Só desvios” esconde o que está dentro do orçado e deixa só as linhas em atenção ou críticas. Análise vertical sobre a receita bruta.",
@@ -2953,12 +2766,276 @@
       ]
     },
     {
+      "id": "dre-cascata",
+      "tipo": "graficos",
+      "largura": 6,
+      "cabecalho": "vgx",
+      "titulo": "DRE em cascata: da receita ao lucro",
+      "subtitulo": "Setembro. Para onde vai cada real vendido",
+      "explicacao": "Mostra o caminho de cada real vendido: da receita bruta, tira deduções, custos e despesas até sobrar o lucro.",
+      "graficos": [
+        {
+          "grafico": {
+            "tipo": "cascata",
+            "unidade": "brl",
+            "passos": [
+              {
+                "rotulo": "Receita",
+                "de": 0,
+                "ate": 6950000,
+                "valor": 6950000,
+                "estilo": "total"
+              },
+              {
+                "rotulo": "Deduções",
+                "de": 6950000,
+                "ate": 6838000,
+                "valor": -112000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "Custos",
+                "de": 6838000,
+                "ate": 2248000,
+                "valor": -4590000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "Variáveis",
+                "de": 2248000,
+                "ate": 1983000,
+                "valor": -265000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "Fixas",
+                "de": 1983000,
+                "ate": 613000,
+                "valor": -1370000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "EBITDA",
+                "de": 0,
+                "ate": 613000,
+                "valor": 613000,
+                "estilo": "total"
+              },
+              {
+                "rotulo": "D&A",
+                "de": 613000,
+                "ate": 574000,
+                "valor": -39000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "Financeiro",
+                "de": 574000,
+                "ate": 516000,
+                "valor": -58000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "IR/CSLL",
+                "de": 516000,
+                "ate": 421000,
+                "valor": -95000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "Lucro",
+                "de": 0,
+                "ate": 421000,
+                "valor": 421000,
+                "estilo": "total"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ponto-equilibrio",
+      "tipo": "barra-partes",
+      "largura": 6,
+      "cabecalho": "vgx",
+      "titulo": "Ponto de equilíbrio",
+      "subtitulo": "Quanto a empresa precisa vender para pagar todas as contas",
+      "explicacao": "É quanto a empresa precisa vender para pagar todos os custos. Sai da conta despesas fixas ÷ margem de contribuição. A folga mostra quanto as vendas podem cair antes de dar prejuízo.",
+      "partes": [
+        {
+          "rotulo": "Equilíbrio R$ 4,72 mi",
+          "proporcao": 0.69,
+          "estilo": "serie-clara",
+          "dica": "Ponto de equilíbrio · R$ 4.720.000 · 69% da receita líquida"
+        },
+        {
+          "rotulo": "Folga 31%",
+          "proporcao": 0.31,
+          "estilo": "saudavel",
+          "dica": "Margem de segurança · R$ 2.118.000 · 31% da receita líquida"
+        }
+      ],
+      "escala": {
+        "inicio": "0",
+        "fim": "Receita líquida de setembro: R$ 6,84 mi"
+      },
+      "texto": [
+        {
+          "texto": "Com margem de contribuição de 29%, cada R$ 100 vendidos deixam R$ 29 para pagar as despesas fixas de R$ 1,37 mi. A empresa empata em R$ 4,72 mi e pode perder até "
+        },
+        {
+          "texto": "31% das vendas",
+          "destaque": true
+        },
+        {
+          "texto": " antes de dar prejuízo. Em maio, essa folga era de 34%."
+        }
+      ]
+    },
+    {
+      "id": "ponte-ebitda",
+      "tipo": "graficos",
+      "largura": 6,
+      "cabecalho": "vgx",
+      "titulo": "Ponte do EBITDA: do orçado ao realizado",
+      "subtitulo": "O que explica os R$ 53 mil a menos em setembro",
+      "explicacao": "Começa no EBITDA orçado e soma ou subtrai o efeito de cada grupo de contas até chegar no realizado. Barra azul ajudou; vermelha atrapalhou.",
+      "nota": "Escala a partir de R$ 480 mil para mostrar as diferenças.",
+      "graficos": [
+        {
+          "grafico": {
+            "tipo": "cascata",
+            "unidade": "brl",
+            "piso": 480000,
+            "passos": [
+              {
+                "rotulo": "Orçado",
+                "de": 480000,
+                "ate": 666000,
+                "valor": 666000,
+                "estilo": "total"
+              },
+              {
+                "rotulo": "Receita",
+                "de": 666000,
+                "ate": 711000,
+                "valor": 45000,
+                "estilo": "positivo"
+              },
+              {
+                "rotulo": "Custo da mercadoria",
+                "de": 711000,
+                "ate": 627200,
+                "valor": -83800,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "Despesas variáveis",
+                "de": 627200,
+                "ate": 615200,
+                "valor": -12000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "Folha",
+                "de": 615200,
+                "ate": 591200,
+                "valor": -24000,
+                "estilo": "negativo"
+              },
+              {
+                "rotulo": "Outras fixas",
+                "de": 591200,
+                "ate": 613000,
+                "valor": 21800,
+                "estilo": "positivo"
+              },
+              {
+                "rotulo": "Realizado",
+                "de": 480000,
+                "ate": 613000,
+                "valor": 613000,
+                "estilo": "total"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "maiores-desvios",
+      "tipo": "desvios",
+      "largura": 6,
+      "cabecalho": "vgx",
+      "titulo": "Maiores desvios contra o orçado",
+      "subtitulo": "Contas de nível 3 que mais mexeram no resultado de setembro",
+      "escala": {
+        "unidade": "brl"
+      },
+      "grupos": [
+        {
+          "titulo": "Pioram o resultado",
+          "status": "critico",
+          "itens": [
+            {
+              "nome": "Custo bovinos",
+              "detalhe": "Custos",
+              "valor": -182000
+            },
+            {
+              "nome": "Peixes",
+              "detalhe": "Receita bruta",
+              "valor": -30000
+            },
+            {
+              "nome": "Aves",
+              "detalhe": "Receita bruta",
+              "valor": -20000
+            },
+            {
+              "nome": "Custo suínos",
+              "detalhe": "Custos",
+              "valor": -15000
+            }
+          ]
+        },
+        {
+          "titulo": "Melhoram o resultado",
+          "status": "saudavel",
+          "itens": [
+            {
+              "nome": "Bovinos",
+              "detalhe": "Receita bruta",
+              "valor": 110000
+            },
+            {
+              "nome": "Outras receitas operacionais",
+              "detalhe": "Receita bruta",
+              "valor": 40000
+            },
+            {
+              "nome": "Embutidos / industrializados",
+              "detalhe": "Receita bruta",
+              "valor": 20000
+            },
+            {
+              "nome": "Suínos",
+              "detalhe": "Receita bruta",
+              "valor": 20000
+            }
+          ]
+        }
+      ],
+      "explicacao": "Contas de nível 3 que mais mexeram no resultado de setembro"
+    },
+    {
       "id": "tabela-financeira",
       "tipo": "tabela",
-      "ordenar": false,
-      "variante": "tendencia",
       "largura": 12,
+      "cabecalho": "vgx",
       "titulo": "Tabela financeira mês a mês",
+      "variante": "tendencia",
       "subtitulo": "Principais indicadores dos últimos 12 meses. Fundo pela média do período: melhor ou pior que ela.",
       "explicacao": "Os principais indicadores dos últimos 12 meses lado a lado. Cada célula é comparada com a média do próprio indicador: azul está melhor que a média, vermelho está pior. Serve para ver tendência, não para ler número a número.",
       "colunas": [
@@ -4164,7 +4241,8 @@
             }
           ]
         }
-      ]
+      ],
+      "ordenar": false
     }
   ]
 }

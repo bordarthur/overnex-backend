@@ -289,7 +289,13 @@ def test_pessoas_demo_e_o_mockup(client: TestClient) -> None:
     app.dependency_overrides[get_settings] = lambda: demo
 
     corpo = client.get("/api/telas/pessoas").json()
-    assert [c["tipo"] for c in corpo["cartoes"]][:2] == ["destaques", "numero-grafico"]
+    assert [c["tipo"] for c in corpo["cartoes"]][:3] == [
+        "pes-mudancas",
+        "numero-grafico",
+        "pes-composicao",
+    ]
+    assert corpo["kpis"] == []
+    assert corpo["destaques"][0]["padrao"] == "vgx"
     assert corpo["cartoes"][-1]["tipo"] == "lista-detalhe"
     admissoes = next(c for c in corpo["cartoes"] if c["id"] == "admissoes-turnover")
     assert admissoes["graficos"] == []
@@ -323,15 +329,11 @@ def test_demo_devolve_o_mockup_e_confere_os_filtros(
     assert dre["niveis"] == [1, 2, 3]
     assert any(linha["nivel"] == 3 for linha in dre["linhas"])
     assert client.get("/api/telas/receber-pagar", params={"atraso": "x"}).status_code == 422
-    # o demo já traz o ciclo de caixa do mockup (a tela de verdade ainda manda os prazos)
+    # o demo é o mockup M3.8.3: os cartões rp-, com o módulo Distribuidora
     cartoes = client.get("/api/telas/receber-pagar").json()["cartoes"]
-    ciclo = next(c for c in cartoes if c["tipo"] == "ciclo-caixa")
-    assert [x["rotulo"] for x in ciclo["linhas"]][-1] == "Dinheiro preso"
-    # idade dos títulos: o a vencer só na barra; nas outras faixas o campo não vem
-    lados = next(c for c in cartoes if c["id"] == "contas-receber-pagar")["lados"]
-    assert [lado["rotuloParticipacao"] for lado in lados] == ["da carteira", "do total"]
-    for lado in lados:
-        assert [f.get("soNaBarra") for f in lado["idade"]] == [True, None, None, None, None]
+    ciclo = next(c for c in cartoes if c["tipo"] == "rp-ciclo")
+    assert [x["rotulo"] for x in ciclo["hoje"]["linhas"]][-1] == "Dinheiro preso"
+    assert {c["tipo"] for c in cartoes} >= {"rp-cascata", "rp-lados", "rp-modulo"}
 
     com_a_decidir = demo.model_copy(update={"paineis_a_decidir": True})
     app.dependency_overrides[get_settings] = lambda: com_a_decidir
@@ -409,14 +411,17 @@ def _cartao_graficos(id_: str) -> Any:
 def test_explicacao_so_nos_cartoes_que_tem_texto(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # a Equipe comercial ainda tem cartões do formato antigo: o texto vem da tabela EXPLICACOES
+    com_texto = next(iter(EXPLICACOES["equipe-comercial"]))
+
     def montador(*_: Any) -> Conteudo:
-        return Conteudo(cartoes=[_cartao_graficos("canais"), _cartao_graficos("vendas-12-meses")])
+        return Conteudo(cartoes=[_cartao_graficos(com_texto), _cartao_graficos("sem-texto")])
 
-    monkeypatch.setitem(paineis.MONTADORES, "vendas", montador)
-    canais, doze_meses = client.get("/api/telas/vendas").json()["cartoes"]
+    monkeypatch.setitem(paineis.MONTADORES, "equipe-comercial", montador)
+    com, sem = client.get("/api/telas/equipe-comercial").json()["cartoes"]
 
-    assert canais["explicacao"] == EXPLICACOES["vendas"]["canais"]
-    assert "explicacao" not in doze_meses
+    assert com["explicacao"] == EXPLICACOES["equipe-comercial"][com_texto]
+    assert "explicacao" not in sem
 
 
 def test_explicacoes_sao_as_da_fixture_do_front() -> None:

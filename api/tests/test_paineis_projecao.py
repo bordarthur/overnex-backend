@@ -15,7 +15,7 @@ from fastapi import HTTPException
 
 from app.farol.parametro import PADROES
 from app.telas.paineis.contrato import (
-    CartaoBarrasHorizontais,
+    CartaoDestinos,
     CartaoGraficos,
     CartaoOrigemProjecao,
     CartaoProvisoes,
@@ -313,9 +313,9 @@ def test_ordem_e_larguras_dos_cartoes() -> None:
     c = cartoes(Projecao(_entrada()), "lancados")
     assert [(x.id, x.largura) for x in c] == [
         ("saldo-projetado", 12),
-        ("origem-projecao", 5),
-        ("semana-a-semana", 7),
         ("provisoes", 12),
+        ("origem-projecao", 6),
+        ("semana-a-semana", 6),
         ("pago-lancado", 6),
         ("para-onde-vai", 6),
     ]
@@ -330,6 +330,8 @@ def test_saldo_projetado_com_alerta_minimo_e_nota() -> None:
     assert isinstance(g.grafico, GraficoLinhas)
     assert len(g.grafico.rotulos) == 60
     assert g.grafico.rotulos[0] == "13/10"
+    # padrão M3.8: a linha azul tracejada, sem área
+    assert (g.grafico.series[0].estilo, g.grafico.series[0].area) == ("projecao", False)
     assert g.grafico.titulos is not None
     assert g.grafico.titulos[0] == "13/10 · ter"
     assert g.grafico.referencia is not None
@@ -375,6 +377,11 @@ def test_sem_saldo_parte_de_zero() -> None:
 def test_origem_da_projecao() -> None:
     c = _por_id(cartoes(Projecao(_entrada()), "lancados"))["origem-projecao"]
     assert isinstance(c, CartaoOrigemProjecao)
+    assert sum(p.proporcao for p in c.barra) == 1
+    for parte in c.barra:
+        assert parte.dica is not None
+        assert parte.dica.startswith(parte.rotulo + " · R$ ")
+        assert parte.dica.endswith("do movimento em 60 dias")
     entradas, saidas = c.grupos
     assert [
         (i.nome, float(i.valor.valor), i.etiqueta.estilo, i.riscado) for i in entradas.itens
@@ -460,13 +467,17 @@ def test_sem_pagamento_nao_ha_pago_contra_lancado_nem_alerta() -> None:
 
 def test_para_onde_vai() -> None:
     c = _por_id(cartoes(Projecao(_entrada()), "lancados"))["para-onde-vai"]
-    assert isinstance(c, CartaoBarrasHorizontais)
-    assert [(i.rotulo, float(i.valor)) for i in c.itens] == [
-        ("Fornecedores", 600),
-        ("Folha e encargos", 100),
-        ("Despesas fixas", 50),
-        ("Empréstimos e juros", 30),
+    assert isinstance(c, CartaoDestinos)
+    assert c.tipo == "fc-destinos"
+    assert [(i.rotulo, float(i.valor.valor), float(i.proporcao)) for i in c.itens] == [
+        ("Fornecedores", 600, 0.7692),
+        ("Folha e encargos", 100, 0.1282),
+        ("Despesas fixas", 50, 0.0641),
+        ("Empréstimos e juros", 30, 0.0385),
     ]
+    assert c.total is not None
+    assert (c.total.rotulo, float(c.total.valor.valor)) == ("Total previsto", 780)
+    assert c.itens[0].dica == "R$ 600 · 76,9% das saídas previstas"
     assert c.subtitulo == "Saídas previstas de 13/10 a 11/11, lançadas e provisionadas"
 
 
@@ -499,15 +510,22 @@ def test_na_tela_a_projecao_vem_antes_do_realizado() -> None:
     assert projecao.padrao == "lancados"
     assert [x.id for x in c.cartoes] == [
         "saldo-projetado",
+        "provisoes",
         "origem-projecao",
         "semana-a-semana",
-        "provisoes",
         "pago-lancado",
         "para-onde-vai",
         "saldo-cascata",
         "geracao-caixa",
         "fluxo-realizado",
     ]
+
+
+def test_na_tela_todos_os_cartoes_com_o_cabecalho_novo() -> None:
+    c = conteudo(_fluxo(), PLANO, None, {}, _entrada())
+    assert {x.cabecalho for x in c.cartoes} == {"vgx"}
+    larguras = {x.id: x.largura for x in c.cartoes}
+    assert larguras["saldo-cascata"] == larguras["geracao-caixa"] == 6
 
 
 def test_filtro_projecao_muda_so_os_tres_cartoes() -> None:

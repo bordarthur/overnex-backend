@@ -54,101 +54,174 @@
   ],
   "destaques": [
     {
+      "padrao": "vgx",
       "rotulo": "Vendedores no ritmo da meta",
       "valor": "2 de 6",
-      "contexto": "Carla e Ana projetam acima de 100%",
-      "status": "atencao"
+      "status": "atencao",
+      "curto": "Carla e Ana projetam acima de 100%",
+      "explicacao": "Quantos vendedores projetam fechar o mês com 100% da meta ou mais, no ritmo de venda de 1º a 12/10. Carla (109%) e Ana (106%) estão no ritmo; Elisa e Bruno estão perto; Fábio e Diego estão abaixo de 85%.",
+      "regra": "Saudável com pelo menos 2 de cada 3 vendedores no ritmo; atenção de 1 em 3 a 2 em 3; crítico abaixo de 1 em 3.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [2, 2, 1, 2, 2, 2],
+        "referencia": [4, 4, 4, 4, 4, 4],
+        "unidade": "qtd",
+        "casas": 0,
+        "nomes": {
+          "real": "Vendedores no ritmo",
+          "referencia": "Dois terços da equipe"
+        }
+      }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Projeção da equipe",
       "valor": {
         "valor": 94.8,
         "unidade": "pct",
         "casas": 1
       },
-      "contexto": "da meta de R$ 6,90 mi",
-      "status": "atencao"
+      "status": "atencao",
+      "curto": "da meta de R$ 6,90 mi",
+      "explicacao": "A soma das projeções de cada vendedor contra a soma das metas (R$ 6,90 mi). No ritmo de 1º a 12/10, a equipe fecha outubro em R$ 6,54 mi, 94,8% da meta.",
+      "regra": "Saudável com 100% ou mais; atenção de 90% a 100%; crítico abaixo de 90%.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [99.6, 98.9, 97.4, 96.8, 98.1, 94.8],
+        "referencia": [100, 100, 100, 100, 100, 100],
+        "faixa": [100, 110],
+        "unidade": "pct",
+        "casas": 1,
+        "nomes": {
+          "real": "Projeção da equipe",
+          "referencia": "Meta"
+        }
+      }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Novos acima da curva de rampa",
       "valor": "2 de 2",
-      "contexto": "Elisa no 5º mês e Fábio no 3º",
-      "status": "saudavel"
+      "status": "saudavel",
+      "curto": "Elisa no 5º mês e Fábio no 3º",
+      "explicacao": "Vendedores nos 6 primeiros meses de casa que estão acima da curva esperada para o mês de casa deles. Elisa (5º mês, 95% contra 90% da curva) e Fábio (3º mês, 82% contra 70%) estão acima.",
+      "regra": "Saudável com todos os novos acima da curva; atenção com metade ou mais; crítico com menos da metade.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [1, 1, 1, 2, 2, 2],
+        "referencia": [1, 1, 1, 2, 2, 2],
+        "unidade": "qtd",
+        "casas": 0,
+        "nomes": {
+          "real": "Novos acima da curva",
+          "referencia": "Novos na equipe"
+        }
+      }
     }
   ],
   "kpis": [],
   "apoios": [
     {
+      "padrao": "vgx",
       "rotulo": "Margem média da equipe",
       "valor": {
         "valor": 33.9,
         "unidade": "pct",
         "casas": 1
+      },
+      "explicacao": "Margem bruta média da equipe no período.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [34.6, 34.2, 33.8, 34.1, 34.4, 33.9],
+        "unidade": "pct",
+        "casas": 1
       }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Clientes atendidos",
       "valor": {
         "valor": 486,
         "unidade": "qtd",
         "casas": 0
-      }
-    },
-    {
-      "rotulo": "Em queda há 3 meses ou mais",
-      "valor": {
-        "valor": 1,
+      },
+      "explicacao": "Clientes que compraram no período.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [501, 512, 497, 489, 494, 486],
         "unidade": "qtd",
         "casas": 0
       }
     },
     {
+      "padrao": "vgx",
+      "rotulo": "Em queda há 3 meses ou mais",
+      "valor": {
+        "valor": 1,
+        "unidade": "qtd",
+        "casas": 0
+      },
+      "explicacao": "Vendedores com queda consecutiva no atingimento da meta.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [0, 0, 1, 1, 1, 1],
+        "unidade": "qtd",
+        "casas": 0
+      }
+    },
+    {
+      "padrao": "vgx",
       "rotulo": "Vencido nas carteiras",
       "valor": {
         "valor": 528000,
         "unidade": "brl"
+      },
+      "explicacao": "Valor vencido nas carteiras dos vendedores.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [412000, 438000, 455000, 471000, 503000, 528000],
+        "unidade": "brl",
+        "casas": 0
       }
     }
   ],
   "cartoes": [
     {
+      "tipo": "eq-destaques",
       "id": "destaques-mes",
-      "tipo": "destaques",
       "largura": 12,
       "titulo": "Destaques do mês",
-      "subtitulo": "Para reconhecer quem entrega e apoiar quem está com dificuldade",
       "itens": [
         {
-          "categoria": "Mais vendas",
+          "rotulo": "Destaque · Mais vendas",
           "titulo": "Ana Ribeiro",
           "texto": "R$ 512 mil vendidos; projeção de 106% da meta",
           "status": "saudavel"
         },
         {
-          "categoria": "Melhor margem",
+          "rotulo": "Destaque · Melhor margem",
           "titulo": "Fábio Nunes",
           "texto": "36,0% de margem bruta, 2,1 p.p. acima da média da equipe",
           "status": "saudavel"
         },
         {
-          "categoria": "Melhor evolução",
+          "rotulo": "Destaque · Melhor evolução",
           "titulo": "Elisa Rocha",
           "texto": "de 68% para 95% da meta em 3 meses, no 5º mês de casa",
           "status": "saudavel"
         },
         {
-          "categoria": "Precisa de apoio",
+          "rotulo": "Atenção! Precisa de apoio",
           "titulo": "Diego Alves",
           "texto": "5 meses de queda: de 96% para 78%; 27 clientes em risco e R$ 168 mil vencidos na carteira",
           "status": "critico"
         }
-      ],
-      "explicacao": "Quatro cartões para reconhecer quem entrega e apoiar quem tem dificuldade: mais vendas, melhor margem, melhor evolução em 3 meses e quem está em queda há 3 meses ou mais."
+      ]
     },
     {
       "id": "ranking",
       "tipo": "contra-meta",
-      "largura": 7,
+      "largura": 8,
       "titulo": "Ranking por projeção",
       "subtitulo": "Projeção de cada vendedor contra a própria meta. O traço é a meta dele.",
       "layout": "ranking",
@@ -269,7 +342,7 @@
     {
       "id": "rampa",
       "tipo": "graficos",
-      "largura": 5,
+      "largura": 4,
       "titulo": "Rampa dos vendedores novos",
       "subtitulo": "Atingimento da meta por mês de casa, contra a curva esperada",
       "nota": "A curva é calculada pelo histórico da própria empresa: a média dos 5 melhores vendedores atuais nos seus primeiros 6 meses. O início de cada vendedor é o primeiro mês com venda no DW. Se na empresa os novos vendem mais no começo, a curva mostra isso.",
@@ -1072,18 +1145,11 @@
     },
     {
       "id": "report-equipe",
-      "tipo": "tabela",
-      "filtros": [
-        {
-          "coluna": 1,
-          "rotulo": "Canal",
-          "todos": "Todos os canais"
-        }
-      ],
+      "tipo": "eq-indicadores",
       "variante": "compacta",
       "largura": 12,
-      "titulo": "Report da equipe",
-      "subtitulo": "O mesmo report do BI, com farol em cada coluna que tem meta",
+      "titulo": "Indicadores por vendedor",
+      "subtitulo": "Metas, vendas, clientes e carteira no período selecionado.",
       "nota": "Os códigos de vendedor sem nome e sem meta (1001 a 1006, 12, 13, 16, 33, 38, 40, 47 e 48 no BI atual) ficam fora da tabela e aparecem na Confiabilidade dos dados.",
       "colunas": [
         {
@@ -1110,7 +1176,7 @@
           "rotulo": "Projeção"
         },
         {
-          "rotulo": "%"
+          "rotulo": "% da meta"
         },
         {
           "rotulo": "Necessário por dia"
@@ -1787,7 +1853,38 @@
           ]
         }
       ],
-      "explicacao": "O mesmo report do BI. Cada coluna com meta ganha a cor do farol: azul no ritmo, amarelo perto, vermelho abaixo."
+      "explicacao": "O mesmo report do BI. Cada coluna com meta ganha a cor do farol: azul no ritmo, amarelo perto, vermelho abaixo.",
+      "filtros": [
+        {
+          "coluna": 1,
+          "rotulo": "Canal",
+          "todos": "Todos os canais"
+        }
+      ],
+      "rotuloGrupos": "Indicadores",
+      "grupos": [
+        {
+          "id": "vendas",
+          "rotulo": "Vendas e projeção",
+          "colunas": [0, 1, 2, 3, 6, 7]
+        },
+        {
+          "id": "ritmo",
+          "rotulo": "Ritmo diário",
+          "colunas": [0, 4, 5, 8]
+        },
+        {
+          "id": "clientes",
+          "rotulo": "Clientes e mix",
+          "colunas": [0, 9, 10, 11, 12]
+        },
+        {
+          "id": "margem",
+          "rotulo": "Margem e carteira",
+          "colunas": [0, 13, 14, 15]
+        }
+      ],
+      "grupoPadrao": "vendas"
     }
   ]
 }

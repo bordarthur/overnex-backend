@@ -25,11 +25,11 @@ nominal. Filtros: canal e supervisor (cadastro do vendedor).
 Fora, por enquanto: Mix (meta e real), a chamada do mapa e "clientes em risco".
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import cast
+from typing import Any, cast
 
 from psycopg import sql
 
@@ -39,6 +39,7 @@ from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import feriados, ultimo_dia_do_mes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
+from app.telas.padrao import ItemVgx
 from app.telas.paineis.base import (
     Conteudo,
     Fontes,
@@ -63,7 +64,8 @@ from app.telas.paineis.base import (
 from app.telas.paineis.contrato import (
     Cartao,
     CartaoContraMeta,
-    CartaoDestaques,
+    CartaoEqDestaques,
+    CartaoEqIndicadores,
     CartaoGraficos,
     CartaoTabela,
     Celula,
@@ -73,8 +75,9 @@ from app.telas.paineis.contrato import (
     GraficoCartao,
     GraficoDispersao,
     GraficoLinhas,
+    GrupoColunas,
     ItemContraMeta,
-    ItemDestaque,
+    ItemDestaqueMes,
     ItemValor,
     LinhaTabela,
     PontoDispersao,
@@ -94,7 +97,7 @@ from app.telas.paineis.formato import (
     q,
     qtd,
 )
-from app.telas.paineis.vendas import clientes_no_fim, lado_a_lado
+from app.telas.paineis.vendas import clientes_no_fim, lado_a_lado, tendencia
 from app.telas.paralelo import em_paralelo
 from app.telas.visao_geral.contra_referencia import rotulos_meses
 from app.telas.visao_geral.financeiro import (
@@ -112,6 +115,14 @@ MESES_CALOR = 6
 MESES_EVOLUCAO = 3
 QUEDA_MINIMA = 3
 MESES_PRAZO = 3
+MESES_TENDENCIA = 6
+# grupos de colunas da tabela de indicadores (a chave em cima dela)
+GRUPOS_REPORT = (
+    ("vendas", "Vendas e projeção"),
+    ("ritmo", "Ritmo diário"),
+    ("clientes", "Clientes e mix"),
+    ("margem", "Margem e carteira"),
+)
 ZERO = Decimal(0)
 
 
@@ -128,9 +139,17 @@ class DadosEquipe:
     mensal: dict[tuple[date, str], Decimal] = field(default_factory=dict)
     # vendedor → números do mês da tela
     mes: dict[str, DoMes] = field(default_factory=dict)
-    # a equipe toda no mês da tela (clientes distintos na equipe)
-    equipe: DoMes = field(default_factory=lambda: DoMes(ZERO, ZERO, 0))
+    # a equipe do mês da tela, mês a mês (os últimos 6; clientes distintos na equipe)
+    equipe_mensal: dict[date, DoMes] = field(default_factory=dict)
     novos_anterior: dict[date, int] = field(default_factory=dict)
+    # o mês da tela, para `equipe`
+    mes_tela: date | None = None
+
+    @property
+    def equipe(self) -> DoMes:
+        """A equipe toda no mês da tela."""
+        vazio = DoMes(ZERO, ZERO, 0)
+        return vazio if self.mes_tela is None else self.equipe_mensal.get(self.mes_tela, vazio)
 
 
 def ler_dados(
@@ -154,8 +173,10 @@ def ler_dados(
                    count(distinct cliente) filter (where dia >= %(mes)s) as clientes
               from v group by 2, 3
             union all
-            select 'equipe', null, null, sum(valor), sum(custo), count(distinct cliente)
-              from v where dia >= %(mes)s and vendedor = any(%(equipe)s)
+            select 'equipe', date_trunc('month', dia)::date, null, sum(valor), sum(custo),
+                   count(distinct cliente)
+              from v where dia >= %(tendencia)s and vendedor = any(%(equipe)s)
+             group by 2
             union all
             select 'novos', primeiro, null, null, null, count(*)
               from (select cliente, min(dia) as primeiro
@@ -171,19 +192,22 @@ def ler_dados(
             de=mes_menos(mes, MESES_HISTORICO),
             ate=ultimo_dia_do_mes(mes) + timedelta(days=1),
             mes=mes,
+            tendencia=mes_menos(mes, MESES_TENDENCIA - 1),
             anterior=mes_menos(mes, 1),
             vendedores=vendedores,
             equipe=equipe,
         ),
     ).fetchall()
-    d = DadosEquipe()
+    d = DadosEquipe(mes_tela=mes)
     for r in rows:
         if r["parte"] == "mes":
             d.mensal[(r["data"], r["chave"])] = r["valor"] or ZERO
             if r["data"] == mes:
                 d.mes[r["chave"]] = DoMes(r["valor"] or ZERO, r["custo"] or ZERO, r["clientes"])
         elif r["parte"] == "equipe":
-            d.equipe = DoMes(r["valor"] or ZERO, r["custo"] or ZERO, r["clientes"] or 0)
+            d.equipe_mensal[r["data"]] = DoMes(
+                r["valor"] or ZERO, r["custo"] or ZERO, r["clientes"] or 0
+            )
         else:
             d.novos_anterior[r["data"]] = r["clientes"]
     return d
@@ -194,12 +218,16 @@ class Carteira:
     vencido: Decimal
     # prazo médio de recebimento, em dias; None sem pagamento no período
     prazo: Decimal | None
+    # vencido no fim de cada mês da tendência (o último é `vencido`), pela data de pagamento
+    # dos títulos de hoje (o título apagado do DW não entra)
+    vencido_mensal: dict[date, Decimal] = field(default_factory=dict)
 
 
 def ler_carteiras(
     conn: Conexao, ctx: ContextoConsolidado, f: Fontes, mp: MesPainel, posicao: date
 ) -> dict[str, Carteira]:
-    """Vencido e prazo de recebimento por vendedor (títulos a receber)."""
+    """Vencido e prazo de recebimento por vendedor (títulos a receber); o vencido também no
+    fim de cada um dos 5 meses antes do da tela (a tendência)."""
     if not f.receber or not tem_papel(f.receber, "vendedor"):
         return {}
     campos: Mapping[str, tuple[str, Tipo]] = {
@@ -209,7 +237,9 @@ def ler_carteiras(
         "pagamento": ("pagamento", "data"),
         "valor": ("valor", "numero"),
     }
-    fer = feriados(conn, ctx.cliente_id, mes_menos(mp.mes, 1), posicao)
+    meses = [mes_menos(mp.mes, k) for k in range(MESES_TENDENCIA - 1, 0, -1)]
+    posicoes = [*(ultimo_dia_do_mes(m) for m in meses), posicao]
+    fer = feriados(conn, ctx.cliente_id, mes_menos(mp.mes, MESES_TENDENCIA), posicao)
     rows = conn.execute(
         sql.SQL(
             """
@@ -218,11 +248,7 @@ def ler_carteiras(
                   from ({titulos}) x
                  where {valido} and vendedor is not null
             )
-            select vendedor,
-                   coalesce(sum(valor) filter (
-                       where emissao <= %(hoje)s
-                         and (pagamento is null or pagamento > %(hoje)s)
-                         and vencimento <= %(limite)s), 0) as vencido,
+            select 'prazo' as parte, vendedor, null::date as posicao, null::numeric as vencido,
                    sum(greatest(pagamento - emissao, 0) * valor)
                        filter (where pagamento >= %(de)s and pagamento <= %(hoje)s)
                        as dias_valor,
@@ -230,6 +256,14 @@ def ler_carteiras(
                        as pago
               from t
              group by vendedor
+            union all
+            select 'vencido', t.vendedor, p.posicao, coalesce(sum(t.valor), 0), null, null
+              from t
+              join unnest(%(posicoes)s::date[], %(limites)s::date[]) as p(posicao, limite)
+                on t.emissao <= p.posicao
+               and (t.pagamento is null or t.pagamento > p.posicao)
+               and t.vencimento <= p.limite
+             group by t.vendedor, p.posicao
             """
         ).format(
             datas=datas_do_titulo(),
@@ -239,17 +273,31 @@ def ler_carteiras(
         parametros(
             ctx,
             hoje=posicao,
-            limite=ultimo_vencimento_vencido(posicao, fer),
+            posicoes=posicoes,
+            limites=[ultimo_vencimento_vencido(d, fer) for d in posicoes],
             de=mes_menos(mp.mes, MESES_PRAZO - 1),
         ),
     ).fetchall()
-    return {
-        r["vendedor"]: Carteira(
-            vencido=r["vencido"],
-            prazo=r["dias_valor"] / r["pago"] if r["pago"] else None,
+    return carteiras_das_linhas(rows, posicao)
+
+
+def carteiras_das_linhas(rows: Iterable[Mapping[str, Any]], posicao: date) -> dict[str, Carteira]:
+    prazos: dict[str, Decimal | None] = {}
+    vencidos: dict[str, dict[date, Decimal]] = {}
+    for r in rows:
+        if r["parte"] == "prazo":
+            prazos[r["vendedor"]] = r["dias_valor"] / r["pago"] if r["pago"] else None
+        else:
+            vencidos.setdefault(r["vendedor"], {})[r["posicao"].replace(day=1)] = r["vencido"]
+    saida: dict[str, Carteira] = {}
+    for v in prazos.keys() | vencidos.keys():
+        mensal = vencidos.get(v, {})
+        saida[v] = Carteira(
+            vencido=mensal.get(posicao.replace(day=1), ZERO),
+            prazo=prazos.get(v),
+            vencido_mensal=mensal,
         )
-        for r in rows
-    }
+    return saida
 
 
 # ---------- regras puras ----------
@@ -435,6 +483,25 @@ def montar(
         return Conteudo(filtros=filtros)
     linhas.sort(key=lambda x: -x.atingimento)
 
+    def equipe_de(m: date) -> list[str]:
+        return sorted(
+            v
+            for (mm, v) in metas.valor
+            if mm == m and v is not None and (permitidos is None or v in permitidos)
+        )
+
+    def vendido(m: date, v: str) -> Decimal:
+        valor = hist.get((m, v), ZERO)
+        return mp.projetar(valor) if m == mes else valor
+
+    h = Historico(
+        meses=[*meses_antes(mes, MESES_TENDENCIA - 1), mes],
+        equipe=equipe_de,
+        atingimento=atingimento,
+        vendido=vendido,
+        meta=lambda m, v: metas.de(m, [v]),
+    )
+
     series = {
         x.v.codigo: [atingimento(m, x.v.codigo) for m in meses_antes(mes, MESES_CALOR - 1)]
         + [x.atingimento]
@@ -453,8 +520,8 @@ def montar(
     ]
     return Conteudo(
         filtros=filtros,
-        destaques=destaques(linhas, curva, mp, f_meta),
-        apoios=apoios(linhas, dados, series, carteiras),
+        destaques=destaques(linhas, curva, mp, f_meta, h, primeiros, inicio_dados),
+        apoios=apoios(linhas, dados, h, carteiras),
         cartoes=[c for c in cartoes if c is not None],
     )
 
@@ -514,71 +581,279 @@ def _status_contagem(ok: int, total: int) -> Status:
     return "atencao" if ok else "critico"
 
 
+REGRA_CONTAGEM = (
+    "Saudável com todos {quem}; atenção com pelo menos um; crítico com nenhum. Regra "
+    "provisória: os limites vão ser ajustáveis por empresa."
+)
+
+
+def regra_meta(f: Farol) -> str:
+    """O texto do farol de vendas contra a meta (o parâmetro do cliente)."""
+    a, c = numero(f.faixa.atencao), numero(f.faixa.critico)
+    return (
+        f"Saudável com {a}% da meta ou mais; atenção de {c}% a {a}%; crítico abaixo de {c}%. "
+        "Limites do parâmetro de vendas contra a meta."
+    )
+
+
+@dataclass(frozen=True)
+class Historico:
+    """O que o topo precisa mês a mês (os 6 meses até o da tela)."""
+
+    meses: list[date]
+    # vendedores com meta em cada mês (dentro do filtro)
+    equipe: Callable[[date], list[str]]
+    atingimento: Callable[[date, str], Decimal | None]
+    vendido: Callable[[date, str], Decimal]
+    meta: Callable[[date, str], Decimal | None]
+
+
+def _pct_nomes(xs: Sequence[Linha], limite: int = 4) -> str:
+    """ "Carla (109%) e Ana (106%)"; com mais de `limite`, só a contagem."""
+    if len(xs) > limite:
+        return f"{len(xs)} vendedores"
+    return lista([f"{x.nome} ({pct_texto(x.atingimento, 0)})" for x in xs])
+
+
 def destaques(
-    linhas: list[Linha], curva: list[Decimal] | None, mp: MesPainel, f_meta: Farol
-) -> list[ItemValor]:
+    linhas: list[Linha],
+    curva: list[Decimal] | None,
+    mp: MesPainel,
+    f_meta: Farol,
+    h: Historico,
+    primeiros: Mapping[str, date],
+    inicio_dados: date | None,
+) -> list[ItemVgx]:
     no_ritmo = [x for x in linhas if x.atingimento >= CEM]
+    abaixo = [x for x in linhas if x.atingimento < CEM]
     nomes = [x.nome for x in no_ritmo]
     verbo = "projeta" if mp.aberto else "bateu"
     plural = "projetam" if mp.aberto else "bateram"
     if not nomes:
-        contexto = "nenhum projeta a meta" if mp.aberto else "nenhum bateu a meta"
+        curto = "nenhum projeta a meta" if mp.aberto else "nenhum bateu a meta"
     elif len(nomes) <= 3:
-        contexto = f"{lista(nomes)} {verbo if len(nomes) == 1 else plural} 100% ou mais"
+        curto = f"{lista(nomes)} {verbo if len(nomes) == 1 else plural} 100% ou mais"
     else:
-        contexto = f"{len(nomes)} vendedores {plural} 100% ou mais"
+        curto = f"{len(nomes)} vendedores {plural} 100% ou mais"
+    ritmo = (
+        f"no ritmo de venda de 1º a {mp.ultimo_dia:%d/%m}"
+        if mp.aberto
+        else f"em {nome_mes(mp.mes)}"
+    )
+    explicacao = (
+        f"Quantos vendedores {'projetam fechar o mês' if mp.aberto else 'fecharam o mês'} com "
+        f"100% da meta ou mais, {ritmo}."
+    )
+    if no_ritmo:
+        estao = "está" if len(no_ritmo) == 1 else "estão"
+        explicacao += f" {_pct_nomes(no_ritmo)} {estao} {'no ritmo' if mp.aberto else 'na meta'}."
+    if abaixo:
+        explicacao += f" Abaixo de 100%: {_pct_nomes(abaixo)}."
+
+    contagem: list[Decimal] = []
+    tamanho: list[Decimal | None] = []
+    projecoes: list[Decimal] = []
+    for m in h.meses:
+        equipe = h.equipe(m)
+        ats = [a for v in equipe if (a := h.atingimento(m, v)) is not None]
+        contagem.append(Decimal(sum(1 for a in ats if a >= CEM)))
+        tamanho.append(Decimal(len(ats)) if ats else None)
+        metas = [(v, mt) for v in equipe if (mt := h.meta(m, v)) is not None]
+        total_meta = sum((mt for _, mt in metas), ZERO)
+        total = sum((h.vendido(m, v) for v, _ in metas), ZERO)
+        projecoes.append(total / total_meta * CEM if total_meta else ZERO)
+
     meta = sum((x.meta for x in linhas), ZERO)
     projecao = sum((x.projecao for x in linhas), ZERO)
+    atingimento = projecao / meta * CEM
+    nome_proj = "Projeção da equipe" if mp.aberto else "Atingimento da equipe"
+    if mp.aberto:
+        texto_proj = (
+            f"A soma das projeções de cada vendedor contra a soma das metas ({moeda(meta)}). "
+            f"No ritmo de 1º a {mp.ultimo_dia:%d/%m}, a equipe fecha {nome_mes(mp.mes)} em "
+            f"{moeda(projecao)}, {pct_texto(atingimento)} da meta."
+        )
+    else:
+        texto_proj = (
+            f"O vendido pela equipe contra a soma das metas ({moeda(meta)}). Em "
+            f"{nome_mes(mp.mes)}, a equipe vendeu {moeda(projecao)}, {pct_texto(atingimento)} "
+            "da meta."
+        )
     itens = [
-        ItemValor(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Vendedores no ritmo da meta" if mp.aberto else "Vendedores que bateram a meta",
             valor=f"{len(no_ritmo)} de {len(linhas)}",
-            contexto=contexto,
+            curto=curto,
             status=_status_contagem(len(no_ritmo), len(linhas)),
+            explicacao=explicacao,
+            regra=REGRA_CONTAGEM.format(quem="os vendedores com 100% da meta ou mais"),
+            tendencia=tendencia(
+                h.meses,
+                contagem,
+                tamanho,
+                "qtd",
+                0,
+                "Vendedores no ritmo" if mp.aberto else "Bateram a meta",
+                "Vendedores com meta",
+            ),
         ),
-        ItemValor(
-            rotulo="Projeção da equipe" if mp.aberto else "Atingimento da equipe",
-            valor=pct(projecao / meta * CEM),
-            contexto=f"da meta de {moeda(meta)}",
-            status=f_meta.status(projecao / meta * CEM),
+        ItemVgx(
+            padrao="vgx",
+            rotulo=nome_proj,
+            valor=pct(atingimento),
+            curto=f"da meta de {moeda(meta)}",
+            status=f_meta.status(atingimento),
+            explicacao=texto_proj,
+            regra=regra_meta(f_meta),
+            tendencia=tendencia(
+                h.meses, projecoes, [CEM] * len(h.meses), "pct", 1, nome_proj, "Meta"
+            ),
         ),
     ]
     novos = [x for x in linhas if x.novo and x.casa is not None]
-    if curva and novos:
+    if curva and novos and inicio_dados is not None:
         acima = [x for x in novos if x.atingimento >= curva[cast(int, x.casa) - 1]]
+        detalhes = lista(
+            [
+                f"{x.nome} ({x.casa}º mês, {pct_texto(x.atingimento, 0)} contra "
+                f"{pct_texto(curva[cast(int, x.casa) - 1], 0)} da curva)"
+                for x in novos
+            ]
+        )
+        acima_m: list[Decimal] = []
+        novos_m: list[Decimal | None] = []
+        for m in h.meses:
+            n = ok = 0
+            for v in h.equipe(m):
+                primeiro = primeiros.get(v)
+                if primeiro is None or primeiro <= inicio_dados:
+                    continue
+                casa = meses_de_casa(primeiro, m)
+                a = h.atingimento(m, v)
+                if not 1 <= casa <= MESES_RAMPA or a is None:
+                    continue
+                n += 1
+                ok += 1 if a >= curva[casa - 1] else 0
+            acima_m.append(Decimal(ok))
+            novos_m.append(Decimal(n))
         itens.append(
-            ItemValor(
+            ItemVgx(
+                padrao="vgx",
                 rotulo="Novos acima da curva de rampa",
                 valor=f"{len(acima)} de {len(novos)}",
-                contexto=lista([f"{x.nome} no {x.casa}º mês" for x in novos]),
+                curto=lista([f"{x.nome} no {x.casa}º mês" for x in novos]),
                 status=_status_contagem(len(acima), len(novos)),
+                explicacao=(
+                    f"Vendedores nos {MESES_RAMPA} primeiros meses de casa contra a curva "
+                    f"esperada para o mês de casa deles: {detalhes}."
+                ),
+                regra=REGRA_CONTAGEM.format(quem="os novos na curva ou acima dela"),
+                tendencia=tendencia(
+                    h.meses, acima_m, novos_m, "qtd", 0, "Novos acima da curva", "Novos na equipe"
+                ),
             )
         )
     return itens
 
 
+def _serie(meses: Sequence[date], valores: Mapping[date, Decimal]) -> list[date]:
+    """Os meses da tendência que têm valor."""
+    return [m for m in meses if m in valores]
+
+
 def apoios(
     linhas: list[Linha],
     dados: DadosEquipe,
-    series: Mapping[str, list[Decimal | None]],
+    h: Historico,
     carteiras: Mapping[str, Carteira],
-) -> list[ItemValor]:
-    itens: list[ItemValor] = []
+) -> list[ItemVgx]:
+    itens: list[ItemVgx] = []
     e = dados.equipe
+    mensal = dados.equipe_mensal
     if e.valor > 0 and e.custo:
+        margens = {
+            m: (1 - d.custo / d.valor) * CEM for m, d in mensal.items() if d.valor > 0 and d.custo
+        }
+        meses = _serie(h.meses, margens)
         itens.append(
-            ItemValor(rotulo="Margem média da equipe", valor=pct((1 - e.custo / e.valor) * CEM))
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Margem média da equipe",
+                valor=pct((1 - e.custo / e.valor) * CEM),
+                explicacao=(
+                    "Margem bruta média da equipe no período: (vendido − custo) ÷ vendido, dos "
+                    "vendedores com meta no mês."
+                ),
+                tendencia=tendencia(
+                    meses, [margens[m] for m in meses], None, "pct", 1, "Margem", None
+                ),
+            )
         )
-    itens.append(ItemValor(rotulo="Clientes atendidos", valor=qtd(Decimal(e.clientes))))
-    queda = sum(1 for x in linhas if em_queda(series[x.v.codigo]) >= QUEDA_MINIMA)
+    clientes = {m: Decimal(d.clientes) for m, d in mensal.items()}
+    meses = _serie(h.meses, clientes)
     itens.append(
-        ItemValor(rotulo=f"Em queda há {QUEDA_MINIMA} meses ou mais", valor=qtd(Decimal(queda)))
+        ItemVgx(
+            padrao="vgx",
+            rotulo="Clientes atendidos",
+            valor=qtd(Decimal(e.clientes)),
+            explicacao=(
+                "Clientes distintos que compraram no período dos vendedores com meta no mês."
+            ),
+            tendencia=tendencia(
+                meses, [clientes[m] for m in meses], None, "qtd", 0, "Clientes atendidos", None
+            ),
+        )
+    )
+    # em queda em cada mês: a série de atingimento até ele (12 meses de histórico)
+    longa = [*meses_antes(h.meses[-1], MESES_HISTORICO - 1), h.meses[-1]]
+    queda_m: list[Decimal] = []
+    for m in h.meses:
+        ate = [x for x in longa if x <= m]
+        queda_m.append(
+            Decimal(
+                sum(
+                    1
+                    for v in h.equipe(m)
+                    if em_queda([h.atingimento(x, v) for x in ate]) >= QUEDA_MINIMA
+                )
+            )
+        )
+    queda = int(queda_m[-1])
+    itens.append(
+        ItemVgx(
+            padrao="vgx",
+            rotulo=f"Em queda há {QUEDA_MINIMA} meses ou mais",
+            valor=qtd(Decimal(queda)),
+            explicacao=(
+                f"Vendedores com o atingimento da meta menor que o do mês anterior por "
+                f"{QUEDA_MINIMA} meses seguidos ou mais."
+            ),
+            tendencia=tendencia(h.meses, queda_m, None, "qtd", 0, "Em queda", None),
+        )
     )
     if carteiras:
-        vencido = sum(
-            (carteiras[x.v.codigo].vencido for x in linhas if x.v.codigo in carteiras), ZERO
+        codigos = [x.v.codigo for x in linhas if x.v.codigo in carteiras]
+        vencido = sum((carteiras[c].vencido for c in codigos), ZERO)
+        por_mes = {
+            m: sum((carteiras[c].vencido_mensal.get(m, ZERO) for c in codigos), ZERO)
+            for m in h.meses[:-1]
+        }
+        por_mes[h.meses[-1]] = vencido
+        itens.append(
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Vencido nas carteiras",
+                valor=brl(vencido),
+                explicacao=(
+                    "Títulos a receber vencidos e em aberto nas carteiras dos vendedores da "
+                    "tabela. Nos meses anteriores, a posição no último dia de cada mês."
+                ),
+                tendencia=tendencia(
+                    h.meses, [por_mes[m] for m in h.meses], None, "brl", 0, "Vencido", None
+                ),
+            )
         )
-        itens.append(ItemValor(rotulo="Vencido nas carteiras", valor=brl(vencido)))
     return itens
 
 
@@ -587,17 +862,17 @@ def cartao_destaques_mes(
     series: Mapping[str, list[Decimal | None]],
     carteiras: Mapping[str, Carteira],
     mp: MesPainel,
-) -> CartaoDestaques | None:
+) -> CartaoEqDestaques | None:
     if len(linhas) < 2:
         return None
     proj = "projeção" if mp.aberto else "atingimento"
-    itens: list[ItemDestaque] = []
+    itens: list[ItemDestaqueMes] = []
 
     mais = max(linhas, key=lambda x: x.vendido)
     if mais.vendido > 0:
         itens.append(
-            ItemDestaque(
-                categoria="Mais vendas",
+            ItemDestaqueMes(
+                rotulo="Destaque · Mais vendas",
                 titulo=mais.v.exibicao,
                 texto=(
                     f"{moeda(mais.vendido)} vendidos; {proj} de "
@@ -616,8 +891,8 @@ def cartao_destaques_mes(
         margem = cast(Decimal, melhor.margem)
         if margem > media:
             itens.append(
-                ItemDestaque(
-                    categoria="Melhor margem",
+                ItemDestaqueMes(
+                    rotulo="Destaque · Melhor margem",
                     titulo=melhor.v.exibicao,
                     texto=(
                         f"{pct_texto(margem)} de margem bruta, {numero(margem - media, 1)} "
@@ -639,8 +914,8 @@ def cartao_destaques_mes(
         if ganho > 0:
             casa = f", no {x.casa}º mês de casa" if x.novo else ""
             itens.append(
-                ItemDestaque(
-                    categoria="Melhor evolução",
+                ItemDestaqueMes(
+                    rotulo="Destaque · Melhor evolução",
                     titulo=x.v.exibicao,
                     texto=(
                         f"de {pct_texto(de, 0)} para {pct_texto(x.atingimento, 0)} da meta em "
@@ -665,8 +940,8 @@ def cartao_destaques_mes(
         if carteira is not None and carteira.vencido > 0:
             partes.append(f"{moeda(carteira.vencido)} vencidos na carteira")
         itens.append(
-            ItemDestaque(
-                categoria="Precisa de apoio",
+            ItemDestaqueMes(
+                rotulo="Atenção! Precisa de apoio",
                 titulo=pior.v.exibicao,
                 texto="; ".join(partes),
                 status=pior.status if pior.status != "saudavel" else "atencao",
@@ -674,13 +949,8 @@ def cartao_destaques_mes(
         )
     if not itens:
         return None
-    return CartaoDestaques(
-        id="destaques-mes",
-        tipo="destaques",
-        largura=12,
-        titulo="Destaques do mês",
-        subtitulo="Para reconhecer quem entrega e apoiar quem está com dificuldade",
-        itens=itens,
+    return CartaoEqDestaques(
+        id="destaques-mes", tipo="eq-destaques", largura=12, titulo="Destaques do mês", itens=itens
     )
 
 
@@ -695,7 +965,7 @@ def cartao_ranking(linhas: list[Linha], mp: MesPainel) -> CartaoContraMeta:
     return CartaoContraMeta(
         id="ranking",
         tipo="contra-meta",
-        largura=7,
+        largura=8,
         titulo="Ranking por projeção" if mp.aberto else "Ranking por atingimento",
         subtitulo=(
             "Projeção de cada vendedor contra a própria meta. O traço é a meta dele."
@@ -755,7 +1025,13 @@ def cartao_rampa(
     return CartaoGraficos(
         id="rampa",
         tipo="graficos",
-        largura=5,
+        largura=4,
+        explicacao=(
+            "Compara cada vendedor novo, mês a mês de casa, com a curva esperada em vez da meta "
+            f"cheia. A curva é a média dos {MELHORES_NA_CURVA} vendedores atuais com melhor "
+            f"atingimento nos últimos {MESES_RAMPA} meses, nos {MESES_RAMPA} primeiros meses "
+            "deles."
+        ),
         titulo="Rampa dos vendedores novos",
         subtitulo="Atingimento da meta por mês de casa, contra a curva esperada",
         nota=(
@@ -789,6 +1065,11 @@ def cartao_mapa(linhas: list[Linha], mp: MesPainel) -> CartaoGraficos | None:
         id="mapa-produtividade",
         tipo="graficos",
         largura=12,
+        explicacao=(
+            "Cada bolha é um vendedor. Para a direita, mais clientes atendidos; para cima, mais "
+            "venda por cliente. O tamanho é o vendido e a cor, o atingimento da meta. As linhas "
+            "são as medianas da equipe."
+        ),
         titulo="Mapa de produtividade",
         subtitulo=(
             "Como cada vendedor vende: quantos clientes atende e quanto vende para cada um. "
@@ -937,33 +1218,46 @@ def cartao_report(
     ctx: ContextoConsolidado,
     sem_filtro: bool,
     vendedores: Mapping[str, Vendedor],
-) -> CartaoTabela:
+) -> CartaoEqIndicadores:
     metas_clientes = {x.v.codigo: metas.de(mp.mes, [x.v.codigo], clientes=True) for x in linhas}
     com_clientes = any(m is not None for m in metas_clientes.values())
     # clientes no fim do mês para cada cliente de hoje (curva do mês anterior)
     fator = clientes_no_fim(conn, ctx, mp, 1, dados.novos_anterior)
     sem = Celula(valor="–", tom="apagado")
 
-    colunas = [
-        ColunaTabela(rotulo="Vendedor", alinhar="esquerda"),
-        ColunaTabela(rotulo="Canal", alinhar="esquerda"),
-        ColunaTabela(rotulo="Meta do mês"),
-        ColunaTabela(rotulo="Vendido"),
-        ColunaTabela(rotulo="Média diária meta"),
-        ColunaTabela(rotulo="Média diária real"),
-        ColunaTabela(rotulo="Projeção" if mp.aberto else "Fechamento"),
-        ColunaTabela(rotulo="%"),
+    # (grupo, coluna), na ordem das células; o vendedor (None) entra em todos os grupos
+    com_grupo: list[tuple[str | None, ColunaTabela]] = [
+        (None, ColunaTabela(rotulo="Vendedor", alinhar="esquerda")),
+        ("vendas", ColunaTabela(rotulo="Canal", alinhar="esquerda")),
+        ("vendas", ColunaTabela(rotulo="Meta do mês")),
+        ("vendas", ColunaTabela(rotulo="Vendido")),
+        ("ritmo", ColunaTabela(rotulo="Média diária meta")),
+        ("ritmo", ColunaTabela(rotulo="Média diária real")),
+        ("vendas", ColunaTabela(rotulo="Projeção" if mp.aberto else "Fechamento")),
+        ("vendas", ColunaTabela(rotulo="% da meta")),
     ]
     if mp.aberto:
-        colunas.append(ColunaTabela(rotulo="Necessário por dia"))
+        com_grupo.append(("ritmo", ColunaTabela(rotulo="Necessário por dia")))
     if com_clientes:
-        colunas.append(ColunaTabela(rotulo="Clientes meta"))
-    colunas += [ColunaTabela(rotulo="Clientes atendidos"), ColunaTabela(rotulo="Margem")]
+        com_grupo.append(("clientes", ColunaTabela(rotulo="Clientes meta")))
+    com_grupo += [
+        ("clientes", ColunaTabela(rotulo="Clientes atendidos")),
+        ("margem", ColunaTabela(rotulo="Margem")),
+    ]
     if carteiras:
-        colunas += [
-            ColunaTabela(rotulo="Vencido na carteira"),
-            ColunaTabela(rotulo="Prazo de recebimento"),
+        com_grupo += [
+            ("margem", ColunaTabela(rotulo="Vencido na carteira")),
+            ("margem", ColunaTabela(rotulo="Prazo de recebimento")),
         ]
+    colunas = [c for _, c in com_grupo]
+    grupos = [
+        GrupoColunas(
+            id=g,
+            rotulo=rotulo_grupo,
+            colunas=[0, *(i for i, (gg, _) in enumerate(com_grupo) if gg == g)],
+        )
+        for g, rotulo_grupo in GRUPOS_REPORT
+    ]
 
     tabela: list[LinhaTabela] = []
     for x in linhas:
@@ -1022,15 +1316,22 @@ def cartao_report(
         if sem_nome:
             partes.append(f"Sem nome no cadastro de vendedores: {lista(sem_nome)}.")
         nota = " ".join(partes) or None
-    return CartaoTabela(
+    return CartaoEqIndicadores(
         id="report-equipe",
-        tipo="tabela",
+        tipo="eq-indicadores",
         variante="compacta",
         largura=12,
-        titulo="Report da equipe",
-        subtitulo="Os números de cada vendedor no mês, com farol nas colunas que têm meta",
+        titulo="Indicadores por vendedor",
+        subtitulo="Metas, vendas, clientes e carteira no período selecionado.",
+        explicacao=(
+            "Os números de cada vendedor no mês, um grupo de colunas por vez. As colunas com "
+            "meta ganham a cor do farol: azul no ritmo, amarelo perto, vermelho abaixo."
+        ),
         nota=nota,
         colunas=colunas,
         linhas=tabela,
         filtros=[FiltroTabela(coluna=1, rotulo="Canal", todos="Todos os canais")],
+        rotulo_grupos="Indicadores",
+        grupos=grupos,
+        grupo_padrao="vendas",
     )
