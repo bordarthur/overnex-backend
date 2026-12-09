@@ -14,7 +14,9 @@ from carga.db import conectar
 from carga.erros import ErroCarga
 from carga.fontes import Fonte, fontes_em_conflito
 from carga.lancamento import preparar
+from carga.main import baixar_uma_vez
 from carga.storage import baixar
+from carga.tabela import no_formato_do_mart, origem_das_colunas, separar_do_cliente
 from tests.conftest import gerar_parquet
 
 D = date(2026, 10, 13)
@@ -185,3 +187,74 @@ def test_fontes_em_conflito() -> None:
         Fonte(3, b, "lancamento", "x/3.parquet"),
     ]
     assert fontes_em_conflito(fontes) == {1, 2}
+
+
+def test_separar_do_cliente() -> None:
+    dados = pa.table(
+        {
+            "EMPRESA": pa.array(["1 PJ", "1 Rap10", None, "2 PJ", "9 Nova", "1 PJ"]),
+            "valor": pa.array([1, 2, 3, 4, 5, 6]),
+        }
+    )
+    sep = separar_do_cliente(
+        dados, "EMPRESA", do_cliente={"1 PJ", "2 PJ"}, todos={"1 PJ", "2 PJ", "1 Rap10"}
+    )
+    assert sep.dados.column("valor").to_pylist() == [1, 4, 6]
+    assert sep.descartadas == 3
+    assert sep.sem_cliente == ["9 Nova"]
+    assert sep.sem_empresa == 1
+
+
+def test_separar_do_cliente_com_empresa_numerica() -> None:
+    dados = pa.table({"EMPRESA": pa.array([1, 2, 1]), "valor": pa.array([10, 20, 30])})
+    sep = separar_do_cliente(dados, "EMPRESA", do_cliente={"1"}, todos={"1", "2"})
+    assert sep.dados.column("valor").to_pylist() == [10, 30]
+    assert sep.sem_cliente == []
+
+
+def test_baixar_uma_vez_guarda_so_o_arquivo_de_mais_de_uma_fonte() -> None:
+    a, b = uuid.uuid4(), uuid.uuid4()
+    fontes = [
+        Fonte(1, a, "tabela", "x/comum.parquet"),
+        Fonte(2, a, "tabela", "x/so_a.parquet"),
+        Fonte(3, b, "tabela", "x/comum.parquet"),
+    ]
+    pedidos: list[str] = []
+
+    def contar(caminho: str) -> bytes:
+        pedidos.append(caminho)
+        return caminho.encode()
+
+    baixar_cache = baixar_uma_vez(contar, fontes)
+    assert baixar_cache("x/comum.parquet") == b"x/comum.parquet"
+    assert baixar_cache("x/so_a.parquet") == b"x/so_a.parquet"
+    assert baixar_cache("x/comum.parquet") == b"x/comum.parquet"
+    assert pedidos == ["x/comum.parquet", "x/so_a.parquet"]
+    # depois da última fonte, o arquivo sai da memória: um pedido a mais baixa de novo
+    baixar_cache("x/comum.parquet")
+    assert pedidos.count("x/comum.parquet") == 2
+
+
+def test_origem_das_colunas() -> None:
+    origem = origem_das_colunas(
+        ["en_numdoc", "Valor", "CodConta"], {"en_numdoc": "en_numdocumento", "CodConta": None}, "t"
+    )
+    assert origem == {"en_numdoc": "en_numdocumento", "Valor": "Valor", "CodConta": None}
+
+
+def test_origem_das_colunas_recusa_coluna_que_nao_existe_no_mart() -> None:
+    with pytest.raises(ErroCarga, match=r"não existem em mart\.t: Outra"):
+        origem_das_colunas(["Valor"], {"Outra": "x"}, "t")
+
+
+def test_no_formato_do_mart() -> None:
+    dados = pa.table({"ID Descritivo": pa.array(["a", "b"]), "Valor": pa.array([1.0, 2.0])})
+    tabela = no_formato_do_mart(
+        dados,
+        {"Id_Descritivo": "ID Descritivo", "Valor": "Valor", "Data": None, "CodConta": None},
+        {"Id_Descritivo": "text", "Valor": "numeric", "Data": "date", "CodConta": "text"},
+    )
+    assert tabela.column_names == ["Id_Descritivo", "Valor", "Data", "CodConta"]
+    assert tabela.column("Id_Descritivo").to_pylist() == ["a", "b"]
+    assert tabela.column("Data").type == pa.date32()
+    assert tabela.column("CodConta").to_pylist() == [None, None]

@@ -24,6 +24,8 @@ class Fonte:
     tabela_destino: str | None = None
     # coluna do arquivo com a empresa (vira _empresa_id); None = dados do cliente inteiro
     coluna_empresa: str | None = None
+    # True = o arquivo traz linhas de vários clientes: só entram as empresas mapeadas do cliente
+    arquivo_compartilhado: bool = False
     # janela de datas: só os últimos N meses desta coluna entram (ambos None = tudo)
     coluna_data: str | None = None
     meses_retidos: int | None = None
@@ -31,6 +33,8 @@ class Fonte:
     meses_fechados: bool = False
     # papel → coluna do arquivo no resumo mensal (ex.: {"valor": "en_valortotal"}); vazio = padrão
     colunas_modelo: dict[str, str] = field(default_factory=dict)
+    # coluna do mart → coluna do arquivo, só as que diferem; None = não vem e fica vazia
+    de_para_colunas: dict[str, str | None] = field(default_factory=dict)
 
 
 def listar_fontes_ativas(conn: Conexao) -> list[Fonte]:
@@ -38,7 +42,8 @@ def listar_fontes_ativas(conn: Conexao) -> list[Fonte]:
         return cur.execute(
             """
             select id, cliente_id, tipo, caminho_bucket, tabela_destino, coluna_empresa,
-                   coluna_data, meses_retidos, meses_fechados, colunas_modelo
+                   arquivo_compartilhado, coluna_data, meses_retidos, meses_fechados,
+                   colunas_modelo, de_para_colunas
               from cfg.fonte_carga
              where ativo
              order by id

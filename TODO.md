@@ -4,6 +4,18 @@
 
 ## A fazer
 
+### DW com as empresas de todos os clientes (09/12/2026)
+
+Carga e script prontos (migration 41, ver "Concluído"). Para a PJ Cortes voltar a atualizar, nesta ordem:
+
+- [ ] **Migration 41** em produção (`supabase db push`), antes da carga nova chegar à `main`.
+- [ ] **Release** com a carga nova (`dev` → `main`).
+- [ ] **Script** [pj_cortes_dw_compartilhado.sql](supabase/producao/pj_cortes_dw_compartilhado.sql) no SQL Editor; Run workflow e conferir `mart.carga_fonte` (os avisos listam as empresas dos outros clientes: é esperado até elas serem cadastradas).
+- [ ] **Conferir no painel da PJ:** a DRE da Visão geral e do Resultado (agrupados com unidade, sem a linha sem empresa), as vendas (sistema antigo agora dentro de `dbo_f_vendas`; 4.036 linhas sem `EMPRESA` ficam de fora: são da PJ?) e o Fluxo de caixa (estrutura nova do `dbo_f_fluxo`, sem `CodConta`).
+- [ ] **CodConta:** se voltar ao `dbo.f_Fluxo` no Azure, tirar `"CodConta": null` do `de_para_colunas` do `f_fluxo_pj`.
+- [ ] **Memória:** a carga lê cada arquivo inteiro (`f_Vendas` tem 4,5 milhões de linhas, `f_Receitas` 1,9 milhão) e filtra por cliente depois. Acompanhar o tempo e a memória do job no GitHub Actions.
+- [ ] **Arquivos antigos no bucket** (`dbo_*_pj`, `dbo_f_vendas_agile_pj_cortes`…) ficaram parados em 09/12/2026: apagar depois que a troca estiver conferida.
+
 ### Varredura de 04/12/2026: o que falta (redundância, desempenho e código morto)
 
 Oito rodadas feitas em 04/12/2026 (ver "Concluído"). Falta, por ordem de ganho:
@@ -580,6 +592,8 @@ O front (`overnex-frontend`) já desenha a Visão geral a partir de um JSON fixo
   - **preferências do mockup que não entraram** (mudam regra de indicador em todos os painéis): período padrão dos cartões (Mês/Acumulado), dias úteis "seg a sáb" e "todos os dias", comparação padrão e histórico exibido. Entraram "Linhas de custo" e os feriados do cliente.
 
 ## Concluído
+
+- **09/12/2026 — Carga do DW com as empresas de todos os clientes.** Migration 41 (`arquivo_compartilhado` e `de_para_colunas` em `cfg.fonte_carga`); [tabela.py](jobs/carga/carga/tabela.py) passa as colunas aos nomes do mart e separa as linhas das empresas do cliente antes do resumo e da janela; [main.py](jobs/carga/carga/main.py) baixa uma vez o arquivo de mais de uma fonte; script [pj_cortes_dw_compartilhado.sql](supabase/producao/pj_cortes_dw_compartilhado.sql) para a PJ, feito com o inventário de 09/12/2026. **Testado:** ruff, mypy, 99 testes sem banco e o SQL no pglast. **Não testado:** os 3 testes `integracao` novos (sem Docker), o SQL contra um banco e os arquivos novos na carga.
 
 - **09/12/2026 — Rótulos de meta e projeção do gráfico mensal da Visão geral só com o valor** (pedido do front). Em [padrao.py](api/app/telas/visao_geral/padrao.py), `mensal.rotuloProjecao` e `mensal.rotuloMeta` do `vgx-andamento` saem sem o nome (que já vem na `legenda`); o front mostrava "Projeção Projeção R$ …". **Testado:** ruff, mypy e os 1.167 testes sem banco. **Não testado:** com o front.
 
