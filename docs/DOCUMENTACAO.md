@@ -763,7 +763,7 @@ A **decisão** de acesso (as 6 etapas, o 403) é tomada na API. O banco devolve 
 | `parametro` | parâmetro por unidade, com vigência | `(empresa_id, chave, vigente_de)`, `valor jsonb`. Só o seed usa |
 | `parametro_cliente` | parâmetros do cliente inteiro, com vigência (a mais recente vale) | `(cliente_id, chave, vigente_de)`, `valor jsonb`. Chaves em uso: `farol.<indicador>`, `dre.inadimplencia`, `dre.contas_fora`, `custos.*`, `financeiro.caixa_minimo`, `estoque.dias_ideais` (cadastradas pela LANN) e `preferencia.*` (gravadas pela API) |
 | `regra_lancamento` | reclassificar ou excluir lançamentos na carga | a carga ainda não aplica as regras. A FK `alterado_por` → `seg.usuario` impede apagar o autor de uma regra |
-| `fonte_carga` | arquivos do bucket que a carga lê | `cliente_id`, `tipo` (`lancamento` ou `tabela`), `caminho_bucket`, `ativo`, `tabela_destino`, `coluna_empresa` (null = dado do cliente inteiro), `contem_dado_nominal`, janela (`coluna_data` + `meses_retidos`, `meses_fechados`), `colunas_modelo jsonb` (papel → coluna) |
+| `fonte_carga` | arquivos do bucket que a carga lê | `cliente_id`, `tipo` (`lancamento` ou `tabela`), `caminho_bucket`, `ativo`, `tabela_destino`, `coluna_empresa` (null = dado do cliente inteiro), `arquivo_compartilhado` (o arquivo traz vários clientes: só entram as empresas mapeadas do cliente), `de_para_colunas` (coluna do mart → coluna do arquivo; null = vazia), `contem_dado_nominal`, janela (`coluna_data` + `meses_retidos`, `meses_fechados`), `colunas_modelo jsonb` (papel → coluna) |
 | `mapa_empresa` | valor da coluna de empresa no DW → unidade | `(cliente_id, empresa_origem)`, `empresa_id` (FK composta) |
 | `feriado` | feriados do cliente (os nacionais vêm da biblioteca `holidays` na API) | `(cliente_id, data)`, `nome` |
 | `conta_dre` | de-para da conta do ERP para o plano gerencial | `(cliente_id, conta)`, `id_descritivo`, `descricao`, `fora_da_dre`, `grupo_pagamento` (`fornecedores`, `custos`, `divida`, `capex` ou null) |
@@ -1057,6 +1057,8 @@ flowchart LR
 - A tabela do mart **já precisa existir**, criada por migration.
 - Coluna do mart que falta no arquivo faz a fonte falhar. Coluna nova no arquivo é ignorada, com aviso.
 - Coluna `date` no mart que vem em texto é convertida (`AAAA-MM-DD`, `DD/MM/AAAA`, `AAAA/MM/DD`; um formato só por coluna).
+- Coluna com outro nome no arquivo, ou que saiu dele: `de_para_colunas` (migration 41) diz de onde vem cada coluna do mart (null = vazia); depois da leitura, tudo usa os nomes do mart.
+- Arquivo de vários clientes (`arquivo_compartilhado`, migration 41): antes de tudo, ficam só as linhas cujo valor da `coluna_empresa` está no `cfg.mapa_empresa` do cliente; valor sem cliente nenhum vira aviso; nenhuma linha do cliente faz a fonte falhar. O arquivo desce uma vez por execução.
 - Transação única: tabela temporária, `COPY`, tradução da `coluna_empresa` por `cfg.mapa_empresa` (valor sem mapeamento faz a fonte falhar), `delete` de **todas** as linhas do cliente e `insert`.
 
 **Janela de datas** (`coluna_data` + `meses_retidos` [+ `meses_fechados`]): a referência é o `_data_snapshot`, **nunca "hoje"**; linhas com data vazia entram. Não use a janela em tabelas de posição (títulos em aberto, estoque, saldos).

@@ -45,11 +45,12 @@ Para cada fonte `tabela`:
 
 1. baixa o Parquet e valida a data do snapshot (mesmas regras de cima);
 2. confere as colunas contra a tabela do mart:
-   - coluna da tabela que falta no arquivo → **falha**, mart intacto;
+   - coluna da tabela que falta no arquivo → **falha**, mart intacto (a não ser que o `de_para_colunas` diga de onde ela vem, ou que fica vazia);
    - coluna nova no arquivo, ainda sem coluna na tabela → **ignorada**, e a fonte termina `ok` com aviso em `mart.carga_fonte.mensagem`;
    - coluna `date` no mart que vem em texto (ou timestamp) no arquivo → **convertida** na carga, nos formatos da janela (abaixo); formato desconhecido → **falha** com exemplos. Declare as datas em texto do DW como `date` na migration: a API lê a coluna direto, sem interpretar texto a cada consulta (ex.: migration 13, PJ Cortes);
-3. em **uma** transação: temp table + `COPY`; se a fonte tem `coluna_empresa`, traduz o valor por `cfg.mapa_empresa` (valor sem mapeamento → falha listando); apaga **todas** as linhas do cliente na tabela e insere as do arquivo;
-4. commit só se tudo deu certo.
+3. se a fonte tem `arquivo_compartilhado`, ficam só as linhas das empresas do cliente (veja [Arquivo de vários clientes](#arquivo-de-vários-clientes)), antes do resumo e da janela;
+4. em **uma** transação: temp table + `COPY`; se a fonte tem `coluna_empresa`, traduz o valor por `cfg.mapa_empresa` (valor sem mapeamento → falha listando); apaga **todas** as linhas do cliente na tabela e insere as do arquivo;
+5. commit só se tudo deu certo.
 
 Configuração em `cfg.fonte_carga`:
 
@@ -59,10 +60,26 @@ Configuração em `cfg.fonte_carga`:
 | `caminho_bucket` | caminho do Parquet no bucket |
 | `tabela_destino` | nome da tabela em `mart` (ex.: `f_vendas_nilo_maia`) |
 | `coluna_empresa` | coluna do arquivo com a empresa, ex. `EMPRESA`. Vazia = a tabela é do cliente inteiro: todos os usuários do cliente veem todas as linhas |
+| `de_para_colunas` | coluna do mart → coluna do arquivo, só as que diferem (ex.: `{"en_numdoc": "en_numdocumento", "CodConta": null}`); `null` = a coluna saiu do arquivo e fica vazia. `coluna_empresa`, `coluna_data` e `colunas_modelo` usam os nomes do mart |
+| `arquivo_compartilhado` | `true` = o arquivo traz linhas de vários clientes (ex.: `dbo.f_Vendas` com todas as empresas); entram só as empresas do `cfg.mapa_empresa` do cliente. Exige `coluna_empresa` |
 | `contem_dado_nominal` | `true` = só perfis com `ve_dado_nominal` em `cfg.perfil_tabela` leem pela API |
 | `coluna_data` + `meses_retidos` | janela de datas: só entram as linhas dos últimos N meses dessa coluna (veja abaixo). Vazias = a tabela entra inteira |
 | `meses_fechados` | `true` = a janela usa só meses fechados (termina no mês anterior ao do snapshot) |
 | `colunas_modelo` | nomes das colunas por papel no resumo mensal e na Visão geral, só os que diferem do DW padrão. Ex. da PJ Cortes: `{"data": "en_dataemissao", "valor": "en_valortotal", "abertura": "it_grupo"}`. Vazio = nomes padrão |
+
+### Arquivo de vários clientes
+
+Desde 09/12/2026, as tabelas do DW juntam as empresas de todos os clientes numa tabela só (`dbo.f_Vendas`, `dbo.d_Cliente`…), com a coluna `EMPRESA`. Cada cliente tem a sua fonte com o mesmo `caminho_bucket`, `coluna_empresa` preenchida e `arquivo_compartilhado = true`:
+
+- entram só as linhas cujo valor da coluna de empresa está no `cfg.mapa_empresa` **do cliente**; as outras são descartadas antes do resumo mensal e da janela de datas;
+- o aviso em `mart.carga_fonte.mensagem` diz quantas linhas saíram e lista os valores que não estão no mapa de **nenhum** cliente (uma unidade nova sem cadastro aparece aqui, sem derrubar a carga) e as linhas com a empresa vazia;
+- nenhuma linha do cliente no arquivo (mapa vazio ou com os valores antigos) → **falha**, mart intacto;
+- `linhas_lidas` é o arquivo inteiro; `linhas_gravadas`, só as do cliente;
+- o arquivo é baixado uma vez por execução e fica na memória até a última fonte que o usa.
+
+Coluna que mudou de nome ou saiu do arquivo vai no `de_para_colunas` da fonte: o mart e a API continuam com os nomes de antes. Logo depois da leitura, as colunas passam aos nomes do mart, e o resto da carga só vê esses nomes.
+
+Tabela que continua de um cliente só (`dbo.f_Pagas_PJ`…) fica com `arquivo_compartilhado = false`: um valor de empresa sem mapeamento continua fazendo a fonte falhar.
 
 ### Resumo mensal
 

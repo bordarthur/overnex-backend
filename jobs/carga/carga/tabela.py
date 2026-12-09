@@ -8,6 +8,11 @@
    dos últimos N meses (ou com a data vazia), antes de qualquer coisa ir ao banco;
    coluna `date` no mart com texto (ou timestamp) no arquivo é convertida aqui, nos
    formatos da janela (janela.datas_da_coluna): formato desconhecido → falha;
+   com de_para_colunas, a coluna do mart vem de outra coluna do arquivo (ou fica vazia, se
+   saiu do arquivo); daí em diante, tudo usa os nomes do mart;
+   arquivo compartilhado (linhas de vários clientes): antes de tudo, ficam só as linhas
+   das empresas mapeadas do cliente; valor sem nenhum cliente no mapa → aviso; nenhuma
+   linha do cliente → falha;
 3. em UMA transação: temp table + COPY; se a fonte tem coluna de empresa, traduz por
    cfg.mapa_empresa (valor sem mapeamento → falha listando); apaga TODAS as linhas do
    cliente na tabela e insere as do arquivo, numeradas em _linha; se a tabela tem modelo
@@ -16,10 +21,13 @@
 4. commit só se tudo deu certo. Até o commit, o painel vê os dados anteriores.
 """
 
+from dataclasses import dataclass
 from datetime import timedelta
+from uuid import UUID
 
 import psycopg
 import pyarrow as pa
+import pyarrow.compute as pc
 from psycopg import sql
 
 from carga import janela, resumo
@@ -62,6 +70,101 @@ def converter_datas(dados: pa.Table, colunas: list[str]) -> pa.Table:
     return dados
 
 
+def origem_das_colunas(
+    colunas: list[str], de_para: dict[str, str | None], tabela: str
+) -> dict[str, str | None]:
+    """Coluna do mart → coluna do arquivo (None = fica vazia), pelo de_para_colunas."""
+    desconhecidas = [c for c in de_para if c not in colunas]
+    if desconhecidas:
+        raise ErroCarga(
+            f"cfg.fonte_carga.de_para_colunas cita colunas que não existem em mart.{tabela}: "
+            f"{', '.join(desconhecidas)}"
+        )
+    return {c: de_para.get(c, c) for c in colunas}
+
+
+def no_formato_do_mart(
+    dados: pa.Table, origem: dict[str, str | None], tipos: dict[str, str]
+) -> pa.Table:
+    """As colunas com os nomes do mart; a que saiu do arquivo vem vazia."""
+    return pa.table(
+        {
+            c: dados.column(o)
+            if o is not None
+            else pa.nulls(dados.num_rows, pa.date32() if tipos[c] == "date" else pa.string())
+            for c, o in origem.items()
+        }
+    )
+
+
+def empresas_mapeadas(conn: Conexao, cliente_id: UUID) -> tuple[set[str], set[str]]:
+    """Os valores de empresa do cliente e os de todos os clientes, em cfg.mapa_empresa."""
+    do_cliente: set[str] = set()
+    todos: set[str] = set()
+    for origem, eh_do_cliente in conn.execute(
+        "select empresa_origem, cliente_id = %s from cfg.mapa_empresa", (cliente_id,)
+    ).fetchall():
+        todos.add(origem)
+        if eh_do_cliente:
+            do_cliente.add(origem)
+    return do_cliente, todos
+
+
+@dataclass(frozen=True)
+class Separacao:
+    dados: pa.Table
+    descartadas: int
+    # valores que não estão no mapa de cliente nenhum (talvez uma unidade sem cadastro)
+    sem_cliente: list[str]
+    # linhas com a coluna de empresa vazia (não dá para saber de quem são)
+    sem_empresa: int
+
+
+def separar_do_cliente(
+    dados: pa.Table, coluna: str, do_cliente: set[str], todos: set[str]
+) -> Separacao:
+    """Só as linhas cujo valor de `coluna` é uma empresa do cliente."""
+    valores = pc.cast(dados.column(coluna), pa.string())
+    manter = pc.fill_null(
+        pc.is_in(valores, value_set=pa.array(sorted(do_cliente), pa.string())), pa.scalar(False)
+    )
+    filtrados = dados.filter(manter)
+    distintos = [v for v in pc.unique(valores).to_pylist() if v is not None]
+    return Separacao(
+        dados=filtrados,
+        descartadas=dados.num_rows - filtrados.num_rows,
+        sem_cliente=sorted(v for v in distintos if v not in todos),
+        sem_empresa=valores.null_count,
+    )
+
+
+def _so_do_cliente(
+    conn: Conexao, fonte: Fonte, coluna: str, dados: pa.Table, progresso: Progresso
+) -> pa.Table:
+    do_cliente, todos = empresas_mapeadas(conn, fonte.cliente_id)
+    if not do_cliente:
+        raise ErroCarga(
+            f"arquivo compartilhado, mas o cliente {fonte.cliente_id} não tem nenhuma empresa "
+            "em cfg.mapa_empresa"
+        )
+    sep = separar_do_cliente(dados, coluna, do_cliente, todos)
+    if sep.dados.num_rows == 0:
+        raise ErroCarga(
+            f"nenhuma linha do arquivo tem em {coluna} uma empresa do cliente "
+            f"{fonte.cliente_id} (cfg.mapa_empresa: {listar_valores(sorted(do_cliente))})"
+        )
+    aviso = f"arquivo compartilhado: {sep.descartadas} linhas de outras empresas descartadas"
+    if sep.sem_cliente:
+        aviso += (
+            f"; {coluna} sem cliente em cfg.mapa_empresa (descartadas): "
+            f"{listar_valores(sep.sem_cliente)}"
+        )
+    if sep.sem_empresa:
+        aviso += f"; {sep.sem_empresa} linhas sem {coluna} (descartadas)"
+    progresso.avisos.append(aviso)
+    return sep.dados
+
+
 def carregar(
     conn: Conexao,
     settings: Settings,
@@ -95,18 +198,23 @@ def carregar(
             f"não existe em mart.{tabela}"
         )
 
+    origem = origem_das_colunas(colunas, fonte.de_para_colunas, tabela)
+    lidas = list(dict.fromkeys(o for o in origem.values() if o is not None))
+
     arquivo = baixar_e_validar_data(conn, settings, fonte, baixar, progresso)
 
     nomes = arquivo.schema_arrow.names
-    conferir_colunas(nomes, colunas)
-    novas = [c for c in nomes if c not in colunas]
+    conferir_colunas(nomes, lidas)
+    novas = [c for c in nomes if c not in lidas]
     if novas:
         progresso.avisos.append(
             f"colunas novas no arquivo, ainda sem coluna em mart.{tabela} (ignoradas): "
             f"{', '.join(novas)}"
         )
 
-    dados = arquivo.read(columns=colunas)
+    dados = no_formato_do_mart(arquivo.read(columns=lidas), origem, tipos)
+    if fonte.arquivo_compartilhado and fonte.coluna_empresa:
+        dados = _so_do_cliente(conn, fonte, fonte.coluna_empresa, dados, progresso)
     # antes da janela: o resumo mensal usa o arquivo inteiro
     totais = _resumo(tabela, colunas, fonte, dados, progresso)
     if fonte.coluna_data and fonte.meses_retidos and progresso.data_snapshot:
