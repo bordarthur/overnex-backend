@@ -16,20 +16,21 @@ antigo ainda em aberto e a série de 12 meses dependem do arquivo inteiro.
   úteis até a data; entre os dois, em compensação (fora dos dois cartões, dentro da
   carteira). Vale para a receber e a pagar. As faixas de atraso contam os dias corridos
   desde o vencimento;
-- média paga (e recebida) por mês: a dos até 6 meses fechados anteriores com pagamento
-  (com recebimento), pela data de pagamento;
+- mediana paga por mês (a referência do a pagar desde 09/12/2026, a mesma do painel
+  Receber e pagar) e média recebida por mês: a dos até 6 meses fechados anteriores com
+  pagamento (com recebimento), pela data de pagamento;
 - cartões do topo: saldo em conta hoje (só com fonte de saldo), a receber nos próximos 30
   dias (com o a vencer no total e a carteira), a pagar nos próximos 30 dias (com quanto
-  isso é da média paga) e a pagar vencido;
+  isso é da mediana paga) e a pagar vencido;
 - próximos 7, 15 e 30 dias (JANELAS): a receber e a pagar lançado a vencer na janela
   (vencimento de hoje até hoje + N dias; o que está em compensação fica fora, como no
   "a vencer"). Na projeção, vendas novas = máx(0, média recebida × N/30 − a receber da
-  janela) e o que falta lançar = máx(0, média paga × N/30 − a pagar da janela). O fim é
+  janela) e o que falta lançar = máx(0, mediana paga × N/30 − a pagar da janela). O fim é
   saldo + a receber − a pagar (só o lançado) e saldo + a receber + novas − a pagar − falta
   (com a projeção). Com saldo: fim < 0 crítico, abaixo do caixa mínimo atenção, senão
   saudável. Sem saldo, o fim é a sobra ou a falta da janela, não o caixa: ≥ 0 saudável,
   < 0 atenção. O status de cada modo é o pior das janelas;
-- contas a pagar lançadas: o lançado nos próximos 30 dias ÷ a média paga por mês, em %
+- contas a pagar lançadas: o lançado nos próximos 30 dias ÷ a mediana paga por mês, em %
   (a mesma conta do cartão "A pagar, 30 dias"), com farol.pagar_lancado (padrão: abaixo
   de 50 crítico, de 50 a 80 atenção, a partir de 80 saudável), no total e por grupo de
   pagamento, com o pago em cada um dos 6 meses fechados. Grupo sem farol (capex) não tem
@@ -39,7 +40,7 @@ antigo ainda em aberto e a série de 12 meses dependem do arquivo inteiro.
   sócios, conta fora do de-para) fica fora do cartão e só aparece na explicação, e por
   isso o percentual pode diferir do KPI "A pagar, 30 dias", que soma tudo. Cliente sem
   nenhuma conta com grupo: um grupo só, com tudo (GRUPO_UNICO);
-- cobertura de caixa: saldo ÷ (média paga por mês ÷ 30), em dias, contra a média dos
+- cobertura de caixa: saldo ÷ (mediana paga por mês ÷ 30), em dias, contra a média dos
   últimos 12 meses (11 fechados e hoje). Status PROVISÓRIO: a partir da média saudável, a
   partir de 75% dela atenção, abaixo crítico. Sem fonte de saldo, o cartão não sai;
 - inadimplência: vencido ÷ carteira em aberto hoje, por faixa de atraso, e a mesma conta
@@ -55,6 +56,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from statistics import median
 from typing import Any
 
 from psycopg import sql
@@ -441,6 +443,15 @@ def media_paga(pagos: Mensal, hoje: date) -> Decimal | None:
     return sum((pagos[m]["valor"] for m in meses), Decimal(0)) / len(meses)
 
 
+def mediana_paga(pagos: Mensal, hoje: date) -> Decimal | None:
+    """Mediana paga por mês nos até 6 meses fechados anteriores ao de `hoje` com pagamento:
+    a referência do a pagar lançado (manual 13; um mês atípico não puxa a referência)."""
+    meses = meses_pagos(pagos, hoje)
+    if not meses:
+        return None
+    return Decimal(median(pagos[m]["valor"] for m in meses))
+
+
 def _status_carteira(rotulo: str) -> Status:
     if rotulo in ("A vencer", "Em compensação"):
         return "saudavel"
@@ -510,7 +521,7 @@ def _brl(valor: Decimal) -> Valor:
 
 def falta_lancar(media: Decimal, dias: int, lancado: Decimal) -> Decimal:
     """O que falta para a janela chegar à média por mês, proporcional aos dias: as contas a
-    pagar ainda não lançadas (média paga) ou as vendas novas (média recebida)."""
+    pagar ainda não lançadas (mediana paga) ou as vendas novas (média recebida)."""
     return max(Decimal(0), media * dias / DIAS_A_PAGAR - lancado)
 
 
@@ -536,7 +547,9 @@ def _positiva(media: Decimal | None) -> Decimal | None:
     return media if media is not None and media > 0 else None
 
 
-def _nota_proximos(media_receber: Decimal | None, media_pagar: Decimal | None) -> str:
+def _nota_proximos(
+    media_receber: Decimal | None, media_pagar: Decimal | None, pela: str = "mediana paga"
+) -> str:
     if media_receber is None and media_pagar is None:
         return (
             "Só o lançado considera as contas que já estão no sistema. Sem pagamentos nem "
@@ -555,11 +568,12 @@ def _nota_proximos(media_receber: Decimal | None, media_pagar: Decimal | None) -
             "vendas novas."
         )
     if media_pagar is not None:
-        partes.append(f"o a pagar até a média paga ({moeda(media_pagar)} por mês)")
+        partes.append(f"o a pagar até a {pela} ({moeda(media_pagar)} por mês)")
         quem.append("contas ainda não lançadas")
     else:
         sem = (
-            " Sem pagamentos nos meses fechados, não há média paga para estimar as contas a lançar."
+            " Sem pagamentos nos meses fechados, não há mediana paga para estimar as contas a "
+            "lançar."
         )
     proporcional = "proporcionais" if len(partes) == 2 else "proporcional"
     return (
@@ -584,7 +598,7 @@ def _explicacao_proximos(com_saldo: bool, com_minimo: bool, com_projecao: bool) 
     if com_projecao:
         texto += (
             " Na projeção, o hachurado claro são vendas novas, pela média recebida, e o "
-            "escuro, contas ainda não lançadas, pela média paga."
+            "escuro, contas ainda não lançadas, pela mediana paga."
         )
     if not com_saldo:
         texto += " O saldo em conta ainda não entra: o sistema não tem essa fonte."
@@ -593,16 +607,22 @@ def _explicacao_proximos(com_saldo: bool, com_minimo: bool, com_projecao: bool) 
 
 def cartao_proximos_dias(
     hoje: date,
-    receber: Carteira,
-    pagar: Carteira,
+    receber: Carteira | Mapping[int, Decimal],
+    pagar: Carteira | Mapping[int, Decimal],
     media_pagar: Decimal | None,
     media_receber: Decimal | None = None,
     saldo: Decimal | None = None,
     minimo: Decimal | None = None,
+    pela: str = "mediana paga",
 ) -> CartaoProximosDias:
     """O saldo de hoje (quando houver), mais o que vence a receber, menos o que vence a
-    pagar, em 7, 15 e 30 dias. Sem média paga nem recebida (nada pago nem recebido nos
-    meses fechados), só o modo "Só o lançado". O caixa mínimo só vale com saldo."""
+    pagar, em 7, 15 e 30 dias. Sem mediana paga nem média recebida (nada pago nem recebido nos
+    meses fechados), só o modo "Só o lançado". O caixa mínimo só vale com saldo.
+
+    `receber` e `pagar`: a carteira, ou dias da janela → o que vence nela. `pela`: o nome da
+    referência do a pagar (desde 09/12/2026, a "mediana paga" nas duas telas)."""
+    a_vencer_receber = receber.proximos if isinstance(receber, Carteira) else receber
+    a_vencer_pagar = pagar.proximos if isinstance(pagar, Carteira) else pagar
     media_pagar, media_receber = _positiva(media_pagar), _positiva(media_receber)
     projecao = media_pagar is not None or media_receber is not None
     com_saldo = saldo is not None
@@ -611,8 +631,8 @@ def cartao_proximos_dias(
     base = saldo if saldo is not None else Decimal(0)
     janelas: list[JanelaProximosDias] = []
     for dias in JANELAS:
-        a_receber = receber.proximos.get(dias, Decimal(0))
-        a_pagar = pagar.proximos.get(dias, Decimal(0))
+        a_receber = a_vencer_receber.get(dias, Decimal(0))
+        a_pagar = a_vencer_pagar.get(dias, Decimal(0))
         falta = falta_lancar(media_pagar, dias, a_pagar) if media_pagar else Decimal(0)
         novas = falta_lancar(media_receber, dias, a_receber) if media_receber else Decimal(0)
         fim = {MODO_LANCADO: _fim(base + a_receber - a_pagar, com_saldo, minimo)}
@@ -662,14 +682,14 @@ def cartao_proximos_dias(
         titulo="Próximos 7, 15 e 30 dias",
         subtitulo=subtitulo,
         explicacao=_explicacao_proximos(com_saldo, minimo is not None, projecao),
-        nota=_nota_proximos(media_receber, media_pagar),
+        nota=_nota_proximos(media_receber, media_pagar, pela),
         modos=modos,
         legenda=LegendaProximosDias(
             saldo="Saldo hoje" if com_saldo else None,
             receber="A receber",
             novas="Vendas novas, pela média recebida" if projecao else None,
             pagar="A pagar",
-            falta="Contas a lançar, pela média paga",
+            falta=f"Contas a lançar, pela {pela}",
         ),
         saldo=_brl(saldo) if saldo is not None else None,
         minimo=(
@@ -679,6 +699,43 @@ def cartao_proximos_dias(
         ),
         janelas=janelas,
     )
+
+
+EXPLICACAO_SIMPLES_CAIXA = (
+    "Pense no caixa como uma conta que vai mudando nos próximos dias. A primeira barra é "
+    "onde a conta começa; as azuis somam o que vai entrar e as vermelhas tiram o que vai "
+    "sair; a última é onde a conta termina no fim da janela. Escolha 7, 15 ou 30 dias."
+)
+REGRA_CAIXA = (
+    "Pelo fim da janela escolhida. Com saldo em conta: crítico se o caixa fica negativo; "
+    "atenção abaixo do caixa mínimo. Sem saldo: atenção se sai mais do que entra. Regra "
+    "provisória do mockup."
+)
+
+
+def cascata(p: CartaoProximosDias, id_: str, tela_destino: str | None) -> dict[str, Any]:
+    """Os campos da cascata do padrão M3.8 (`CaixaProximosDias`: `vgx-janelas` na Visão
+    geral, `rp-cascata` em Receber e pagar) a partir do cartão dos próximos dias. Abre na
+    última janela (30 dias); o status é o do fim dela no primeiro modo."""
+    padrao = len(p.janelas) - 1
+    status = p.janelas[padrao].fim[p.modos[0].id].status if p.janelas else None
+    return {
+        "id": id_,
+        "titulo": "Caixa nos próximos dias",
+        "subtitulo": p.subtitulo,
+        "explicacao": p.explicacao,
+        "explicacao_simples": EXPLICACAO_SIMPLES_CAIXA,
+        "nota": p.nota,
+        "status": status,
+        "regra": REGRA_CAIXA,
+        "tela_destino": tela_destino,
+        "modos": p.modos,
+        "legenda": p.legenda,
+        "saldo": p.saldo,
+        "minimo": p.minimo,
+        "janelas": p.janelas,
+        "janela_padrao": padrao,
+    }
 
 
 def _mes_por_extenso(mes: date, com_ano: bool) -> str:
@@ -749,7 +806,7 @@ def _grupo_pagar(
 ) -> tuple[GrupoPagar, Decimal] | None:
     """O cartão do grupo e quanto falta nele; None sem pagamento do grupo nos meses."""
     pagos = [g.pagos[m]["valor"] if m in g.pagos else Decimal(0) for m in meses]
-    media = sum(pagos, Decimal(0)) / len(meses)
+    media = Decimal(median(pagos))
     if media <= 0:
         return None
     falta = max(Decimal(0), media - g.lancado)
@@ -760,7 +817,7 @@ def _grupo_pagar(
         percentual=Valor(valor=pct, unidade="pct", casas=0),
         texto=f"lançado; falta {moeda(falta)}" if falta else "lançado; nada falta",
         pagos=[PagoNoMes(rotulo=r, valor=_brl(v)) for r, v in zip(rotulos, pagos, strict=True)],
-        media=ValorRotulado(valor=_brl(media), rotulo=f"média {moeda(media)}"),
+        media=ValorRotulado(valor=_brl(media), rotulo=f"mediana {moeda(media)}"),
         proximos=ProximosLancado(
             rotulo=f"{DIAS_A_PAGAR} dias",
             lancado=ValorRotulado(valor=_brl(g.lancado), rotulo="lançado"),
@@ -782,7 +839,7 @@ def _nota_grupos(faltas: list[tuple[str, Decimal]]) -> str:
     com_falta = sorted(((n, v) for n, v in faltas if v > 0), key=lambda nv: -nv[1])
     total = sum((v for _, v in com_falta), Decimal(0))
     if not com_falta:
-        return "Todos os grupos já têm lançado ao menos a média paga por mês."
+        return "Todos os grupos já têm lançado ao menos a mediana paga por mês."
     if len(com_falta) == 1:
         return f"Faltam {moeda(total)}, tudo em {_minuscula(com_falta[0][0])}."
     partes = [f"{moeda(v)} em {_minuscula(n)}" for n, v in com_falta]
@@ -792,7 +849,7 @@ def _nota_grupos(faltas: list[tuple[str, Decimal]]) -> str:
 def cartao_pagar_lancado(
     hoje: date, grupos: list[GrupoPagamento], f: Farol, sem_grupo: Mensal | None = None
 ) -> CartaoPagarLancado | None:
-    """O lançado a pagar nos próximos 30 dias contra a média paga por mês nos 6 meses
+    """O lançado a pagar nos próximos 30 dias contra a mediana paga por mês nos 6 meses
     fechados, no total e por grupo; None sem pagamento nesses meses. Os meses são os
     fechados com pagamento em qualquer grupo; o grupo sem pagamento num deles conta 0. O
     total é a soma dos grupos: `sem_grupo` (pago por mês nas contas sem grupo) fica fora e
@@ -802,7 +859,7 @@ def cartao_pagar_lancado(
         for mes, v in g.pagos.items():
             total[mes] = {"valor": total.get(mes, {}).get("valor", Decimal(0)) + v["valor"]}
     meses = meses_pagos(total, hoje)
-    media = media_paga(total, hoje)
+    media = mediana_paga(total, hoje)
     if media is None or media <= 0:
         return None
     lancado = sum((g.lancado for g in grupos), Decimal(0))
@@ -813,17 +870,17 @@ def cartao_pagar_lancado(
     periodo = _periodo(meses)
     barra_da_direita = (
         f"A barra da direita é o que já está lançado para vencer nos próximos {DIAS_A_PAGAR} "
-        "dias; o hachurado é o que falta para chegar à média"
+        "dias; o hachurado é o que falta para chegar à mediana"
     )
     if len(grupos) == 1:
         falta = max(Decimal(0), media - lancado)
         if falta:
             nota = (
-                f"Faltam {moeda(falta)} para chegar à média paga por mês ({moeda(media)}, "
+                f"Faltam {moeda(falta)} para chegar à mediana paga por mês ({moeda(media)}, "
                 f"{periodo})."
             )
         else:
-            nota = f"O lançado já cobre a média paga por mês ({moeda(media)}, {periodo})."
+            nota = f"O lançado já cobre a mediana paga por mês ({moeda(media)}, {periodo})."
         rotulo_grupos = f"Pago por mês e lançado para {DIAS_A_PAGAR} dias"
         explicacao = (
             f"As barras cinza são o que a empresa pagou em cada mês. {barra_da_direita} "
@@ -862,7 +919,7 @@ def cartao_pagar_lancado(
         explicacao=explicacao,
         status=f.status(pct),
         percentual=Valor(valor=pct, unidade="pct", casas=0),
-        texto=f"da média paga por mês já está lançada para os próximos {DIAS_A_PAGAR} dias.",
+        texto=f"da mediana paga por mês já está lançada para os próximos {DIAS_A_PAGAR} dias.",
         nota=nota,
         rotulo_grupos=rotulo_grupos,
         grupos=[cartao for _, cartao, _ in feitos],
@@ -874,7 +931,7 @@ def _inteiro(valor: Decimal) -> int:
 
 
 def dias_de_cobertura(saldo: Decimal, media_paga_mes: Decimal) -> Decimal:
-    """Quantos dias o saldo paga, se nada entrar: saldo ÷ (média paga por mês ÷ 30)."""
+    """Quantos dias o saldo paga, se nada entrar: saldo ÷ (mediana paga por mês ÷ 30)."""
     return max(Decimal(0), saldo * DIAS_A_PAGAR / media_paga_mes)
 
 
@@ -889,7 +946,7 @@ def cartao_cobertura(
     historico: Mapping[date, Decimal],
 ) -> CartaoCobertura | None:
     """Dias de cobertura hoje contra os últimos meses fechados de `historico` (mês → dias
-    de cobertura no fim dele). None sem saldo, sem média paga ou sem histórico.
+    de cobertura no fim dele). None sem saldo, sem mediana paga ou sem histórico.
     Status PROVISÓRIO: a partir da média, saudável; a partir de COBERTURA_CRITICA da média,
     atenção; abaixo, crítico."""
     if saldo is None or media_paga_mes is None or media_paga_mes <= 0:
@@ -963,13 +1020,23 @@ def kpis_financeiro(
     media_paga_mes: Decimal | None,
     f_pagar: Farol,
     saldo: Decimal | None = None,
+    saldo_dia: date | None = None,
 ) -> list[Kpi]:
     """Saldo em conta hoje (com fonte de saldo), a receber nos próximos 30 dias, a pagar
-    nos próximos 30 dias e a pagar vencido."""
+    nos próximos 30 dias e a pagar vencido. `saldo_dia`: o dia do saldo (o último com caixa
+    no fluxo de caixa)."""
     kpis: list[Kpi] = []
     if saldo is not None:
         kpis.append(
-            Kpi(rotulo="Saldo em conta hoje", valor=_brl(saldo), contexto="todas as contas")
+            Kpi(
+                rotulo="Saldo em conta hoje",
+                valor=_brl(saldo),
+                contexto=(
+                    f"no fim de {saldo_dia:%d/%m}, pelo fluxo de caixa"
+                    if saldo_dia is not None
+                    else "todas as contas"
+                ),
+            )
         )
     if receber is not None and receber.total:
         kpis.append(
@@ -985,7 +1052,7 @@ def kpis_financeiro(
     if pagar is not None and pagar.total:
         if media_paga_mes:
             cobertura = pagar.proximos_dias / media_paga_mes * 100
-            contexto = f"só o que está lançado: {numero(cobertura)}% da média paga"
+            contexto = f"só o que está lançado: {numero(cobertura)}% da mediana paga"
             status: Status | None = f_pagar.status(cobertura)
         else:
             contexto, status = "títulos lançados no sistema", None
@@ -1042,7 +1109,13 @@ def _por_grupo(conn: Conexao, tabelas: list[TabelaDoCliente]) -> bool:
     )
 
 
-def secao_financeiro(ctx: ContextoConsolidado, hoje: date) -> SecaoDoMes | None:
+def secao_financeiro(
+    ctx: ContextoConsolidado,
+    hoje: date,
+    saldo: Decimal | None = None,
+    saldo_dia: date | None = None,
+    minimo: Decimal | None = None,
+) -> SecaoDoMes | None:
     """Seção Financeiro; None sem tabela de títulos ou sem nada em aberto nem pago."""
     conn = ctx.sessao.conn
     a_receber = tabelas_do_cliente(conn, ctx.cliente_id, "f_receitas_", COLUNAS_RECEBER)
@@ -1092,17 +1165,17 @@ def secao_financeiro(ctx: ContextoConsolidado, hoje: date) -> SecaoDoMes | None:
         pagos_pagar = leitura.pagos
         lidos = grupos_da_leitura(leitura.lancado_grupo, leitura.pagos_grupo)
 
-    media = media_paga(pagos_pagar, hoje)
+    media = mediana_paga(pagos_pagar, hoje)
     media_receber = media_paga(recebidos, hoje)
-    # sem fonte de saldo bancário nem de caixa mínimo (ver TODO.md): o próximos dias começa
-    # em zero, e a cobertura de caixa não sai
-    saldo: Decimal | None = None
-    minimo: Decimal | None = None
+    # o saldo é o do fluxo de caixa (paineis.fluxo_caixa.saldo_ate, lido por quem chama);
+    # sem ele, o próximos dias começa em zero, e a cobertura de caixa não sai
     f_pagar = farol(conn, ctx.cliente_id, "pagar_lancado", hoje)
     cartoes: list[CartaoSecao] = []
     proximos: CartaoProximosDias | None = None
     if receber is not None and pagar is not None and (receber.total or pagar.total):
-        proximos = cartao_proximos_dias(hoje, receber, pagar, media, media_receber, saldo, minimo)
+        proximos = cartao_proximos_dias(
+            hoje, receber, pagar, media, media_receber, saldo, minimo, pela="mediana paga"
+        )
         cartoes.append(proximos)
     if pagar is not None:
         grupos, sem_grupo = lidos or (
@@ -1116,7 +1189,7 @@ def secao_financeiro(ctx: ContextoConsolidado, hoje: date) -> SecaoDoMes | None:
     if inadimplencia is not None:
         cartoes.append(inadimplencia)
 
-    kpis = kpis_financeiro(receber, pagar, media, f_pagar, saldo)
+    kpis = kpis_financeiro(receber, pagar, media, f_pagar, saldo, saldo_dia)
     if not kpis and not cartoes:
         return None
     secao = Secao(

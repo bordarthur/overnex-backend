@@ -1,5 +1,7 @@
 # Migração do Supabase para São Paulo (sa-east-1)
 
+> **Histórico.** A migração já foi feita: o projeto de produção hoje é o `sesculmqiwvtpparxflz`, em São Paulo, e o `ddpicszgihwekcvyevmd` não vale mais (ver [api/README.md](../api/README.md)). O roteiro ficou como registro, com os números de 26/10/2026 (16 migrations; hoje são mais, listadas no [README](README.md)). Para refazer uma troca de projeto, use-o como guia e confira as contagens.
+
 Roteiro para trocar o projeto de produção (`ddpicszgihwekcvyevmd`, us-east-1) por um projeto novo em **sa-east-1**. O Supabase não muda a região de um projeto: cria-se outro e migra-se o que não dá para recriar.
 
 Por quê: medido em 26/10/2026 a partir de Fortaleza, abrir uma conexão leva ~105–120 ms até us-east-1 e ~68–79 ms até sa-east-1. O ganho de verdade vem quando a API for hospedada na mesma região do banco (Azure Brazil South): cada ida ao banco cai para poucos milissegundos.

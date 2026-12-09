@@ -206,14 +206,35 @@ def apagar_cookie(response: Response, settings: Settings) -> None:
 # --- apoio -------------------------------------------------------------------------
 
 
-def _encerrar(gotrue: GoTrue, access_token: str) -> None:
-    """Logout no GoTrue sem falhar a resposta (o cookie some de qualquer jeito)."""
+def _encerrar(gotrue: GoTrue, access_token: str) -> bool:
+    """Logout no GoTrue sem falhar a resposta (o cookie some de qualquer jeito).
+
+    False só quando o GoTrue recusou o token (vencido ou inválido): aí vale tentar pelo
+    refresh token. Com o GoTrue fora do ar, tentar de novo não adianta.
+    """
     try:
         gotrue.sair(access_token)
     except GoTrueErro as exc:
         logger.info("Logout recusado pelo GoTrue: %s", exc.codigo)
+        return False
     except GoTrueIndisponivel:
         logger.warning("Logout não chegou ao GoTrue (indisponível)")
+    return True
+
+
+def _encerrar_pelo_refresh(gotrue: GoTrue, refresh_token: str) -> None:
+    """Sem access token válido: troca o refresh token do cookie por uma sessão e a encerra,
+    para que o refresh token não continue valendo no Supabase depois do logout."""
+    try:
+        sessao = gotrue.renovar(refresh_token)
+    except GoTrueErro as exc:
+        # já revogado ou vencido: não há o que encerrar
+        logger.info("Logout pelo refresh token recusado pelo GoTrue: %s", exc.codigo)
+        return
+    except GoTrueIndisponivel:
+        logger.warning("Logout pelo refresh token não chegou ao GoTrue (indisponível)")
+        return
+    _encerrar(gotrue, sessao.access_token)
 
 
 def _concluir(
@@ -385,20 +406,26 @@ def renovar(
     responses={415: {"description": "Content-Type diferente de application/json."}},
 )
 def sair(
+    request: Request,
     gotrue: Gotrue,
     settings: Config,
     credenciais: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     _corpo: PedidoVazio | None = None,
 ) -> Response:
-    """Encerra a sessão no GoTrue (se veio o access token) e apaga o cookie. Sempre 204.
+    """Encerra a sessão no GoTrue e apaga o cookie. Sempre 204.
 
     O logout (scope=local) revoga os refresh tokens desta sessão no Supabase, não só o
-    cookie. Com o access token vencido, o GoTrue recusa o logout; o cookie some do mesmo
-    jeito, e a sessão parada não renova (ver app/auth/cadastro.py).
+    cookie. Vai com o access token; se ele não veio ou o GoTrue o recusou (vencido), vai
+    pelo refresh token do cookie (troca por uma sessão e a encerra). Assim um cookie
+    copiado antes da saída não renova mais.
     """
     token = credenciais.credentials if credenciais else ""
-    if token and not token.startswith(PREFIXO_FAKE):
-        _encerrar(gotrue, token)
+    # com AUTH_FAKE (só em dev) não há sessão no Supabase
+    if not token.startswith(PREFIXO_FAKE):
+        encerrou = bool(token) and _encerrar(gotrue, token)
+        refresh_token = request.cookies.get(COOKIE_REFRESH)
+        if not encerrou and refresh_token:
+            _encerrar_pelo_refresh(gotrue, refresh_token)
     resposta = Response(status_code=status.HTTP_204_NO_CONTENT)
     apagar_cookie(resposta, settings)
     return resposta

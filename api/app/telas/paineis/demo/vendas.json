@@ -72,27 +72,197 @@
     {
       "rotulo": "Vendido até 12/10",
       "valor": {
-        "valor": 2180000,
-        "unidade": "brl"
+        "valor": 2180000.0,
+        "unidade": "brl",
+        "compacto": false
       },
-      "contexto": "7 de 21 dias úteis; 31,6% da meta"
+      "curto": "meta até hoje R$ 2,30 mi",
+      "delta": "−5%",
+      "deltaRuim": true,
+      "status": "atencao",
+      "explicacao": "Quanto a empresa vendeu de 1º a 12/10: 7 dos 21 dias úteis do mês. O gráfico compara com o vendido até o 7º dia útil de cada mês anterior; o tracejado é a meta até essa data. Em setembro, no mesmo ponto, eram R$ 2,27 mi.",
+      "regra": "Contra o orçado (ou a meta): saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem orçado, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa e, depois, pelo benchmark do segmento.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          2160000.0,
+          2120000.0,
+          2290000.0,
+          2140000.0,
+          2270000.0,
+          2180000.0
+        ],
+        "referencia": [
+          2230000.0,
+          2270000.0,
+          2200000.0,
+          2300000.0,
+          2340000.0,
+          2300000.0
+        ],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Vendido até o 7º dia útil",
+          "referencia": "Meta até a data"
+        }
+      },
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Projeção de fechamento",
+      "rotulo": "Meta do mês",
       "valor": {
-        "valor": 6540000,
-        "unidade": "brl"
+        "valor": 6900000.0,
+        "unidade": "brl",
+        "compacto": false
       },
-      "contexto": "94,8% da meta, se o ritmo de R$ 311 mil por dia se mantiver",
-      "status": "atencao"
+      "curto": "31,6% feito · faltam R$ 4,72 mi",
+      "explicacao": "A meta de vendas de outubro e quanto dela já foi feito. O azul cheio é o vendido até 12/10 (31,6%); o listrado vai até a projeção no ritmo atual (R$ 6,54 mi, 94,8%). O traço é a meta (R$ 6,90 mi); a barra termina na supermeta (R$ 7,59 mi).",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          6680000.0,
+          6800000.0,
+          6900000.0,
+          6900000.0,
+          7020000.0,
+          6900000.0
+        ],
+        "referencia": [],
+        "unidade": "brl",
+        "casas": 2
+      },
+      "progresso": {
+        "max": 7590000.0,
+        "aria": "Vendido R$ 2,18 mi; projeção R$ 6,54 mi; meta R$ 6,90 mi; a barra vai até a supermeta, R$ 7,59 mi",
+        "trechos": [
+          {
+            "estilo": "real",
+            "de": 0.0,
+            "ate": 2180000.0,
+            "rotulo": "Vendido R$ 2,18 mi"
+          },
+          {
+            "estilo": "proj",
+            "de": 2180000.0,
+            "ate": 6540000.0,
+            "rotulo": "Projeção R$ 6,54 mi"
+          }
+        ],
+        "marcas": [
+          {
+            "valor": 6900000.0,
+            "rotulo": "Meta"
+          }
+        ]
+      },
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Média diária necessária para a meta",
+      "rotulo": "Projeção do mês",
       "valor": {
-        "valor": 337143,
-        "unidade": "brl"
+        "valor": 6540000.0,
+        "unidade": "brl",
+        "compacto": false
       },
-      "contexto": "R$ 26 mil a mais por dia, nos 14 dias úteis que faltam"
+      "curto": "meta R$ 6,90 mi",
+      "delta": "−5%",
+      "deltaRuim": true,
+      "status": "atencao",
+      "explicacao": "Onde o mês termina se a empresa continuar vendendo no ritmo dos 7 primeiros dias úteis (R$ 311 mil por dia, em média). O gráfico mostra o fechamento de cada mês contra a meta (tracejado); outubro é a projeção.",
+      "regra": "Contra o orçado (ou a meta): saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem orçado, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa e, depois, pelo benchmark do segmento.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          6750000.0,
+          6660000.0,
+          7110000.0,
+          6690000.0,
+          6950000.0,
+          6540000.0
+        ],
+        "referencia": [
+          6680000.0,
+          6800000.0,
+          6900000.0,
+          6900000.0,
+          7020000.0,
+          6900000.0
+        ],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Fechamento (out: projeção)",
+          "referencia": "Meta do mês"
+        }
+      },
+      "padrao": "vgx"
+    },
+    {
+      "rotulo": "Nova meta diária",
+      "valor": {
+        "valor": 337000.0,
+        "unidade": "brl",
+        "compacto": false
+      },
+      "curto": "hoje vende R$ 311 mil por dia",
+      "status": "atencao",
+      "explicacao": "Quanto a empresa precisa vender, em média, em cada um dos 14 dias úteis que faltam para bater a meta: o que falta (R$ 4,72 mi) dividido pelos dias. São R$ 26 mil por dia a mais do que o ritmo atual. Cada dia tem a sua parte (veja o Ritmo por dia útil). O gráfico mostra a venda média por dia útil de cada mês contra a meta diária (tracejado).",
+      "regra": "Contra o orçado (ou a meta): saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem orçado, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa e, depois, pelo benchmark do segmento.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          307000.0,
+          317000.0,
+          323000.0,
+          304000.0,
+          316000.0,
+          311000.0
+        ],
+        "referencia": [
+          304000.0,
+          324000.0,
+          314000.0,
+          314000.0,
+          319000.0,
+          337000.0
+        ],
+        "unidade": "brl",
+        "casas": 0,
+        "nomes": {
+          "real": "Venda média por dia útil",
+          "referencia": "Meta diária"
+        }
+      },
+      "padrao": "vgx"
     }
   ],
   "kpis": [],
@@ -100,26 +270,144 @@
     {
       "rotulo": "Pedidos",
       "valor": {
-        "valor": 728,
+        "valor": 728.0,
         "unidade": "qtd",
         "casas": 0
-      }
+      },
+      "curto": "meta até hoje 784",
+      "delta": "−7,1%",
+      "deltaRuim": true,
+      "status": "atencao",
+      "explicacao": "Pedidos faturados de 1º a 12/10, contra a meta até a data (2.352 no mês, repartidos pelos dias úteis). A diferença é a mesma dos clientes: cada cliente compra 2,1 vezes, como planejado, mas compram menos clientes.",
+      "regra": "Contra a meta: saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem meta, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          722.0,
+          735.0,
+          761.0,
+          709.0,
+          744.0,
+          728.0
+        ],
+        "referencia": [
+          748.0,
+          762.0,
+          773.0,
+          784.0,
+          784.0,
+          784.0
+        ],
+        "unidade": "qtd",
+        "casas": 0,
+        "nomes": {
+          "real": "Pedidos até o 7º dia útil",
+          "referencia": "Meta até a data"
+        }
+      },
+      "padrao": "vgx"
     },
     {
       "rotulo": "Ticket por pedido",
       "valor": {
-        "valor": 2995,
+        "valor": 2995.0,
         "unidade": "brl",
         "compacto": false
-      }
+      },
+      "curto": "meta R$ 2.934",
+      "delta": "+2,1%",
+      "deltaRuim": false,
+      "status": "saudavel",
+      "explicacao": "Valor médio de cada pedido no mês, contra a meta. Está acima: quem compra está comprando mais.",
+      "regra": "Contra a meta: saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem meta, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          2870.0,
+          2905.0,
+          2940.0,
+          2960.0,
+          2980.0,
+          2995.0
+        ],
+        "referencia": [
+          2900.0,
+          2900.0,
+          2934.0,
+          2934.0,
+          2934.0,
+          2934.0
+        ],
+        "unidade": "brl",
+        "casas": 0,
+        "nomes": {
+          "real": "Ticket por pedido",
+          "referencia": "Meta"
+        }
+      },
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Margem bruta das vendas",
+      "rotulo": "Margem bruta",
       "valor": {
         "valor": 33.3,
         "unidade": "pct",
         "casas": 1
-      }
+      },
+      "curto": "orçado 34,1%",
+      "delta": "−0,8 p.p.",
+      "deltaRuim": true,
+      "status": "atencao",
+      "explicacao": "Margem bruta das vendas: quanto sobra de cada R$ 100 vendidos depois de pagar a mercadoria. Vem caindo há 6 meses, puxada por Bovinos, a linha de menor margem, que ganha espaço nas vendas.",
+      "regra": "Contra o orçado: saudável até 0,3 p.p. pior; atenção de 0,3 a 1,5 p.p. pior; crítico mais de 1,5 p.p. pior. Sem orçado, compara com a média dos últimos 12 meses. Regra provisória do mockup: ajustável por empresa.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          34.2,
+          34.0,
+          33.9,
+          33.7,
+          33.5,
+          33.3
+        ],
+        "referencia": [
+          34.1,
+          34.1,
+          34.1,
+          34.1,
+          34.1,
+          34.1
+        ],
+        "unidade": "pct",
+        "casas": 1,
+        "nomes": {
+          "real": "Margem bruta",
+          "referencia": "Orçado"
+        }
+      },
+      "telaDestino": "resultado",
+      "padrao": "vgx"
     },
     {
       "rotulo": "Pedidos por cliente",
@@ -127,813 +415,758 @@
         "valor": 2.1,
         "unidade": "qtd",
         "casas": 1
-      }
+      },
+      "curto": "meta 2,1",
+      "delta": "na meta",
+      "deltaRuim": false,
+      "status": "saudavel",
+      "explicacao": "Quantos pedidos cada cliente fez no mês, em média, contra a meta.",
+      "regra": "Contra a meta: saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem meta, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          2.1,
+          2.2,
+          2.1,
+          2.1,
+          2.0,
+          2.1
+        ],
+        "referencia": [
+          2.1,
+          2.1,
+          2.1,
+          2.1,
+          2.1,
+          2.1
+        ],
+        "unidade": "qtd",
+        "casas": 1,
+        "nomes": {
+          "real": "Pedidos por cliente",
+          "referencia": "Meta"
+        }
+      },
+      "padrao": "vgx"
     }
   ],
   "cartoes": [
     {
-      "id": "andamento-mes",
-      "tipo": "andamento-mes",
+      "id": "andamento",
       "largura": 12,
       "titulo": "Como o mês está andando",
-      "subtitulo": "A régua mostra o mês inteiro; o gráfico, o acumulado por dia útil",
-      "nota": "A venda só anda nos dias úteis: por isso a linha é uma escadinha, plana nos fins de semana e no feriado de 12/10 (faixas cinzas). Linha cheia: vendido. Tracejada: projeção no ritmo atual. Cinza: meta e supermeta acumuladas. O trecho vermelho no fim é o que falta para a meta.",
-      "regua": {
-        "trechos": [
-          {
-            "estilo": "realizado",
-            "rotulo": "Vendido até hoje",
-            "de": 0,
-            "ate": 2180000,
-            "valor": {
-              "valor": 2180000,
-              "unidade": "brl"
-            }
-          },
-          {
-            "estilo": "projecao",
-            "rotulo": "Projeção no ritmo atual",
-            "de": 2180000,
-            "ate": 6540000,
-            "valor": {
-              "valor": 4360000,
-              "unidade": "brl"
-            },
-            "comSinal": true
-          },
-          {
-            "estilo": "falta",
-            "rotulo": "Falta para a meta",
-            "de": 6540000,
-            "ate": 6900000,
-            "valor": {
-              "valor": 360000,
-              "unidade": "brl"
-            }
-          }
-        ],
-        "marcas": [
-          {
-            "rotulo": "Meta R$ 6,90 mi",
-            "valor": 6900000
-          },
-          {
-            "rotulo": "Supermeta",
-            "valor": 7590000,
-            "secundaria": true
-          }
-        ]
-      },
-      "estatisticas": [
-        {
-          "rotulo": "Dias úteis",
-          "valor": "7 de 21",
-          "contexto": "faltam 14"
-        },
-        {
-          "rotulo": "Ritmo atual",
-          "valor": {
-            "valor": 311429,
-            "unidade": "brl",
-            "sufixo": "por dia"
-          },
-          "contexto": "média dos dias vendidos"
-        },
-        {
-          "rotulo": "Necessário para a meta",
-          "valor": {
-            "valor": 337143,
-            "unidade": "brl",
-            "sufixo": "por dia"
-          },
-          "contexto": "+R$ 26 mil por dia sobre o ritmo",
-          "status": "atencao"
-        },
-        {
-          "rotulo": "Melhor e pior dia",
-          "valor": "R$ 341 mil · R$ 287 mil",
-          "partes": [
-            {
-              "valor": 341000,
-              "unidade": "brl"
-            },
-            {
-              "valor": 287000,
-              "unidade": "brl"
-            }
-          ],
-          "contexto": "02/10 e 05/10"
-        },
-        {
-          "rotulo": "Para a supermeta",
-          "valor": {
-            "valor": 1050000,
-            "unidade": "brl"
-          },
-          "contexto": "acima da projeção",
-          "status": "critico"
-        },
-        {
-          "rotulo": "No mesmo dia de setembro",
-          "valor": {
-            "valor": 2271911,
-            "unidade": "brl"
-          },
-          "contexto": "−R$ 92 mil contra hoje",
-          "status": "atencao"
-        }
-      ],
+      "explicacaoSimples": "Pense numa corrida até a meta do mês. Na barra de cima, o azul cheio é o que já foi vendido; o listrado azul, onde o mês chega se o ritmo continuar; o listrado vermelho, o que ainda faltaria para a meta. A parte cinza vai até a supermeta. No gráfico, a linha azul é a venda somada dia a dia e a laranja é onde a empresa deveria estar. Nas faixas cinzas (fim de semana e feriado) ninguém vende.",
+      "explicacao": "A barra é o mês inteiro, do zero à supermeta. O gráfico soma a venda dia a dia (dias corridos): plana nos fins de semana e no feriado de 12/10. A meta do mês é distribuída pelos dias úteis com o peso histórico de cada dia (segunda vende mais, quarta menos, o dia depois do feriado e os dois últimos do mês pesam mais). A projeção mantém o ritmo dos 7 primeiros dias úteis (94,8% da meta até hoje). O tracejado vermelho é o que precisa vender para chegar a R$ 6,90 mi. ",
+      "regra": "Sem status próprio: o status do mês está nos cartões de cima (Projeção do mês e Nova meta diária).",
+      "tipo": "vd-andamento",
       "visoes": [
         {
           "id": "valor",
           "rotulo": "Valor",
-          "grafico": {
-            "tipo": "degraus",
-            "unidade": "brl",
-            "dias": [
+          "unidade": "brl",
+          "casas": 2,
+          "regua": {
+            "max": 7590000.0,
+            "trechos": [
               {
-                "rotulo": "01",
-                "titulo": "01/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
+                "estilo": "real",
+                "de": 0.0,
+                "ate": 2180000.0,
+                "rotulo": "Vendido até hoje",
+                "valor": "R$ 2,18 mi"
               },
               {
-                "rotulo": "02",
-                "titulo": "02/10 · sex",
-                "util": true
+                "estilo": "proj",
+                "de": 2180000.0,
+                "ate": 6540000.0,
+                "rotulo": "Projeção no ritmo atual",
+                "valor": "+R$ 4,36 mi"
               },
               {
-                "rotulo": "03",
-                "titulo": "03/10 · sáb · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "04",
-                "titulo": "04/10 · dom · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "05",
-                "titulo": "05/10 · seg",
-                "util": true,
-                "eixo": true
-              },
-              {
-                "rotulo": "06",
-                "titulo": "06/10 · ter",
-                "util": true
-              },
-              {
-                "rotulo": "07",
-                "titulo": "07/10 · qua",
-                "util": true
-              },
-              {
-                "rotulo": "08",
-                "titulo": "08/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
-              },
-              {
-                "rotulo": "09",
-                "titulo": "09/10 · sex",
-                "util": true
-              },
-              {
-                "rotulo": "10",
-                "titulo": "10/10 · sáb · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "11",
-                "titulo": "11/10 · dom · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "12",
-                "titulo": "12/10 · seg · sem venda",
-                "util": false,
-                "eixo": true
-              },
-              {
-                "rotulo": "13",
-                "titulo": "13/10 · ter",
-                "util": true
-              },
-              {
-                "rotulo": "14",
-                "titulo": "14/10 · qua",
-                "util": true
-              },
-              {
-                "rotulo": "15",
-                "titulo": "15/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
-              },
-              {
-                "rotulo": "16",
-                "titulo": "16/10 · sex",
-                "util": true
-              },
-              {
-                "rotulo": "17",
-                "titulo": "17/10 · sáb · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "18",
-                "titulo": "18/10 · dom · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "19",
-                "titulo": "19/10 · seg",
-                "util": true,
-                "eixo": true
-              },
-              {
-                "rotulo": "20",
-                "titulo": "20/10 · ter",
-                "util": true
-              },
-              {
-                "rotulo": "21",
-                "titulo": "21/10 · qua",
-                "util": true
-              },
-              {
-                "rotulo": "22",
-                "titulo": "22/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
-              },
-              {
-                "rotulo": "23",
-                "titulo": "23/10 · sex",
-                "util": true
-              },
-              {
-                "rotulo": "24",
-                "titulo": "24/10 · sáb · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "25",
-                "titulo": "25/10 · dom · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "26",
-                "titulo": "26/10 · seg",
-                "util": true,
-                "eixo": true
-              },
-              {
-                "rotulo": "27",
-                "titulo": "27/10 · ter",
-                "util": true
-              },
-              {
-                "rotulo": "28",
-                "titulo": "28/10 · qua",
-                "util": true
-              },
-              {
-                "rotulo": "29",
-                "titulo": "29/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
-              },
-              {
-                "rotulo": "30",
-                "titulo": "30/10 · sex",
-                "util": true
-              },
-              {
-                "rotulo": "31",
-                "titulo": "31/10 · sáb · sem venda",
-                "util": false
+                "estilo": "falta",
+                "de": 6540000.0,
+                "ate": 6900000.0,
+                "rotulo": "Falta para a meta",
+                "valor": "R$ 360 mil"
               }
             ],
-            "series": [
+            "marcas": [
               {
-                "nome": "Supermeta acumulada",
-                "estilo": "supermeta",
-                "valores": [
-                  361428.6, 722857.1, 722857.1, 722857.1, 1084285.7, 1445714.3, 1807142.9, 2168571.4, 2530000,
-                  2530000, 2530000, 2530000, 2891428.6, 3252857.1, 3614285.7, 3975714.3, 3975714.3, 3975714.3,
-                  4337142.9, 4698571.4, 5060000, 5421428.6, 5782857.1, 5782857.1, 5782857.1, 6144285.7,
-                  6505714.3, 6867142.9, 7228571.4, 7590000, 7590000
-                ],
-                "rotuloFim": "Supermeta R$ 7,59 mi",
-                "rotuloFimCurto": "Super"
+                "valor": 6900000.0,
+                "rotulo": "Meta R$ 6,90 mi",
+                "classe": "meta",
+                "lado": "cima"
               },
               {
-                "nome": "Meta acumulada",
-                "estilo": "meta",
-                "valores": [
-                  328571.4, 657142.9, 657142.9, 657142.9, 985714.3, 1314285.7, 1642857.1, 1971428.6, 2300000,
-                  2300000, 2300000, 2300000, 2628571.4, 2957142.9, 3285714.3, 3614285.7, 3614285.7, 3614285.7,
-                  3942857.1, 4271428.6, 4600000, 4928571.4, 5257142.9, 5257142.9, 5257142.9, 5585714.3,
-                  5914285.7, 6242857.1, 6571428.6, 6900000, 6900000
-                ],
-                "rotuloFim": "Meta R$ 6,90 mi",
-                "rotuloFimCurto": "Meta"
-              },
-              {
-                "nome": "Projeção acumulada",
-                "estilo": "projecao",
-                "valores": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  2180000,
-                  2491428.6,
-                  2802857.1,
-                  3114285.7,
-                  3425714.3,
-                  3425714.3,
-                  3425714.3,
-                  3737142.9,
-                  4048571.4,
-                  4360000,
-                  4671428.6,
-                  4982857.1,
-                  4982857.1,
-                  4982857.1,
-                  5294285.7,
-                  5605714.3,
-                  5917142.9,
-                  6228571.4,
-                  6540000,
-                  6540000
-                ],
-                "rotuloFim": "Projeção R$ 6,54 mi",
-                "rotuloFimCurto": "Proj."
-              },
-              {
-                "nome": "Vendido acumulado",
-                "estilo": "realizado",
-                "valores": [
-                  298000,
-                  639000,
-                  639000,
-                  639000,
-                  926000,
-                  1248000,
-                  1553000,
-                  1883000,
-                  2180000,
-                  2180000,
-                  2180000,
-                  2180000,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
-                ]
+                "valor": 6540000.0,
+                "rotulo": "Projeção R$ 6,54 mi",
+                "classe": "proj",
+                "lado": "baixo"
               }
             ],
-            "hoje": {
-              "indice": 11,
-              "rotulo": "hoje: R$ 2,18 mi"
-            },
-            "falta": {
-              "de": 6540000,
-              "ate": 6900000
+            "fim": "Supermeta R$ 7,59 mi"
+          },
+          "acumulado": {
+            "realizado": [
+              298000.0,
+              639000.0,
+              639000.0,
+              639000.0,
+              926000.0,
+              1248000.0,
+              1553000.0,
+              1883000.0,
+              2180000.0,
+              2180000.0,
+              2180000.0,
+              2180000.0,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "meta": [
+              317354.0,
+              654339.0,
+              654339.0,
+              654339.0,
+              1007681.0,
+              1334851.0,
+              1645661.0,
+              1963016.0,
+              2300000.0,
+              2300000.0,
+              2300000.0,
+              2300000.0,
+              2661544.0,
+              2968211.0,
+              3281333.0,
+              3613825.0,
+              3613825.0,
+              3613825.0,
+              3962456.0,
+              4285263.0,
+              4591930.0,
+              4905053.0,
+              5237544.0,
+              5237544.0,
+              5237544.0,
+              5586175.0,
+              5908982.0,
+              6215649.0,
+              6547559.0,
+              6900000.0,
+              6900000.0
+            ],
+            "supermeta": [
+              349090.0,
+              719772.0,
+              719772.0,
+              719772.0,
+              1108450.0,
+              1468336.0,
+              1810228.0,
+              2159317.0,
+              2530000.0,
+              2530000.0,
+              2530000.0,
+              2530000.0,
+              2927698.0,
+              3265032.0,
+              3609467.0,
+              3975207.0,
+              3975207.0,
+              3975207.0,
+              4358702.0,
+              4713789.0,
+              5051123.0,
+              5395558.0,
+              5761298.0,
+              5761298.0,
+              5761298.0,
+              6144793.0,
+              6499881.0,
+              6837214.0,
+              7202315.0,
+              7590000.0,
+              7590000.0
+            ],
+            "previsto": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              2180000.0,
+              2522681.0,
+              2813347.0,
+              3110133.0,
+              3425277.0,
+              3425277.0,
+              3425277.0,
+              3755719.0,
+              4061684.0,
+              4352351.0,
+              4649137.0,
+              4964281.0,
+              4964281.0,
+              4964281.0,
+              5294723.0,
+              5600688.0,
+              5891354.0,
+              6205948.0,
+              6540000.0,
+              6540000.0
+            ],
+            "necessario": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              2180000.0,
+              2550975.0,
+              2865642.0,
+              3186933.0,
+              3528098.0,
+              3528098.0,
+              3528098.0,
+              3885825.0,
+              4217053.0,
+              4531719.0,
+              4853011.0,
+              5194175.0,
+              5194175.0,
+              5194175.0,
+              5551902.0,
+              5883130.0,
+              6197796.0,
+              6538365.0,
+              6900000.0,
+              6900000.0
+            ],
+            "hoje": 11,
+            "rotulos": {
+              "hoje": "R$ 2,18 mi",
+              "meta": "R$ 6,90 mi",
+              "supermeta": "R$ 7,59 mi",
+              "previsto": "R$ 6,54 mi"
             }
           }
         },
         {
           "id": "volume",
           "rotulo": "Volume",
-          "grafico": {
-            "tipo": "degraus",
-            "unidade": "qtd",
-            "sufixo": "t",
-            "dias": [
+          "unidade": "qtd",
+          "casas": 0,
+          "sufixo": "t",
+          "regua": {
+            "max": 565.2,
+            "trechos": [
               {
-                "rotulo": "01",
-                "titulo": "01/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
+                "estilo": "real",
+                "de": 0.0,
+                "ate": 162.4,
+                "rotulo": "Vendido até hoje",
+                "valor": "162 t"
               },
               {
-                "rotulo": "02",
-                "titulo": "02/10 · sex",
-                "util": true
+                "estilo": "proj",
+                "de": 162.4,
+                "ate": 487.1,
+                "rotulo": "Projeção no ritmo atual",
+                "valor": "+325 t"
               },
               {
-                "rotulo": "03",
-                "titulo": "03/10 · sáb · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "04",
-                "titulo": "04/10 · dom · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "05",
-                "titulo": "05/10 · seg",
-                "util": true,
-                "eixo": true
-              },
-              {
-                "rotulo": "06",
-                "titulo": "06/10 · ter",
-                "util": true
-              },
-              {
-                "rotulo": "07",
-                "titulo": "07/10 · qua",
-                "util": true
-              },
-              {
-                "rotulo": "08",
-                "titulo": "08/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
-              },
-              {
-                "rotulo": "09",
-                "titulo": "09/10 · sex",
-                "util": true
-              },
-              {
-                "rotulo": "10",
-                "titulo": "10/10 · sáb · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "11",
-                "titulo": "11/10 · dom · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "12",
-                "titulo": "12/10 · seg · sem venda",
-                "util": false,
-                "eixo": true
-              },
-              {
-                "rotulo": "13",
-                "titulo": "13/10 · ter",
-                "util": true
-              },
-              {
-                "rotulo": "14",
-                "titulo": "14/10 · qua",
-                "util": true
-              },
-              {
-                "rotulo": "15",
-                "titulo": "15/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
-              },
-              {
-                "rotulo": "16",
-                "titulo": "16/10 · sex",
-                "util": true
-              },
-              {
-                "rotulo": "17",
-                "titulo": "17/10 · sáb · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "18",
-                "titulo": "18/10 · dom · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "19",
-                "titulo": "19/10 · seg",
-                "util": true,
-                "eixo": true
-              },
-              {
-                "rotulo": "20",
-                "titulo": "20/10 · ter",
-                "util": true
-              },
-              {
-                "rotulo": "21",
-                "titulo": "21/10 · qua",
-                "util": true
-              },
-              {
-                "rotulo": "22",
-                "titulo": "22/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
-              },
-              {
-                "rotulo": "23",
-                "titulo": "23/10 · sex",
-                "util": true
-              },
-              {
-                "rotulo": "24",
-                "titulo": "24/10 · sáb · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "25",
-                "titulo": "25/10 · dom · sem venda",
-                "util": false
-              },
-              {
-                "rotulo": "26",
-                "titulo": "26/10 · seg",
-                "util": true,
-                "eixo": true
-              },
-              {
-                "rotulo": "27",
-                "titulo": "27/10 · ter",
-                "util": true
-              },
-              {
-                "rotulo": "28",
-                "titulo": "28/10 · qua",
-                "util": true
-              },
-              {
-                "rotulo": "29",
-                "titulo": "29/10 · qui",
-                "util": true,
-                "eixo": true,
-                "eixoCurto": true
-              },
-              {
-                "rotulo": "30",
-                "titulo": "30/10 · sex",
-                "util": true
-              },
-              {
-                "rotulo": "31",
-                "titulo": "31/10 · sáb · sem venda",
-                "util": false
+                "estilo": "falta",
+                "de": 487.1,
+                "ate": 513.8,
+                "rotulo": "Falta para a meta",
+                "valor": "27 t"
               }
             ],
-            "series": [
+            "marcas": [
               {
-                "nome": "Supermeta acumulada",
-                "estilo": "supermeta",
-                "valores": [
-                  26.9, 53.8, 53.8, 53.8, 80.7, 107.6, 134.6, 161.5, 188.4, 188.4, 188.4, 188.4, 215.3, 242.2,
-                  269.1, 296, 296, 296, 322.9, 349.9, 376.8, 403.7, 430.6, 430.6, 430.6, 457.5, 484.4, 511.3,
-                  538.2, 565.2, 565.2
-                ],
-                "rotuloFim": "Supermeta 565 t",
-                "rotuloFimCurto": "Super"
+                "valor": 513.8,
+                "rotulo": "Meta 514 t",
+                "classe": "meta",
+                "lado": "cima"
               },
               {
-                "nome": "Meta acumulada",
-                "estilo": "meta",
-                "valores": [
-                  24.5, 48.9, 48.9, 48.9, 73.4, 97.9, 122.3, 146.8, 171.3, 171.3, 171.3, 171.3, 195.7, 220.2,
-                  244.7, 269.1, 269.1, 269.1, 293.6, 318.1, 342.5, 367, 391.4, 391.4, 391.4, 415.9, 440.4,
-                  464.8, 489.3, 513.8, 513.8
-                ],
-                "rotuloFim": "Meta 514 t",
-                "rotuloFimCurto": "Meta"
-              },
-              {
-                "nome": "Projeção acumulada",
-                "estilo": "projecao",
-                "valores": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  162.3,
-                  185.5,
-                  208.7,
-                  231.9,
-                  255.1,
-                  255.1,
-                  255.1,
-                  278.3,
-                  301.5,
-                  324.6,
-                  347.8,
-                  371,
-                  371,
-                  371,
-                  394.2,
-                  417.4,
-                  440.6,
-                  463.8,
-                  487,
-                  487
-                ],
-                "rotuloFim": "Projeção 487 t",
-                "rotuloFimCurto": "Proj."
-              },
-              {
-                "nome": "Vendido acumulado",
-                "estilo": "realizado",
-                "valores": [
-                  22.2,
-                  47.6,
-                  47.6,
-                  47.6,
-                  69,
-                  92.9,
-                  115.6,
-                  140.2,
-                  162.3,
-                  162.3,
-                  162.3,
-                  162.3,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
-                ]
+                "valor": 487.1,
+                "rotulo": "Projeção 487 t",
+                "classe": "proj",
+                "lado": "baixo"
               }
             ],
-            "hoje": {
-              "indice": 11,
-              "rotulo": "hoje: 162 t"
-            },
-            "falta": {
-              "de": 487,
-              "ate": 513.8
+            "fim": "Supermeta 565 t"
+          },
+          "acumulado": {
+            "realizado": [
+              22.2,
+              47.6,
+              47.6,
+              47.6,
+              69.0,
+              93.0,
+              115.7,
+              140.3,
+              162.4,
+              162.4,
+              162.4,
+              162.4,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "meta": [
+              23.6,
+              48.7,
+              48.7,
+              48.7,
+              75.1,
+              99.4,
+              122.6,
+              146.2,
+              171.3,
+              171.3,
+              171.3,
+              171.3,
+              198.2,
+              221.1,
+              244.4,
+              269.1,
+              269.1,
+              269.1,
+              295.1,
+              319.1,
+              341.9,
+              365.3,
+              390.0,
+              390.0,
+              390.0,
+              416.0,
+              440.0,
+              462.8,
+              487.6,
+              513.8,
+              513.8
+            ],
+            "supermeta": [
+              26.0,
+              53.6,
+              53.6,
+              53.6,
+              82.6,
+              109.4,
+              134.8,
+              160.8,
+              188.4,
+              188.4,
+              188.4,
+              188.4,
+              218.0,
+              243.2,
+              268.8,
+              296.0,
+              296.0,
+              296.0,
+              324.6,
+              351.0,
+              376.2,
+              401.8,
+              429.0,
+              429.0,
+              429.0,
+              457.6,
+              484.0,
+              509.1,
+              536.3,
+              565.2,
+              565.2
+            ],
+            "previsto": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              162.4,
+              187.9,
+              209.6,
+              231.7,
+              255.1,
+              255.1,
+              255.1,
+              279.7,
+              302.5,
+              324.2,
+              346.3,
+              369.8,
+              369.8,
+              369.8,
+              394.4,
+              417.2,
+              438.8,
+              462.2,
+              487.1,
+              487.1
+            ],
+            "necessario": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              162.4,
+              190.0,
+              213.4,
+              237.4,
+              262.8,
+              262.8,
+              262.8,
+              289.4,
+              314.1,
+              337.5,
+              361.4,
+              386.8,
+              386.8,
+              386.8,
+              413.4,
+              438.1,
+              461.5,
+              486.9,
+              513.8,
+              513.8
+            ],
+            "hoje": 11,
+            "rotulos": {
+              "hoje": "162 t",
+              "meta": "514 t",
+              "supermeta": "565 t",
+              "previsto": "487 t"
             }
           }
         }
       ],
-      "explicacao": "A régua mostra o mês inteiro: vendido, o que falta no ritmo atual e o que falta para a meta. O gráfico mostra o acumulado por dia útil; as faixas cinzas são os dias sem venda."
+      "dias": [
+        {
+          "rotulo": "01",
+          "semana": "qui",
+          "util": true,
+          "titulo": "01/10 · qui"
+        },
+        {
+          "rotulo": "02",
+          "semana": "sex",
+          "util": true,
+          "titulo": "02/10 · sex"
+        },
+        {
+          "rotulo": "03",
+          "semana": "sáb",
+          "util": false,
+          "titulo": "03/10 · sáb · sem venda"
+        },
+        {
+          "rotulo": "04",
+          "semana": "dom",
+          "util": false,
+          "titulo": "04/10 · dom · sem venda"
+        },
+        {
+          "rotulo": "05",
+          "semana": "seg",
+          "util": true,
+          "titulo": "05/10 · seg"
+        },
+        {
+          "rotulo": "06",
+          "semana": "ter",
+          "util": true,
+          "titulo": "06/10 · ter"
+        },
+        {
+          "rotulo": "07",
+          "semana": "qua",
+          "util": true,
+          "titulo": "07/10 · qua"
+        },
+        {
+          "rotulo": "08",
+          "semana": "qui",
+          "util": true,
+          "titulo": "08/10 · qui"
+        },
+        {
+          "rotulo": "09",
+          "semana": "sex",
+          "util": true,
+          "titulo": "09/10 · sex"
+        },
+        {
+          "rotulo": "10",
+          "semana": "sáb",
+          "util": false,
+          "titulo": "10/10 · sáb · sem venda"
+        },
+        {
+          "rotulo": "11",
+          "semana": "dom",
+          "util": false,
+          "titulo": "11/10 · dom · sem venda"
+        },
+        {
+          "rotulo": "12",
+          "semana": "seg",
+          "util": false,
+          "titulo": "12/10 · seg · feriado"
+        },
+        {
+          "rotulo": "13",
+          "semana": "ter",
+          "util": true,
+          "titulo": "13/10 · ter"
+        },
+        {
+          "rotulo": "14",
+          "semana": "qua",
+          "util": true,
+          "titulo": "14/10 · qua"
+        },
+        {
+          "rotulo": "15",
+          "semana": "qui",
+          "util": true,
+          "titulo": "15/10 · qui"
+        },
+        {
+          "rotulo": "16",
+          "semana": "sex",
+          "util": true,
+          "titulo": "16/10 · sex"
+        },
+        {
+          "rotulo": "17",
+          "semana": "sáb",
+          "util": false,
+          "titulo": "17/10 · sáb · sem venda"
+        },
+        {
+          "rotulo": "18",
+          "semana": "dom",
+          "util": false,
+          "titulo": "18/10 · dom · sem venda"
+        },
+        {
+          "rotulo": "19",
+          "semana": "seg",
+          "util": true,
+          "titulo": "19/10 · seg"
+        },
+        {
+          "rotulo": "20",
+          "semana": "ter",
+          "util": true,
+          "titulo": "20/10 · ter"
+        },
+        {
+          "rotulo": "21",
+          "semana": "qua",
+          "util": true,
+          "titulo": "21/10 · qua"
+        },
+        {
+          "rotulo": "22",
+          "semana": "qui",
+          "util": true,
+          "titulo": "22/10 · qui"
+        },
+        {
+          "rotulo": "23",
+          "semana": "sex",
+          "util": true,
+          "titulo": "23/10 · sex"
+        },
+        {
+          "rotulo": "24",
+          "semana": "sáb",
+          "util": false,
+          "titulo": "24/10 · sáb · sem venda"
+        },
+        {
+          "rotulo": "25",
+          "semana": "dom",
+          "util": false,
+          "titulo": "25/10 · dom · sem venda"
+        },
+        {
+          "rotulo": "26",
+          "semana": "seg",
+          "util": true,
+          "titulo": "26/10 · seg"
+        },
+        {
+          "rotulo": "27",
+          "semana": "ter",
+          "util": true,
+          "titulo": "27/10 · ter"
+        },
+        {
+          "rotulo": "28",
+          "semana": "qua",
+          "util": true,
+          "titulo": "28/10 · qua"
+        },
+        {
+          "rotulo": "29",
+          "semana": "qui",
+          "util": true,
+          "titulo": "29/10 · qui"
+        },
+        {
+          "rotulo": "30",
+          "semana": "sex",
+          "util": true,
+          "titulo": "30/10 · sex"
+        },
+        {
+          "rotulo": "31",
+          "semana": "sáb",
+          "util": false,
+          "titulo": "31/10 · sáb · sem venda"
+        }
+      ],
+      "legenda": {
+        "realizado": "Vendido",
+        "meta": "Meta",
+        "supermeta": "Supermeta",
+        "previsto": "Projeção",
+        "necessario": "Para bater a meta"
+      },
+      "legendaCurta": {
+        "meta": "Meta",
+        "supermeta": "Super",
+        "previsto": "Proj."
+      }
     },
     {
-      "id": "fatores-meta",
-      "tipo": "fatores",
+      "id": "fatores",
       "largura": 5,
       "titulo": "Por que a meta escorrega",
-      "subtitulo": "Faturamento = clientes × pedidos por cliente × ticket",
+      "explicacaoSimples": "Pense na venda como uma conta de três números: quantos clientes compram, quantas vezes cada um compra e quanto gasta em cada pedido. Se o resultado fica longe da meta, um dos três está puxando. A cor mostra qual: âmbar é atenção, vermelho é crítico.",
+      "explicacao": "Faturamento = clientes que compram × pedidos por cliente × ticket por pedido. Cada fator está na projeção para o mês inteiro, contra a meta. O que mais se afasta da meta é o que explica a diferença.",
+      "regra": "Contra a meta: saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem meta, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "telaDestino": "clientes",
+      "status": "atencao",
+      "tipo": "vd-fatores",
       "total": {
         "rotulo": "Faturamento projetado",
         "valor": {
-          "valor": 6540000,
-          "unidade": "brl"
+          "valor": 6540000.0,
+          "unidade": "brl",
+          "compacto": false
         },
-        "contexto": "−5,2% contra a meta",
-        "status": "critico"
+        "delta": "−5,2%",
+        "deltaRuim": true,
+        "curto": "meta R$ 6,90 mi"
+      },
+      "equacao": "Faturamento = clientes × pedidos por cliente × ticket",
+      "colunas": {
+        "projecao": "Projeção",
+        "meta": "Meta",
+        "diferenca": "Diferença"
       },
       "fatores": [
         {
           "nome": "Clientes que compram no mês",
-          "causa": true,
-          "colunas": [
-            {
-              "rotulo": "Projeção",
-              "valor": {
-                "valor": 1040,
-                "unidade": "qtd",
-                "casas": 0
-              }
-            },
-            {
-              "rotulo": "Meta",
-              "valor": {
-                "valor": 1120,
-                "unidade": "qtd",
-                "casas": 0
-              }
-            },
-            {
-              "rotulo": "Diferença",
-              "valor": {
-                "valor": -7.1,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "comSinal": true,
-              "status": "critico"
-            }
-          ]
+          "status": "atencao",
+          "projecao": "1.040",
+          "meta": "1.120",
+          "diferenca": "−7,1%",
+          "neutro": false,
+          "ruim": true
         },
         {
           "nome": "Pedidos por cliente",
-          "operador": "×",
-          "colunas": [
-            {
-              "rotulo": "Projeção",
-              "valor": {
-                "valor": 2.1,
-                "unidade": "qtd",
-                "casas": 1
-              }
-            },
-            {
-              "rotulo": "Meta",
-              "valor": {
-                "valor": 2.1,
-                "unidade": "qtd",
-                "casas": 1
-              }
-            },
-            {
-              "rotulo": "Diferença",
-              "valor": {
-                "valor": 0,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "comSinal": true
-            }
-          ]
+          "status": "saudavel",
+          "projecao": "2,1",
+          "meta": "2,1",
+          "diferenca": "0,0%",
+          "neutro": true,
+          "operador": "×"
         },
         {
           "nome": "Ticket por pedido",
-          "operador": "×",
-          "colunas": [
-            {
-              "rotulo": "Projeção",
-              "valor": {
-                "valor": 2995,
-                "unidade": "brl",
-                "compacto": false
-              }
-            },
-            {
-              "rotulo": "Meta",
-              "valor": {
-                "valor": 2934,
-                "unidade": "brl",
-                "compacto": false
-              }
-            },
-            {
-              "rotulo": "Diferença",
-              "valor": {
-                "valor": 2.1,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "comSinal": true,
-              "status": "saudavel"
-            }
-          ]
+          "status": "saudavel",
+          "projecao": "R$ 2.995",
+          "meta": "R$ 2.934",
+          "diferenca": "+2,1%",
+          "neutro": false,
+          "ruim": false,
+          "operador": "×"
         }
       ],
       "conclusao": [
@@ -947,1019 +1180,1706 @@
         {
           "texto": ": 80 clientes a menos que o planejado, 77% deles no varejo. Ticket e frequência estão no ponto."
         }
-      ],
-      "explicacao": "O faturamento é clientes × pedidos por cliente × ticket. O fator em vermelho é o que mais explica a diferença para a meta."
+      ]
     },
     {
-      "id": "ritmo-dia",
-      "tipo": "graficos",
+      "id": "ritmo",
       "largura": 7,
       "titulo": "Ritmo por dia útil",
-      "subtitulo": "Vendido por dia contra a meta diária e o que falta fazer por dia",
-      "legenda": [
+      "explicacaoSimples": "Cada barra é um dia de trabalho. O traço preto em cima é a meta daquele dia, que não é igual todo dia: segunda costuma vender mais e quarta menos, e o dia depois do feriado e o fim do mês também pesam mais. Azul: bateu a meta do dia. Laranja: ficou abaixo. As barras listradas são os dias que faltam, na altura da nova meta de cada um: vermelhas quando a meta subiu para dar conta do que falta.",
+      "explicacao": "Venda de cada dia útil contra a meta do dia. A meta do mês é repartida pelos dias úteis com o peso histórico de cada dia da semana (média dos últimos 3 meses), mais 12% no dia seguinte a feriado e 6% nos dois últimos dias do mês. Nos dias que faltam, a barra é a nova meta do dia: a meta do dia ajustada para cobrir os R$ 4,72 mi que faltam (R$ 337 mil por dia útil, em média). Clique num dia vendido para ver o que saiu.",
+      "regra": "Status por dia: azul se vendeu a meta do dia ou mais; laranja se vendeu menos. Nova meta do dia: o maior entre a meta do dia e o que precisa vender para bater a meta do mês (a meta não baixa quando a venda está acima).",
+      "tipo": "vd-ritmo",
+      "dias": [
         {
-          "nome": "Meta diária",
-          "marca": "media"
-        },
-        {
-          "nome": "Necessário",
-          "marca": "minimo"
-        }
-      ],
-      "graficos": [
-        {
-          "grafico": {
-            "tipo": "barras",
-            "unidade": "brl",
-            "grupos": [
+          "rotulo": "01",
+          "semana": "qui",
+          "titulo": "01/10 · qui",
+          "valor": 298000.0,
+          "meta": 317354.0,
+          "status": "atencao",
+          "detalhe": {
+            "titulo": "Quinta, 01/10",
+            "texto": "Vendeu R$ 298 mil, 6% abaixo da meta do dia (R$ 317 mil). Os 5 produtos que mais venderam:",
+            "numeros": [
               {
-                "rotulo": "01",
-                "titulo": "01/10",
-                "barras": [
-                  {
-                    "nome": "Vendido",
-                    "valor": 298000,
-                    "estilo": "atencao"
-                  }
-                ]
+                "rotulo": "Vendido",
+                "valor": "R$ 298 mil",
+                "status": "atencao"
               },
               {
-                "rotulo": "02",
-                "titulo": "02/10",
-                "barras": [
-                  {
-                    "nome": "Vendido",
-                    "valor": 341000,
-                    "estilo": "saudavel"
-                  }
-                ]
+                "rotulo": "Meta do dia",
+                "valor": "R$ 317 mil"
               },
               {
-                "rotulo": "05",
-                "titulo": "05/10",
-                "barras": [
-                  {
-                    "nome": "Vendido",
-                    "valor": 287000,
-                    "estilo": "atencao"
-                  }
-                ]
+                "rotulo": "Pedidos",
+                "valor": "98"
               },
               {
-                "rotulo": "06",
-                "titulo": "06/10",
-                "barras": [
-                  {
-                    "nome": "Vendido",
-                    "valor": 322000,
-                    "estilo": "atencao"
-                  }
-                ]
+                "rotulo": "Clientes",
+                "valor": "73"
               },
               {
-                "rotulo": "07",
-                "titulo": "07/10",
-                "barras": [
-                  {
-                    "nome": "Vendido",
-                    "valor": 305000,
-                    "estilo": "atencao"
-                  }
-                ]
-              },
-              {
-                "rotulo": "08",
-                "titulo": "08/10",
-                "barras": [
-                  {
-                    "nome": "Vendido",
-                    "valor": 330000,
-                    "estilo": "saudavel"
-                  }
-                ]
-              },
-              {
-                "rotulo": "09",
-                "titulo": "09/10",
-                "barras": [
-                  {
-                    "nome": "Vendido",
-                    "valor": 297000,
-                    "estilo": "atencao"
-                  }
-                ]
-              },
-              {
-                "rotulo": "13",
-                "titulo": "13/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "14",
-                "titulo": "14/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "15",
-                "titulo": "15/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "16",
-                "titulo": "16/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "19",
-                "titulo": "19/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "20",
-                "titulo": "20/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "21",
-                "titulo": "21/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "22",
-                "titulo": "22/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "23",
-                "titulo": "23/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "26",
-                "titulo": "26/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "27",
-                "titulo": "27/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "28",
-                "titulo": "28/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "29",
-                "titulo": "29/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
-              },
-              {
-                "rotulo": "30",
-                "titulo": "30/10",
-                "barras": [
-                  {
-                    "nome": "Necessário",
-                    "valor": 337143,
-                    "estilo": "fantasma"
-                  }
-                ]
+                "rotulo": "Ticket por pedido",
+                "valor": "R$ 3.041"
               }
             ],
-            "referencias": [
+            "itens": {
+              "colunas": [
+                "Produto",
+                "Volume",
+                "Vendido"
+              ],
+              "linhas": [
+                [
+                  "Picanha bovina",
+                  "1.097 kg",
+                  "R$ 41.700"
+                ],
+                [
+                  "Contrafilé",
+                  "863 kg",
+                  "R$ 32.800"
+                ],
+                [
+                  "Alcatra",
+                  "705 kg",
+                  "R$ 26.800"
+                ],
+                [
+                  "Mortadela",
+                  "1.700 kg",
+                  "R$ 23.800"
+                ],
+                [
+                  "Linguiça toscana",
+                  "1.279 kg",
+                  "R$ 17.900"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "rotulo": "02",
+          "semana": "sex",
+          "titulo": "02/10 · sex",
+          "valor": 341000.0,
+          "meta": 336984.0,
+          "status": "saudavel",
+          "detalhe": {
+            "titulo": "Sexta, 02/10",
+            "texto": "Vendeu R$ 341 mil, 1% acima da meta do dia (R$ 337 mil). Os 5 produtos que mais venderam:",
+            "numeros": [
               {
-                "nome": "Meta diária",
-                "valor": 328571,
-                "estilo": "media"
+                "rotulo": "Vendido",
+                "valor": "R$ 341 mil",
+                "status": "saudavel"
               },
               {
-                "nome": "Necessário",
-                "valor": 337143,
-                "estilo": "minimo"
+                "rotulo": "Meta do dia",
+                "valor": "R$ 337 mil"
+              },
+              {
+                "rotulo": "Pedidos",
+                "valor": "114"
+              },
+              {
+                "rotulo": "Clientes",
+                "valor": "84"
+              },
+              {
+                "rotulo": "Ticket por pedido",
+                "valor": "R$ 2.991"
               }
-            ]
+            ],
+            "itens": {
+              "colunas": [
+                "Produto",
+                "Volume",
+                "Vendido"
+              ],
+              "linhas": [
+                [
+                  "Contrafilé",
+                  "1.255 kg",
+                  "R$ 47.700"
+                ],
+                [
+                  "Alcatra",
+                  "987 kg",
+                  "R$ 37.500"
+                ],
+                [
+                  "Frango inteiro congelado",
+                  "2.193 kg",
+                  "R$ 30.700"
+                ],
+                [
+                  "Linguiça toscana",
+                  "1.950 kg",
+                  "R$ 27.300"
+                ],
+                [
+                  "Costela bovina",
+                  "539 kg",
+                  "R$ 20.500"
+                ]
+              ]
+            }
           }
+        },
+        {
+          "rotulo": "05",
+          "semana": "seg",
+          "titulo": "05/10 · seg",
+          "valor": 287000.0,
+          "meta": 353343.0,
+          "status": "atencao",
+          "detalhe": {
+            "titulo": "Segunda, 05/10",
+            "texto": "Vendeu R$ 287 mil, 19% abaixo da meta do dia (R$ 353 mil). Os 5 produtos que mais venderam:",
+            "numeros": [
+              {
+                "rotulo": "Vendido",
+                "valor": "R$ 287 mil",
+                "status": "atencao"
+              },
+              {
+                "rotulo": "Meta do dia",
+                "valor": "R$ 353 mil"
+              },
+              {
+                "rotulo": "Pedidos",
+                "valor": "98"
+              },
+              {
+                "rotulo": "Clientes",
+                "valor": "73"
+              },
+              {
+                "rotulo": "Ticket por pedido",
+                "valor": "R$ 2.929"
+              }
+            ],
+            "itens": {
+              "colunas": [
+                "Produto",
+                "Volume",
+                "Vendido"
+              ],
+              "linhas": [
+                [
+                  "Alcatra",
+                  "1.058 kg",
+                  "R$ 40.200"
+                ],
+                [
+                  "Frango inteiro congelado",
+                  "2.257 kg",
+                  "R$ 31.600"
+                ],
+                [
+                  "Coxa e sobrecoxa",
+                  "1.843 kg",
+                  "R$ 25.800"
+                ],
+                [
+                  "Costela bovina",
+                  "605 kg",
+                  "R$ 23.000"
+                ],
+                [
+                  "Pernil suíno",
+                  "1.229 kg",
+                  "R$ 17.200"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "rotulo": "06",
+          "semana": "ter",
+          "titulo": "06/10 · ter",
+          "valor": 322000.0,
+          "meta": 327169.0,
+          "status": "atencao",
+          "detalhe": {
+            "titulo": "Terça, 06/10",
+            "texto": "Vendeu R$ 322 mil, 2% abaixo da meta do dia (R$ 327 mil). Os 5 produtos que mais venderam:",
+            "numeros": [
+              {
+                "rotulo": "Vendido",
+                "valor": "R$ 322 mil",
+                "status": "atencao"
+              },
+              {
+                "rotulo": "Meta do dia",
+                "valor": "R$ 327 mil"
+              },
+              {
+                "rotulo": "Pedidos",
+                "valor": "106"
+              },
+              {
+                "rotulo": "Clientes",
+                "valor": "79"
+              },
+              {
+                "rotulo": "Ticket por pedido",
+                "valor": "R$ 3.038"
+              }
+            ],
+            "itens": {
+              "colunas": [
+                "Produto",
+                "Volume",
+                "Vendido"
+              ],
+              "linhas": [
+                [
+                  "Frango inteiro congelado",
+                  "3.221 kg",
+                  "R$ 45.100"
+                ],
+                [
+                  "Coxa e sobrecoxa",
+                  "2.529 kg",
+                  "R$ 35.400"
+                ],
+                [
+                  "Peito de frango",
+                  "2.071 kg",
+                  "R$ 29.000"
+                ],
+                [
+                  "Pernil suíno",
+                  "1.843 kg",
+                  "R$ 25.800"
+                ],
+                [
+                  "Mortadela",
+                  "1.379 kg",
+                  "R$ 19.300"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "rotulo": "07",
+          "semana": "qua",
+          "titulo": "07/10 · qua",
+          "valor": 305000.0,
+          "meta": 310811.0,
+          "status": "atencao",
+          "detalhe": {
+            "titulo": "Quarta, 07/10",
+            "texto": "Vendeu R$ 305 mil, 2% abaixo da meta do dia (R$ 311 mil). Os 5 produtos que mais venderam:",
+            "numeros": [
+              {
+                "rotulo": "Vendido",
+                "valor": "R$ 305 mil",
+                "status": "atencao"
+              },
+              {
+                "rotulo": "Meta do dia",
+                "valor": "R$ 311 mil"
+              },
+              {
+                "rotulo": "Pedidos",
+                "valor": "103"
+              },
+              {
+                "rotulo": "Clientes",
+                "valor": "76"
+              },
+              {
+                "rotulo": "Ticket por pedido",
+                "valor": "R$ 2.961"
+              }
+            ],
+            "itens": {
+              "colunas": [
+                "Produto",
+                "Volume",
+                "Vendido"
+              ],
+              "linhas": [
+                [
+                  "Coxa e sobrecoxa",
+                  "3.050 kg",
+                  "R$ 42.700"
+                ],
+                [
+                  "Peito de frango",
+                  "2.400 kg",
+                  "R$ 33.600"
+                ],
+                [
+                  "Picanha bovina",
+                  "721 kg",
+                  "R$ 27.400"
+                ],
+                [
+                  "Mortadela",
+                  "1.743 kg",
+                  "R$ 24.400"
+                ],
+                [
+                  "Linguiça toscana",
+                  "1.307 kg",
+                  "R$ 18.300"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "rotulo": "08",
+          "semana": "qui",
+          "titulo": "08/10 · qui",
+          "valor": 330000.0,
+          "meta": 317354.0,
+          "status": "saudavel",
+          "detalhe": {
+            "titulo": "Quinta, 08/10",
+            "texto": "Vendeu R$ 330 mil, 4% acima da meta do dia (R$ 317 mil). Os 5 produtos que mais venderam:",
+            "numeros": [
+              {
+                "rotulo": "Vendido",
+                "valor": "R$ 330 mil",
+                "status": "saudavel"
+              },
+              {
+                "rotulo": "Meta do dia",
+                "valor": "R$ 317 mil"
+              },
+              {
+                "rotulo": "Pedidos",
+                "valor": "108"
+              },
+              {
+                "rotulo": "Clientes",
+                "valor": "80"
+              },
+              {
+                "rotulo": "Ticket por pedido",
+                "valor": "R$ 3.056"
+              }
+            ],
+            "itens": {
+              "colunas": [
+                "Produto",
+                "Volume",
+                "Vendido"
+              ],
+              "linhas": [
+                [
+                  "Peito de frango",
+                  "3.300 kg",
+                  "R$ 46.200"
+                ],
+                [
+                  "Picanha bovina",
+                  "955 kg",
+                  "R$ 36.300"
+                ],
+                [
+                  "Contrafilé",
+                  "782 kg",
+                  "R$ 29.700"
+                ],
+                [
+                  "Linguiça toscana",
+                  "1.886 kg",
+                  "R$ 26.400"
+                ],
+                [
+                  "Costela bovina",
+                  "521 kg",
+                  "R$ 19.800"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "rotulo": "09",
+          "semana": "sex",
+          "titulo": "09/10 · sex",
+          "valor": 297000.0,
+          "meta": 336984.0,
+          "status": "atencao",
+          "detalhe": {
+            "titulo": "Sexta, 09/10",
+            "texto": "Vendeu R$ 297 mil, 12% abaixo da meta do dia (R$ 337 mil). Os 5 produtos que mais venderam:",
+            "numeros": [
+              {
+                "rotulo": "Vendido",
+                "valor": "R$ 297 mil",
+                "status": "atencao"
+              },
+              {
+                "rotulo": "Meta do dia",
+                "valor": "R$ 337 mil"
+              },
+              {
+                "rotulo": "Pedidos",
+                "valor": "99"
+              },
+              {
+                "rotulo": "Clientes",
+                "valor": "73"
+              },
+              {
+                "rotulo": "Ticket por pedido",
+                "valor": "R$ 3.000"
+              }
+            ],
+            "itens": {
+              "colunas": [
+                "Produto",
+                "Volume",
+                "Vendido"
+              ],
+              "linhas": [
+                [
+                  "Picanha bovina",
+                  "1.095 kg",
+                  "R$ 41.600"
+                ],
+                [
+                  "Contrafilé",
+                  "861 kg",
+                  "R$ 32.700"
+                ],
+                [
+                  "Alcatra",
+                  "703 kg",
+                  "R$ 26.700"
+                ],
+                [
+                  "Costela bovina",
+                  "626 kg",
+                  "R$ 23.800"
+                ],
+                [
+                  "Pernil suíno",
+                  "1.271 kg",
+                  "R$ 17.800"
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "rotulo": "13",
+          "semana": "ter",
+          "titulo": "13/10 · ter · pós-feriado · falta vender",
+          "valor": 370975.0,
+          "meta": 361544.0,
+          "futuro": true,
+          "subiu": true,
+          "marca": "pós-feriado"
+        },
+        {
+          "rotulo": "14",
+          "semana": "qua",
+          "titulo": "14/10 · qua · falta vender",
+          "valor": 314667.0,
+          "meta": 306667.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "15",
+          "semana": "qui",
+          "titulo": "15/10 · qui · falta vender",
+          "valor": 321291.0,
+          "meta": 313123.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "16",
+          "semana": "sex",
+          "titulo": "16/10 · sex · falta vender",
+          "valor": 341165.0,
+          "meta": 332491.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "19",
+          "semana": "seg",
+          "titulo": "19/10 · seg · falta vender",
+          "valor": 357726.0,
+          "meta": 348632.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "20",
+          "semana": "ter",
+          "titulo": "20/10 · ter · falta vender",
+          "valor": 331228.0,
+          "meta": 322807.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "21",
+          "semana": "qua",
+          "titulo": "21/10 · qua · falta vender",
+          "valor": 314667.0,
+          "meta": 306667.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "22",
+          "semana": "qui",
+          "titulo": "22/10 · qui · falta vender",
+          "valor": 321291.0,
+          "meta": 313123.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "23",
+          "semana": "sex",
+          "titulo": "23/10 · sex · falta vender",
+          "valor": 341165.0,
+          "meta": 332491.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "26",
+          "semana": "seg",
+          "titulo": "26/10 · seg · falta vender",
+          "valor": 357726.0,
+          "meta": 348632.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "27",
+          "semana": "ter",
+          "titulo": "27/10 · ter · falta vender",
+          "valor": 331228.0,
+          "meta": 322807.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "28",
+          "semana": "qua",
+          "titulo": "28/10 · qua · falta vender",
+          "valor": 314667.0,
+          "meta": 306667.0,
+          "futuro": true,
+          "subiu": true
+        },
+        {
+          "rotulo": "29",
+          "semana": "qui",
+          "titulo": "29/10 · qui · fim do mês · falta vender",
+          "valor": 340569.0,
+          "meta": 331910.0,
+          "futuro": true,
+          "subiu": true,
+          "marca": "fim do mês"
+        },
+        {
+          "rotulo": "30",
+          "semana": "sex",
+          "titulo": "30/10 · sex · fim do mês · falta vender",
+          "valor": 361635.0,
+          "meta": 352441.0,
+          "futuro": true,
+          "subiu": true,
+          "marca": "fim do mês"
         }
       ],
-      "explicacao": "Cada barra é o que foi vendido num dia útil. A linha cinza é a meta diária original; a amarela é quanto precisa vender por dia daqui para frente para bater a meta. Se a amarela está acima da cinza, a empresa está atrasada."
+      "media": {
+        "valor": 311429.0,
+        "rotulo": "Média R$ 311 mil"
+      },
+      "subiu": true,
+      "rotulos": {
+        "necessario": "Nova meta: R$ 337 mil por dia, em média",
+        "hoje": "hoje"
+      },
+      "legenda": {
+        "bateu": "Bateu a meta",
+        "abaixo": "Abaixo da meta",
+        "novaMeta": "Nova meta",
+        "metaDia": "Meta do dia",
+        "vendido": "Vendido",
+        "novaMetaDia": "Nova meta do dia",
+        "metaOriginal": "Meta original do dia",
+        "media": "Média vendida por dia até hoje"
+      },
+      "leitura": [
+        {
+          "texto": "Só 2 dos 7 dias bateram a meta do dia. "
+        },
+        {
+          "texto": "Segunda, 05/10",
+          "destaque": true
+        },
+        {
+          "texto": ", costuma ser o dia mais forte e vendeu R$ 287 mil: 19% abaixo da meta do dia. "
+        },
+        {
+          "texto": "Até hoje a média é R$ 311 mil por dia; nos 14 dias que faltam, a nova meta é R$ 337 mil por dia, em média (8% a mais)."
+        }
+      ]
     },
     {
-      "id": "linhas-produto",
-      "tipo": "tabela",
-      "largura": 8,
-      "titulo": "Linhas de produto ou serviço: receita e margem",
-      "subtitulo": "Participação no mês e margem bruta, contra a média dos últimos 3 meses",
-      "nota": "Bovinos, a linha de menor margem, ganhou 3 p.p. de participação e perdeu 1,9 p.p. de margem. Isso explica boa parte da queda da margem bruta no Resultado.",
-      "colunas": [
+      "id": "outros-meses",
+      "largura": 12,
+      "titulo": "Os outros meses, no mesmo ponto",
+      "explicacaoSimples": "Pense numa corrida que a empresa já correu 12 vezes. À esquerda, onde ela estava neste mesmo ponto em cada uma. À direita, quanto correu desse ponto até a chegada. Azul: estava na meta; laranja: abaixo. A linha vermelha é o que falta correr agora: se poucas vezes a empresa correu isso no fim do mês, a meta está difícil.",
+      "explicacao": "Compara outubro com os 12 meses anteriores no mesmo ponto do mês. Em dias úteis, o ponto é o 7º dia útil (hoje); em dias corridos, o dia 12. À esquerda, o vendido até o ponto (barra) contra a meta até a data (traço). À direita, o que o resto do mês vendeu (barra) contra o que precisava para bater a meta (traço); a linha vermelha é o que outubro precisa agora (R$ 4,72 mi). O resto do mês tem de 9 a 16 dias úteis, conforme o mês. Mostra se há sazonalidade no começo e no fim do mês e se a meta de agora já foi alcançada antes.",
+      "regra": "Sem status próprio no cartão: é uma leitura do histórico. Cor de cada barra: azul na meta ou acima; laranja abaixo da meta. A projeção é listrada, na cor de onde vai chegar. Outubro é a última barra, com o mês em negrito.",
+      "tipo": "vd-outros-meses",
+      "modos": [
         {
-          "rotulo": "Linha",
-          "alinhar": "esquerda"
+          "id": "uteis",
+          "rotulo": "Dias úteis",
+          "tituloAte": "Até o 7º dia útil",
+          "apoioAte": "% da meta até a data",
+          "tituloResto": "Do 8º dia útil ao fim do mês",
+          "meses": [
+            {
+              "rotulo": "out-25",
+              "mes": "outubro",
+              "ponto": "09/10",
+              "ate": 2159000.0,
+              "metaAte": 2181000.0,
+              "pctAte": 99.0,
+              "resto": 4481000.0,
+              "precisava": 4391000.0,
+              "pctResto": 102.0,
+              "diasResto": 16,
+              "statusAte": "atencao",
+              "statusResto": "saudavel",
+              "fechou": 101.4,
+              "bateu": true
+            },
+            {
+              "rotulo": "nov-25",
+              "mes": "novembro",
+              "ponto": "11/11",
+              "ate": 2220000.0,
+              "metaAte": 2198000.0,
+              "pctAte": 101.0,
+              "resto": 4490000.0,
+              "precisava": 4380000.0,
+              "pctResto": 102.5,
+              "diasResto": 12,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 101.7,
+              "bateu": true
+            },
+            {
+              "rotulo": "dez-25",
+              "mes": "dezembro",
+              "ponto": "09/12",
+              "ate": 2096000.0,
+              "metaAte": 2139000.0,
+              "pctAte": 98.0,
+              "resto": 4924000.0,
+              "precisava": 4804000.0,
+              "pctResto": 102.5,
+              "diasResto": 15,
+              "statusAte": "atencao",
+              "statusResto": "saudavel",
+              "fechou": 101.7,
+              "bateu": true
+            },
+            {
+              "rotulo": "jan-26",
+              "mes": "janeiro",
+              "ponto": "12/01",
+              "ate": 1996000.0,
+              "metaAte": 2016000.0,
+              "pctAte": 99.0,
+              "resto": 4384000.0,
+              "precisava": 4404000.0,
+              "pctResto": 99.5,
+              "diasResto": 14,
+              "statusAte": "atencao",
+              "statusResto": "saudavel",
+              "fechou": 99.7,
+              "bateu": false
+            },
+            {
+              "rotulo": "fev-26",
+              "mes": "fevereiro",
+              "ponto": "10/02",
+              "ate": 2172000.0,
+              "metaAte": 2161000.0,
+              "pctAte": 100.5,
+              "resto": 4338000.0,
+              "precisava": 4278000.0,
+              "pctResto": 101.4,
+              "diasResto": 11,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 100.9,
+              "bateu": true
+            },
+            {
+              "rotulo": "mar-26",
+              "mes": "março",
+              "ponto": "10/03",
+              "ate": 2220000.0,
+              "metaAte": 2231000.0,
+              "pctAte": 99.5,
+              "resto": 4580000.0,
+              "precisava": 4480000.0,
+              "pctResto": 102.2,
+              "diasResto": 15,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 101.5,
+              "bateu": true
+            },
+            {
+              "rotulo": "abr-26",
+              "mes": "abril",
+              "ponto": "10/04",
+              "ate": 2250000.0,
+              "metaAte": 2228000.0,
+              "pctAte": 101.0,
+              "resto": 4610000.0,
+              "precisava": 4500000.0,
+              "pctResto": 102.4,
+              "diasResto": 13,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 101.6,
+              "bateu": true
+            },
+            {
+              "rotulo": "mai-26",
+              "mes": "maio",
+              "ponto": "12/05",
+              "ate": 2160000.0,
+              "metaAte": 2230000.0,
+              "pctAte": 96.9,
+              "resto": 4590000.0,
+              "precisava": 4520000.0,
+              "pctResto": 101.5,
+              "diasResto": 13,
+              "statusAte": "atencao",
+              "statusResto": "saudavel",
+              "fechou": 101.0,
+              "bateu": true
+            },
+            {
+              "rotulo": "jun-26",
+              "mes": "junho",
+              "ponto": "10/06",
+              "ate": 2120000.0,
+              "metaAte": 2270000.0,
+              "pctAte": 93.4,
+              "resto": 4540000.0,
+              "precisava": 4680000.0,
+              "pctResto": 97.0,
+              "diasResto": 14,
+              "statusAte": "atencao",
+              "statusResto": "atencao",
+              "fechou": 97.9,
+              "bateu": false
+            },
+            {
+              "rotulo": "jul-26",
+              "mes": "julho",
+              "ponto": "09/07",
+              "ate": 2290000.0,
+              "metaAte": 2200000.0,
+              "pctAte": 104.1,
+              "resto": 4820000.0,
+              "precisava": 4610000.0,
+              "pctResto": 104.6,
+              "diasResto": 16,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 103.0,
+              "bateu": true
+            },
+            {
+              "rotulo": "ago-26",
+              "mes": "agosto",
+              "ponto": "11/08",
+              "ate": 2140000.0,
+              "metaAte": 2300000.0,
+              "pctAte": 93.0,
+              "resto": 4550000.0,
+              "precisava": 4760000.0,
+              "pctResto": 95.6,
+              "diasResto": 14,
+              "statusAte": "atencao",
+              "statusResto": "atencao",
+              "fechou": 97.0,
+              "bateu": false
+            },
+            {
+              "rotulo": "set-26",
+              "mes": "setembro",
+              "ponto": "10/09",
+              "ate": 2270000.0,
+              "metaAte": 2340000.0,
+              "pctAte": 97.0,
+              "resto": 4680000.0,
+              "precisava": 4750000.0,
+              "pctResto": 98.5,
+              "diasResto": 14,
+              "statusAte": "atencao",
+              "statusResto": "atencao",
+              "fechou": 99.0,
+              "bateu": false
+            }
+          ],
+          "atual": {
+            "rotulo": "out-26",
+            "mes": "outubro",
+            "atual": true,
+            "ponto": "12/10",
+            "ate": 2180000.0,
+            "metaAte": 2300000.0,
+            "pctAte": 94.8,
+            "resto": 4360000.0,
+            "precisava": 4720000.0,
+            "pctResto": 92.4,
+            "diasResto": 14,
+            "statusAte": "atencao",
+            "statusResto": "atencao"
+          },
+          "falta": 4720000.0,
+          "rotuloFalta": "Falta agora R$ 4,72 mi",
+          "leituraAte": [
+            {
+              "texto": "No 7º dia útil, a empresa costuma estar perto da meta até a data (média de 99%). "
+            },
+            {
+              "texto": "Outubro está em 95%",
+              "destaque": true
+            },
+            {
+              "texto": ": só junho e agosto começaram tão abaixo (93%), e os dois fecharam o mês abaixo da meta."
+            }
+          ],
+          "leituraResto": [
+            {
+              "texto": "Do 8º dia útil ao fim do mês, a empresa fez o que precisava em 9 dos 12 meses. "
+            },
+            {
+              "texto": "Só dezembro e julho renderam",
+              "destaque": true
+            },
+            {
+              "texto": " os R$ 4,72 mi que faltam agora (linha vermelha). No ritmo de hoje, outubro rende R$ 4,36 mi."
+            }
+          ]
         },
         {
-          "rotulo": "Receita"
-        },
-        {
-          "rotulo": "Part."
-        },
-        {
-          "rotulo": "vs 3 meses",
-          "ocultarNoCelular": true
-        },
-        {
-          "rotulo": "Margem"
-        },
-        {
-          "rotulo": "vs 3 meses",
-          "ocultarNoCelular": true
-        },
-        {
-          "rotulo": "Farol",
-          "ocultarNoCelular": true
+          "id": "corridos",
+          "rotulo": "Dias corridos",
+          "tituloAte": "Até o dia 12",
+          "apoioAte": "% da meta até a data",
+          "tituloResto": "Do dia 13 ao fim do mês",
+          "meses": [
+            {
+              "rotulo": "out-25",
+              "mes": "outubro",
+              "ponto": "12/10",
+              "ate": 2478000.0,
+              "metaAte": 2493000.0,
+              "pctAte": 99.4,
+              "resto": 4162000.0,
+              "precisava": 4072000.0,
+              "pctResto": 102.2,
+              "diasResto": 15,
+              "statusAte": "atencao",
+              "statusResto": "saudavel",
+              "fechou": 101.4,
+              "bateu": true
+            },
+            {
+              "rotulo": "nov-25",
+              "mes": "novembro",
+              "ponto": "12/11",
+              "ate": 2522000.0,
+              "metaAte": 2512000.0,
+              "pctAte": 100.4,
+              "resto": 4188000.0,
+              "precisava": 4078000.0,
+              "pctResto": 102.7,
+              "diasResto": 11,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 101.7,
+              "bateu": true
+            },
+            {
+              "rotulo": "dez-25",
+              "mes": "dezembro",
+              "ponto": "12/12",
+              "ate": 3013000.0,
+              "metaAte": 3056000.0,
+              "pctAte": 98.6,
+              "resto": 4007000.0,
+              "precisava": 3887000.0,
+              "pctResto": 103.1,
+              "diasResto": 12,
+              "statusAte": "atencao",
+              "statusResto": "saudavel",
+              "fechou": 101.7,
+              "bateu": true
+            },
+            {
+              "rotulo": "jan-26",
+              "mes": "janeiro",
+              "ponto": "12/01",
+              "ate": 1996000.0,
+              "metaAte": 2016000.0,
+              "pctAte": 99.0,
+              "resto": 4384000.0,
+              "precisava": 4404000.0,
+              "pctResto": 99.5,
+              "diasResto": 14,
+              "statusAte": "atencao",
+              "statusResto": "saudavel",
+              "fechou": 99.7,
+              "bateu": false
+            },
+            {
+              "rotulo": "fev-26",
+              "mes": "fevereiro",
+              "ponto": "12/02",
+              "ate": 2781000.0,
+              "metaAte": 2778000.0,
+              "pctAte": 100.1,
+              "resto": 3729000.0,
+              "precisava": 3669000.0,
+              "pctResto": 101.6,
+              "diasResto": 9,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 100.9,
+              "bateu": true
+            },
+            {
+              "rotulo": "mar-26",
+              "mes": "março",
+              "ponto": "12/03",
+              "ate": 2872000.0,
+              "metaAte": 2869000.0,
+              "pctAte": 100.1,
+              "resto": 3928000.0,
+              "precisava": 3828000.0,
+              "pctResto": 102.6,
+              "diasResto": 13,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 101.5,
+              "bateu": true
+            },
+            {
+              "rotulo": "abr-26",
+              "mes": "abril",
+              "ponto": "12/04",
+              "ate": 2241000.0,
+              "metaAte": 2228000.0,
+              "pctAte": 100.6,
+              "resto": 4619000.0,
+              "precisava": 4509000.0,
+              "pctResto": 102.4,
+              "diasResto": 13,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 101.6,
+              "bateu": true
+            },
+            {
+              "rotulo": "mai-26",
+              "mes": "maio",
+              "ponto": "12/05",
+              "ate": 2171000.0,
+              "metaAte": 2230000.0,
+              "pctAte": 97.4,
+              "resto": 4579000.0,
+              "precisava": 4509000.0,
+              "pctResto": 101.6,
+              "diasResto": 13,
+              "statusAte": "atencao",
+              "statusResto": "saudavel",
+              "fechou": 101.0,
+              "bateu": true
+            },
+            {
+              "rotulo": "jun-26",
+              "mes": "junho",
+              "ponto": "12/06",
+              "ate": 2738000.0,
+              "metaAte": 2919000.0,
+              "pctAte": 93.8,
+              "resto": 3922000.0,
+              "precisava": 4062000.0,
+              "pctResto": 96.6,
+              "diasResto": 12,
+              "statusAte": "atencao",
+              "statusResto": "atencao",
+              "fechou": 97.9,
+              "bateu": false
+            },
+            {
+              "rotulo": "jul-26",
+              "mes": "julho",
+              "ponto": "12/07",
+              "ate": 2602000.0,
+              "metaAte": 2514000.0,
+              "pctAte": 103.5,
+              "resto": 4508000.0,
+              "precisava": 4298000.0,
+              "pctResto": 104.9,
+              "diasResto": 15,
+              "statusAte": "saudavel",
+              "statusResto": "saudavel",
+              "fechou": 103.0,
+              "bateu": true
+            },
+            {
+              "rotulo": "ago-26",
+              "mes": "agosto",
+              "ponto": "12/08",
+              "ate": 2454000.0,
+              "metaAte": 2629000.0,
+              "pctAte": 93.3,
+              "resto": 4236000.0,
+              "precisava": 4446000.0,
+              "pctResto": 95.3,
+              "diasResto": 13,
+              "statusAte": "atencao",
+              "statusResto": "atencao",
+              "fechou": 97.0,
+              "bateu": false
+            },
+            {
+              "rotulo": "set-26",
+              "mes": "setembro",
+              "ponto": "12/09",
+              "ate": 2599000.0,
+              "metaAte": 2674000.0,
+              "pctAte": 97.2,
+              "resto": 4351000.0,
+              "precisava": 4421000.0,
+              "pctResto": 98.4,
+              "diasResto": 13,
+              "statusAte": "atencao",
+              "statusResto": "atencao",
+              "fechou": 99.0,
+              "bateu": false
+            }
+          ],
+          "atual": {
+            "rotulo": "out-26",
+            "mes": "outubro",
+            "atual": true,
+            "ponto": "12/10",
+            "ate": 2180000.0,
+            "metaAte": 2300000.0,
+            "pctAte": 94.8,
+            "resto": 4360000.0,
+            "precisava": 4720000.0,
+            "pctResto": 92.4,
+            "diasResto": 14,
+            "statusAte": "atencao",
+            "statusResto": "atencao"
+          },
+          "falta": 4720000.0,
+          "rotuloFalta": "Falta agora R$ 4,72 mi",
+          "leituraAte": [
+            {
+              "texto": "Pelo calendário, outubro chega ao dia 12 com só 7 dias úteis (o feriado tirou um); a maioria dos meses tem 8 ou 9. "
+            },
+            {
+              "texto": "Por isso a barra parece baixa",
+              "destaque": true
+            },
+            {
+              "texto": ": contra a meta até a data, está em 95%, como no 7º dia útil."
+            }
+          ],
+          "leituraResto": [
+            {
+              "texto": "Do dia 13 ao fim do mês, a empresa fez o que precisava em 9 dos 12 meses. "
+            },
+            {
+              "texto": "Nenhum mês rendeu",
+              "destaque": true
+            },
+            {
+              "texto": " os R$ 4,72 mi que faltam agora, mas outubro ainda tem 14 dias úteis pela frente, mais do que 9 dos 12 meses. Compare pelos dias úteis."
+            }
+          ]
         }
+      ],
+      "modoPadrao": "uteis",
+      "legenda": {
+        "bateu": "Bateu a meta",
+        "abaixo": "Abaixo da meta",
+        "projecao": "Projeção",
+        "meta": "Meta",
+        "vendidoAte": "Vendido até o ponto",
+        "metaAte": "Meta até a data",
+        "pctAte": "% da meta · até",
+        "vendidoResto": "Vendido no resto do mês",
+        "precisava": "Precisava para a meta",
+        "diasResto": "dias úteis"
+      }
+    },
+    {
+      "id": "linhas",
+      "largura": 8,
+      "titulo": "Linhas de produto: receita e margem",
+      "explicacaoSimples": "Cada linha de produto vende uma parte do total e deixa uma margem diferente. Quando cresce a venda de uma linha de margem baixa, a margem da empresa cai, mesmo vendendo mais. As setas comparam com a média dos últimos 3 meses.",
+      "explicacao": "Receita e participação de cada linha no mês e a margem bruta, contra a média dos últimos 3 meses. A seta da participação é cinza: ganhar ou perder espaço não é bom nem ruim sozinho; a da margem é azul se subiu e vermelha se caiu.",
+      "regra": "Sem status por linha: a cor da diferença da margem conta a história (azul subiu, vermelho caiu).",
+      "telaDestino": "resultado",
+      "tipo": "vd-linhas",
+      "colunas": [
+        "Linha",
+        "Receita",
+        "Part.",
+        "vs 3 meses",
+        "Margem",
+        "vs 3 meses"
       ],
       "linhas": [
         {
-          "status": "critico",
-          "celulas": [
-            {
-              "valor": "Bovinos",
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 741000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 34,
-                "unidade": "pct",
-                "casas": 0
-              }
-            },
-            {
-              "valor": {
-                "valor": 3,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "seta": true,
-              "tom": "apagado"
-            },
-            {
-              "valor": {
-                "valor": 28.5,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": -1.9,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "tom": "critico"
-            },
-            {
-              "pill": "critico",
-              "ordem": 3
-            }
-          ]
+          "nome": "Bovinos",
+          "receita": 741000.0,
+          "part": 34.0,
+          "difPart": 3.0,
+          "margem": 28.5,
+          "difMargem": -1.9,
+          "difMargemRuim": true
         },
         {
-          "celulas": [
-            {
-              "valor": "Aves",
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 458000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 21,
-                "unidade": "pct",
-                "casas": 0
-              }
-            },
-            {
-              "valor": {
-                "valor": -1,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "seta": true,
-              "tom": "apagado"
-            },
-            {
-              "valor": {
-                "valor": 34,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 0.4,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "tom": "saudavel"
-            },
-            {
-              "pill": "saudavel",
-              "ordem": 1
-            }
-          ]
+          "nome": "Aves",
+          "receita": 458000.0,
+          "part": 21.0,
+          "difPart": -1.0,
+          "margem": 34.0,
+          "difMargem": 0.4,
+          "difMargemRuim": false
         },
         {
-          "celulas": [
-            {
-              "valor": "Embutidos",
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 283000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 13,
-                "unidade": "pct",
-                "casas": 0
-              }
-            },
-            {
-              "valor": {
-                "valor": -0.5,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "seta": true,
-              "tom": "apagado"
-            },
-            {
-              "valor": {
-                "valor": 39.8,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 0.2,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "tom": "saudavel"
-            },
-            {
-              "pill": "saudavel",
-              "ordem": 1
-            }
-          ]
+          "nome": "Embutidos",
+          "receita": 283000.0,
+          "part": 13.0,
+          "difPart": -0.5,
+          "margem": 39.8,
+          "difMargem": 0.2,
+          "difMargemRuim": false
         },
         {
-          "status": "atencao",
-          "celulas": [
-            {
-              "valor": "Suínos",
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 262000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 12,
-                "unidade": "pct",
-                "casas": 0
-              }
-            },
-            {
-              "valor": {
-                "valor": 0,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "seta": true,
-              "tom": "apagado"
-            },
-            {
-              "valor": {
-                "valor": 31.2,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": -0.6,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "tom": "critico"
-            },
-            {
-              "pill": "atencao",
-              "ordem": 2
-            }
-          ]
+          "nome": "Suínos",
+          "receita": 262000.0,
+          "part": 12.0,
+          "difPart": 0.0,
+          "margem": 31.2,
+          "difMargem": -0.6,
+          "difMargemRuim": true
         },
         {
-          "celulas": [
-            {
-              "valor": "Peixes",
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 196000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 9,
-                "unidade": "pct",
-                "casas": 0
-              }
-            },
-            {
-              "valor": {
-                "valor": -1,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "seta": true,
-              "tom": "apagado"
-            },
-            {
-              "valor": {
-                "valor": 38.5,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 0.3,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "tom": "saudavel"
-            },
-            {
-              "pill": "saudavel",
-              "ordem": 1
-            }
-          ]
+          "nome": "Peixes",
+          "receita": 196000.0,
+          "part": 9.0,
+          "difPart": -1.0,
+          "margem": 38.5,
+          "difMargem": 0.3,
+          "difMargemRuim": false
         },
         {
-          "celulas": [
-            {
-              "valor": "Laticínios",
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 174000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 8,
-                "unidade": "pct",
-                "casas": 0
-              }
-            },
-            {
-              "valor": {
-                "valor": -0.5,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "seta": true,
-              "tom": "apagado"
-            },
-            {
-              "valor": {
-                "valor": 36.1,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 0.1,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "tom": "saudavel"
-            },
-            {
-              "pill": "saudavel",
-              "ordem": 1
-            }
-          ]
+          "nome": "Laticínios",
+          "receita": 174000.0,
+          "part": 8.0,
+          "difPart": -0.5,
+          "margem": 36.1,
+          "difMargem": 0.1,
+          "difMargemRuim": false
         },
         {
-          "celulas": [
-            {
-              "valor": "Outros",
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 66000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 3,
-                "unidade": "pct",
-                "casas": 0
-              }
-            },
-            {
-              "valor": {
-                "valor": 0,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true,
-              "seta": true,
-              "tom": "apagado"
-            },
-            {
-              "valor": {
-                "valor": 41,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "negrito": true
-            },
-            {
-              "valor": {
-                "valor": 0,
-                "unidade": "pp",
-                "casas": 1
-              },
-              "comSinal": true
-            },
-            {
-              "pill": "saudavel",
-              "ordem": 1
-            }
-          ]
+          "nome": "Outros",
+          "receita": 66000.0,
+          "part": 3.0,
+          "difPart": 0.0,
+          "margem": 41.0,
+          "difMargem": 0.0,
+          "difMargemRuim": null
+        }
+      ],
+      "total": {
+        "nome": "Total",
+        "receita": 2180000.0,
+        "part": 100.0,
+        "difPart": null,
+        "margem": 33.3,
+        "difMargem": -0.4,
+        "difMargemRuim": true
+      },
+      "conclusao": [
+        {
+          "texto": "Bovinos",
+          "destaque": true
+        },
+        {
+          "texto": ", a linha de menor margem, ganhou 3 p.p. de participação e perdeu 1,9 p.p. de margem. Isso explica boa parte da queda da margem bruta no Resultado."
         }
       ]
     },
     {
       "id": "canais",
-      "tipo": "contra-meta",
       "largura": 4,
       "titulo": "Canais",
-      "subtitulo": "Projeção de cada canal contra a meta",
-      "layout": "blocos",
-      "rotuloRealizado": "Projeção",
-      "rotuloMeta": "meta",
-      "nota": "O varejo responde por R$ 397 mil abaixo da meta; o atacado compensa R$ 194 mil.",
+      "explicacaoSimples": "Cada barra é um canal, medido pela meta dele (o traço preto, no mesmo lugar para todos). O azul cheio é o que já vendeu; o listrado azul, até onde chega no ritmo atual; o listrado vermelho, o que falta para a meta.",
+      "explicacao": "Projeção de cada canal (vendido até hoje mais o ritmo atual até o fim do mês) contra a soma das metas dos vendedores do canal. O traço é 100% da meta.",
+      "regra": "Sem status por canal: a diferença em azul (acima da meta) ou vermelho (abaixo) e o trecho vermelho da barra mostram quem está atrás.",
+      "telaDestino": "equipe-comercial",
+      "tipo": "vd-canais",
       "itens": [
         {
           "nome": "Atacado",
-          "status": "saudavel",
-          "atingimento": {
-            "valor": 107,
-            "unidade": "pct",
-            "casas": 0
-          },
-          "realizado": {
-            "valor": 2844000,
-            "unidade": "brl"
-          },
-          "meta": {
-            "valor": 2650000,
-            "unidade": "brl"
-          },
-          "diferenca": {
-            "valor": 194000,
-            "unidade": "brl"
-          },
-          "diferencaRuim": false,
-          "detalhes": ["Vendido até hoje R$ 948 mil", "2 vendedores"]
+          "pct": "107%",
+          "vendido": 948000.0,
+          "projecao": 2844000.0,
+          "meta": 2650000.0,
+          "diferenca": "+R$ 194 mil",
+          "ruim": false,
+          "vendedores": "2 vendedores"
         },
         {
           "nome": "Varejo",
-          "status": "critico",
-          "atingimento": {
-            "valor": 88,
-            "unidade": "pct",
-            "casas": 0
-          },
-          "realizado": {
-            "valor": 3003000,
-            "unidade": "brl"
-          },
-          "meta": {
-            "valor": 3400000,
-            "unidade": "brl"
-          },
-          "diferenca": {
-            "valor": -397000,
-            "unidade": "brl"
-          },
-          "diferencaRuim": true,
-          "detalhes": ["Vendido até hoje R$ 1,00 mi", "3 vendedores"]
+          "pct": "88%",
+          "vendido": 1001000.0,
+          "projecao": 3003000.0,
+          "meta": 3400000.0,
+          "diferenca": "−R$ 397 mil",
+          "ruim": true,
+          "vendedores": "3 vendedores"
         },
         {
           "nome": "Televendas",
-          "status": "critico",
-          "atingimento": {
-            "valor": 82,
-            "unidade": "pct",
-            "casas": 0
-          },
-          "realizado": {
-            "valor": 693000,
-            "unidade": "brl"
-          },
-          "meta": {
-            "valor": 850000,
-            "unidade": "brl"
-          },
-          "diferenca": {
-            "valor": -157000,
-            "unidade": "brl"
-          },
-          "diferencaRuim": true,
-          "detalhes": ["Vendido até hoje R$ 231 mil", "1 vendedor"]
+          "pct": "82%",
+          "vendido": 231000.0,
+          "projecao": 693000.0,
+          "meta": 850000.0,
+          "diferenca": "−R$ 157 mil",
+          "ruim": true,
+          "vendedores": "1 vendedor"
         }
       ],
-      "explicacao": "Mostra a projeção de cada canal contra a soma das metas dos vendedores dele. O traço na barra é 100% da meta."
-    },
-    {
-      "id": "vendas-12-meses",
-      "tipo": "graficos",
-      "largura": 12,
-      "titulo": "Vendas nos últimos 12 meses",
-      "subtitulo": "Barras: realizado; traço: meta; linha de cima: atingimento ou ticket por cliente. Barra vermelha é mês abaixo da meta.",
-      "graficos": [
+      "legenda": {
+        "vendido": "Vendido",
+        "projecao": "Projeção",
+        "falta": "Falta",
+        "meta": "Meta",
+        "daMeta": "da meta",
+        "vendidoAteHoje": "Vendido até hoje"
+      },
+      "conclusao": [
         {
-          "titulo": "Vendas por mês",
-          "grafico": {
-            "tipo": "combo",
-            "unidade": "brl",
-            "nomes": {
-              "valor": "Vendido",
-              "referencia": "Meta",
-              "linha": "% da meta"
-            },
-            "escalaLinha": {
-              "unidade": "pct",
-              "casas": 0
-            },
-            "pontos": [
-              {
-                "rotulo": "out-25",
-                "valor": 6640000,
-                "referencia": 6550000,
-                "linha": 101.4
-              },
-              {
-                "rotulo": "nov-25",
-                "valor": 6710000,
-                "referencia": 6600000,
-                "linha": 101.7
-              },
-              {
-                "rotulo": "dez-25",
-                "valor": 7020000,
-                "referencia": 6900000,
-                "linha": 101.7
-              },
-              {
-                "rotulo": "jan-26",
-                "valor": 6380000,
-                "referencia": 6400000,
-                "linha": 99.7
-              },
-              {
-                "rotulo": "fev-26",
-                "valor": 6510000,
-                "referencia": 6450000,
-                "linha": 100.9
-              },
-              {
-                "rotulo": "mar-26",
-                "valor": 6800000,
-                "referencia": 6700000,
-                "linha": 101.5
-              },
-              {
-                "rotulo": "abr-26",
-                "valor": 6860000,
-                "referencia": 6750000,
-                "linha": 101.6
-              },
-              {
-                "rotulo": "mai-26",
-                "valor": 6750000,
-                "referencia": 6680000,
-                "linha": 101
-              },
-              {
-                "rotulo": "jun-26",
-                "valor": 6660000,
-                "referencia": 6800000,
-                "status": "critico",
-                "linha": 97.9
-              },
-              {
-                "rotulo": "jul-26",
-                "valor": 7110000,
-                "referencia": 6900000,
-                "linha": 103
-              },
-              {
-                "rotulo": "ago-26",
-                "valor": 6690000,
-                "referencia": 6900000,
-                "status": "critico",
-                "linha": 97
-              },
-              {
-                "rotulo": "set-26",
-                "valor": 6950000,
-                "referencia": 6800000,
-                "linha": 102.2
-              }
-            ]
-          }
+          "texto": "O varejo responde por "
         },
         {
-          "titulo": "Clientes que compraram e ticket por cliente",
-          "grafico": {
-            "tipo": "combo",
-            "unidade": "qtd",
-            "nomes": {
-              "valor": "Clientes",
-              "referencia": "Meta de clientes",
-              "linha": "Ticket por cliente"
-            },
-            "escalaLinha": {
-              "unidade": "brl"
-            },
-            "pontos": [
-              {
-                "rotulo": "out-25",
-                "valor": 1102,
-                "referencia": 1100,
-                "linha": 6025
-              },
-              {
-                "rotulo": "nov-25",
-                "valor": 1095,
-                "referencia": 1100,
-                "linha": 6128
-              },
-              {
-                "rotulo": "dez-25",
-                "valor": 1120,
-                "referencia": 1100,
-                "linha": 6268
-              },
-              {
-                "rotulo": "jan-26",
-                "valor": 1060,
-                "referencia": 1100,
-                "status": "critico",
-                "linha": 6019
-              },
-              {
-                "rotulo": "fev-26",
-                "valor": 1075,
-                "referencia": 1100,
-                "status": "critico",
-                "linha": 6056
-              },
-              {
-                "rotulo": "mar-26",
-                "valor": 1098,
-                "referencia": 1120,
-                "linha": 6193
-              },
-              {
-                "rotulo": "abr-26",
-                "valor": 1090,
-                "referencia": 1120,
-                "status": "critico",
-                "linha": 6294
-              },
-              {
-                "rotulo": "mai-26",
-                "valor": 1080,
-                "referencia": 1120,
-                "status": "critico",
-                "linha": 6250
-              },
-              {
-                "rotulo": "jun-26",
-                "valor": 1110,
-                "referencia": 1120,
-                "linha": 6000
-              },
-              {
-                "rotulo": "jul-26",
-                "valor": 1095,
-                "referencia": 1120,
-                "status": "critico",
-                "linha": 6493
-              },
-              {
-                "rotulo": "ago-26",
-                "valor": 1070,
-                "referencia": 1120,
-                "status": "critico",
-                "linha": 6252
-              },
-              {
-                "rotulo": "set-26",
-                "valor": 1060,
-                "referencia": 1120,
-                "status": "critico",
-                "linha": 6557
-              }
-            ]
-          }
+          "texto": "R$ 397 mil abaixo da meta",
+          "destaque": true
+        },
+        {
+          "texto": "; o atacado compensa R$ 194 mil."
         }
       ]
     },
     {
-      "id": "participacao-linhas",
-      "tipo": "graficos",
+      "id": "doze-meses",
+      "largura": 12,
+      "titulo": "Vendas nos últimos 12 meses",
+      "explicacaoSimples": "Uma barra para cada mês do último ano, com o traço da meta em cima. Azul: bateu a meta. Laranja: ficou abaixo. A última, listrada, é onde outubro deve fechar, na cor de onde vai chegar. À direita, quantos clientes compraram em cada mês e, na linha de cima, quanto cada um gastou no mês.",
+      "explicacao": "Vendido em cada mês (barra) contra a meta (traço), e outubro na projeção. À direita, clientes que compraram no mês contra a meta de positivação e, em cima, o ticket por cliente (faturamento ÷ clientes).",
+      "regra": "Status por mês. Cor de cada barra: azul na meta ou acima; laranja abaixo da meta. A projeção é listrada, na cor de onde vai chegar.",
+      "telaDestino": "clientes",
+      "tipo": "vd-doze-meses",
+      "vendas": {
+        "titulo": "Vendas por mês",
+        "apoio": "R$ mi",
+        "meses": [
+          {
+            "rotulo": "out-25",
+            "valor": 6640000.0,
+            "meta": 6550000.0,
+            "pct": 101.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "nov-25",
+            "valor": 6710000.0,
+            "meta": 6600000.0,
+            "pct": 102.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "dez-25",
+            "valor": 7020000.0,
+            "meta": 6900000.0,
+            "pct": 102.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "jan-26",
+            "valor": 6380000.0,
+            "meta": 6400000.0,
+            "pct": 100.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "fev-26",
+            "valor": 6510000.0,
+            "meta": 6450000.0,
+            "pct": 101.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "mar-26",
+            "valor": 6800000.0,
+            "meta": 6700000.0,
+            "pct": 101.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "abr-26",
+            "valor": 6860000.0,
+            "meta": 6750000.0,
+            "pct": 102.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "mai-26",
+            "valor": 6750000.0,
+            "meta": 6680000.0,
+            "pct": 101.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "jun-26",
+            "valor": 6660000.0,
+            "meta": 6800000.0,
+            "pct": 98.0,
+            "status": "atencao"
+          },
+          {
+            "rotulo": "jul-26",
+            "valor": 7110000.0,
+            "meta": 6900000.0,
+            "pct": 103.0,
+            "status": "saudavel"
+          },
+          {
+            "rotulo": "ago-26",
+            "valor": 6690000.0,
+            "meta": 6900000.0,
+            "pct": 97.0,
+            "status": "atencao"
+          },
+          {
+            "rotulo": "set-26",
+            "valor": 6950000.0,
+            "meta": 7020000.0,
+            "pct": 99.0,
+            "status": "atencao"
+          },
+          {
+            "rotulo": "out-26",
+            "valor": 6540000.0,
+            "meta": 6900000.0,
+            "pct": 95.0,
+            "status": "atencao",
+            "projecao": true
+          }
+        ]
+      },
+      "clientes": {
+        "titulo": "Clientes que compraram e ticket por cliente",
+        "linha": {
+          "nome": "Ticket por cliente"
+        },
+        "meses": [
+          {
+            "rotulo": "out-25",
+            "valor": 1102.0,
+            "meta": 1100.0,
+            "pct": 100.0,
+            "status": "saudavel",
+            "ticket": 6025.0
+          },
+          {
+            "rotulo": "nov-25",
+            "valor": 1095.0,
+            "meta": 1100.0,
+            "pct": 100.0,
+            "status": "saudavel",
+            "ticket": 6128.0
+          },
+          {
+            "rotulo": "dez-25",
+            "valor": 1120.0,
+            "meta": 1100.0,
+            "pct": 102.0,
+            "status": "saudavel",
+            "ticket": 6268.0
+          },
+          {
+            "rotulo": "jan-26",
+            "valor": 1060.0,
+            "meta": 1100.0,
+            "pct": 96.0,
+            "status": "atencao",
+            "ticket": 6019.0
+          },
+          {
+            "rotulo": "fev-26",
+            "valor": 1075.0,
+            "meta": 1100.0,
+            "pct": 98.0,
+            "status": "atencao",
+            "ticket": 6056.0
+          },
+          {
+            "rotulo": "mar-26",
+            "valor": 1098.0,
+            "meta": 1120.0,
+            "pct": 98.0,
+            "status": "atencao",
+            "ticket": 6193.0
+          },
+          {
+            "rotulo": "abr-26",
+            "valor": 1090.0,
+            "meta": 1120.0,
+            "pct": 97.0,
+            "status": "atencao",
+            "ticket": 6294.0
+          },
+          {
+            "rotulo": "mai-26",
+            "valor": 1080.0,
+            "meta": 1120.0,
+            "pct": 96.0,
+            "status": "atencao",
+            "ticket": 6250.0
+          },
+          {
+            "rotulo": "jun-26",
+            "valor": 1110.0,
+            "meta": 1120.0,
+            "pct": 99.0,
+            "status": "atencao",
+            "ticket": 6000.0
+          },
+          {
+            "rotulo": "jul-26",
+            "valor": 1095.0,
+            "meta": 1120.0,
+            "pct": 98.0,
+            "status": "atencao",
+            "ticket": 6493.0
+          },
+          {
+            "rotulo": "ago-26",
+            "valor": 1070.0,
+            "meta": 1120.0,
+            "pct": 96.0,
+            "status": "atencao",
+            "ticket": 6252.0
+          },
+          {
+            "rotulo": "set-26",
+            "valor": 1060.0,
+            "meta": 1120.0,
+            "pct": 95.0,
+            "status": "atencao",
+            "ticket": 6557.0
+          },
+          {
+            "rotulo": "out-26",
+            "valor": 1040.0,
+            "meta": 1120.0,
+            "pct": 93.0,
+            "status": "atencao",
+            "projecao": true,
+            "ticket": 6288.0
+          }
+        ]
+      },
+      "legenda": {
+        "bateu": "Bateu a meta",
+        "abaixo": "Abaixo da meta",
+        "projecao": "Projeção",
+        "meta": "Meta",
+        "realizado": "Realizado",
+        "pctMeta": "% da meta"
+      }
+    },
+    {
+      "id": "participacao",
       "largura": 12,
       "titulo": "Participação de cada linha nas vendas, mês a mês",
-      "subtitulo": "Bovinos foi de 30% para 34% das vendas em 12 meses; como é a linha de menor margem, a margem total cai.",
-      "graficos": [
+      "explicacaoSimples": "Cada barra é o total vendido no mês, dividido pelas linhas de produto. A parte preta é Bovinos: quando ela cresce, a margem da empresa cai, porque Bovinos é a linha que deixa menos margem.",
+      "explicacao": "Participação de cada linha de produto no faturamento de cada mês (soma 100%). Bovinos foi de 30% para 34% das vendas em 12 meses; como é a linha de menor margem (28,5%), a margem total cai.",
+      "regra": "Sem status: é a composição das vendas.",
+      "tipo": "vd-participacao",
+      "rotulos": [
+        "out-25",
+        "nov-25",
+        "dez-25",
+        "jan-26",
+        "fev-26",
+        "mar-26",
+        "abr-26",
+        "mai-26",
+        "jun-26",
+        "jul-26",
+        "ago-26",
+        "set-26"
+      ],
+      "series": [
         {
-          "grafico": {
-            "tipo": "empilhado",
-            "unidade": "pct",
-            "casas": 0,
-            "rotulos": [
-              "out-25",
-              "nov-25",
-              "dez-25",
-              "jan-26",
-              "fev-26",
-              "mar-26",
-              "abr-26",
-              "mai-26",
-              "jun-26",
-              "jul-26",
-              "ago-26",
-              "set-26"
-            ],
-            "series": [
-              {
-                "nome": "Bovinos",
-                "valores": [30, 30, 31, 31, 31, 32, 32, 33, 33, 33, 34, 34]
-              },
-              {
-                "nome": "Aves",
-                "valores": [23, 23, 23, 22, 22, 22, 22, 22, 21, 21, 21, 21]
-              },
-              {
-                "nome": "Embutidos",
-                "valores": [14, 14, 14, 14, 14, 13, 13, 13, 13, 13, 13, 13]
-              },
-              {
-                "nome": "Suínos",
-                "valores": [12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]
-              },
-              {
-                "nome": "Peixes",
-                "valores": [10, 10, 9, 10, 10, 10, 10, 9, 10, 10, 9, 9]
-              },
-              {
-                "nome": "Laticínios",
-                "valores": [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8]
-              },
-              {
-                "nome": "Outros",
-                "valores": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
-              }
-            ]
-          }
+          "nome": "Bovinos",
+          "valores": [
+            30.0,
+            30.0,
+            31.0,
+            31.0,
+            31.0,
+            32.0,
+            32.0,
+            33.0,
+            33.0,
+            33.0,
+            34.0,
+            34.0
+          ]
+        },
+        {
+          "nome": "Aves",
+          "valores": [
+            23.0,
+            23.0,
+            23.0,
+            22.0,
+            22.0,
+            22.0,
+            22.0,
+            22.0,
+            21.0,
+            21.0,
+            21.0,
+            21.0
+          ]
+        },
+        {
+          "nome": "Embutidos",
+          "valores": [
+            14.0,
+            14.0,
+            14.0,
+            14.0,
+            14.0,
+            13.0,
+            13.0,
+            13.0,
+            13.0,
+            13.0,
+            13.0,
+            13.0
+          ]
+        },
+        {
+          "nome": "Suínos",
+          "valores": [
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0,
+            12.0
+          ]
+        },
+        {
+          "nome": "Peixes",
+          "valores": [
+            10.0,
+            10.0,
+            9.0,
+            10.0,
+            10.0,
+            10.0,
+            10.0,
+            9.0,
+            10.0,
+            10.0,
+            9.0,
+            9.0
+          ]
+        },
+        {
+          "nome": "Laticínios",
+          "valores": [
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0
+          ]
+        },
+        {
+          "nome": "Outros",
+          "valores": [
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0,
+            3.0
+          ]
         }
       ]
     }

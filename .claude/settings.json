@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/exigir_mudancas.py\"",
+            "timeout": 30,
+            "statusMessage": "Conferindo o registro em docs/MUDANCAS.md"
+          }
+        ]
+      }
+    ]
+  }
+}

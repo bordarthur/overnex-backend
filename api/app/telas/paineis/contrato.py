@@ -19,6 +19,10 @@ from pydantic import Field, TypeAdapter
 from app.telas.contrato import Status
 from app.telas.contrato import Valor as Numero
 from app.telas.moldura import Cliente, ModeloCamel
+from app.telas.padrao import ItemVgx
+from app.telas.paineis.contrato_clientes import CartaoClientes
+from app.telas.paineis.contrato_receber_pagar import CartaoReceberPagar
+from app.telas.paineis.contrato_vendas import CartaoVendas
 from app.telas.visao_geral.contrato import Kpi, Trecho, Unidade, Valor
 
 TelaPainel = Literal[
@@ -50,6 +54,10 @@ class ItemValor(ModeloCamel):
     # valores lado a lado ("R$ 1,21 mi · R$ 20 mil"), cada um inteiro; quando vem, o front
     # mostra estes no lugar de `valor` (por enquanto só nas estatísticas do andamento do mês)
     partes: list[Exibicao] | None = None
+
+
+# destaque ou apoio do topo: o formato antigo ou o cartão pequeno do padrão M3.8
+ItemTopo = ItemValor | ItemVgx
 
 
 class OpcaoFiltro(ModeloCamel):
@@ -178,7 +186,9 @@ class GraficoCombo(Escala):
     escala_linha: Escala | None = None
 
 
-EstiloLinha = Literal["principal", "secundaria", "pontilhada"]
+# "projecao": a linha azul tracejada do que ainda vai acontecer (o saldo projetado do Fluxo de
+# caixa), com o ponto marcado vazado
+EstiloLinha = Literal["principal", "secundaria", "pontilhada", "projecao"]
 
 
 class SerieLinha(ModeloCamel):
@@ -547,6 +557,9 @@ class CartaoBase(ModeloCamel):
     nota: str | None = None
     # o que o gráfico mostra e como ler (texto puro); com ele, o título ganha o botão "i"
     explicacao: str | None = None
+    # "vgx": o cabeçalho do padrão visual M3.8 (título em Saira que abre a caixa com a
+    # explicação, o "i", legenda e chaves à direita, subtítulo embaixo); sem ele, o de sempre
+    cabecalho: Literal["vgx"] | None = None
 
 
 class TrechoRegua(ModeloCamel):
@@ -830,10 +843,97 @@ class ItemDestaque(ModeloCamel):
 
 
 class CartaoDestaques(CartaoBase):
-    """Cartões de destaque lado a lado ("Mais vendas", "Precisa de apoio")."""
+    """Cartões de destaque lado a lado ("O que fazer" da Logística)."""
 
     tipo: Literal["destaques"]
     itens: list[ItemDestaque]
+
+
+# ---------- Equipe comercial e Pessoas no padrão M3.8 (equipe.ts e pessoas.ts do front) ----------
+
+
+class ItemDestaqueMes(ModeloCamel):
+    """Um quadro dos "Destaques do mês": quem entrega e quem precisa de apoio."""
+
+    # a linha de cima, pronta ("Destaque · Mais vendas", "Atenção! Precisa de apoio")
+    rotulo: str
+    # o nome da pessoa
+    titulo: str
+    texto: str
+    # filete e sinal do quadro
+    status: Status
+
+
+class CartaoEqDestaques(ModeloCamel):
+    """ "Destaques do mês" da Equipe comercial: os quadros, sem moldura de cartão em volta."""
+
+    tipo: Literal["eq-destaques"]
+    id: str
+    largura: Literal[4, 5, 6, 7, 8, 12]
+    # nome da região para o leitor de tela
+    titulo: str
+    itens: list[ItemDestaqueMes]
+
+
+class GrupoColunas(ModeloCamel):
+    """Um grupo de colunas da tabela de indicadores (a chave em cima da tabela)."""
+
+    id: str
+    rotulo: str
+    # índices de `colunas` do cartão, na ordem em que aparecem (o vendedor entra em todos)
+    colunas: list[int]
+
+
+class CartaoEqIndicadores(CartaoTabela):
+    """ "Indicadores por vendedor": a tabela do report com a chave de grupos de colunas (um
+    grupo por vez, cada um com ordenação e busca próprias)."""
+
+    tipo: Literal["eq-indicadores"]  # type: ignore[assignment]
+    # nome da chave para o leitor de tela ("Indicadores")
+    rotulo_grupos: str
+    grupos: list[GrupoColunas]
+    # id do grupo que abre primeiro; sem ele, o primeiro
+    grupo_padrao: str | None = None
+
+
+class CartaoPesMudancas(ModeloCamel):
+    """ "O que mudou na equipe" do Pessoas: o título e a linha de números, sem cartão em
+    volta."""
+
+    tipo: Literal["pes-mudancas"]
+    id: str
+    largura: Literal[4, 5, 6, 7, 8, 12]
+    titulo: str
+    itens: list[ItemVgx]
+
+
+class SerieComposicao(ModeloCamel):
+    nome: str
+    # pessoas do setor em cada mês
+    valores: list[Numero]
+    # participação do setor na equipe do mês, em % (53,6)
+    participacoes: list[Numero]
+
+
+class CartaoPesComposicao(ModeloCamel):
+    """ "Colaboradores por setor": uma coluna por mês (100% da equipe do mês), dividida pelos
+    setores na ordem das séries; o total em cima da coluna."""
+
+    tipo: Literal["pes-composicao"]
+    id: str
+    largura: Literal[4, 5, 6, 7, 8, 12]
+    titulo: str
+    subtitulo: str | None = None
+    # o "i" e a caixa ao clicar no título
+    explicacao: str | None = None
+    unidade: Unidade
+    # embaixo de cada coluna ("out/25")
+    rotulos: list[str]
+    # título da dica e começo do texto do leitor de tela ("out/25 · 125 pessoas")
+    titulos: list[str]
+    # pessoas no mês
+    totais: list[Numero]
+    series: list[SerieComposicao]
 
 
 class GraficoCartao(ModeloCamel):
@@ -864,6 +964,14 @@ class VisaoGraficos(ModeloCamel):
     nota: list[Trecho] | None = None
 
 
+class PaletaGrafico(ModeloCamel):
+    """Uma opção de cores do gráfico: "azul-laranja" (no orçamento em azul, pior em laranja;
+    o padrão do app) ou "cinza-vermelho" (as cores de antes)."""
+
+    id: Literal["azul-laranja", "cinza-vermelho"]
+    rotulo: str
+
+
 class CartaoGraficos(CartaoBase):
     """Um ou mais gráficos lado a lado. Com `visoes`, o cartão ganha uma chave (Todos,
     Logística...) e desenha só os gráficos da visão escolhida; aí `graficos` vem vazio."""
@@ -880,6 +988,11 @@ class CartaoGraficos(CartaoBase):
     quadros: list[QuadroCartao] | None = None
     # texto com destaques no fim do cartão, antes da nota
     rodape: list[Trecho] | None = None
+    # chave de cores do gráfico (o mês a mês do Resultado); a primeira é a padrão. Só muda o
+    # desenho: a escolha não vai para a API
+    paletas: list[PaletaGrafico] | None = None
+    # nome da chave de cores para o leitor de tela ("Cores do gráfico mensal")
+    rotulo_paletas: str | None = None
 
 
 class LinhaFaixa(ModeloCamel):
@@ -1029,6 +1142,9 @@ class ParteBarra(ModeloCamel):
     # proporções da barra somam 1
     proporcao: Numero
     estilo: Literal["serie-clara", "saudavel", "atencao", "critico"]
+    # o texto pronto da dica ao passar o mouse, tocar ou focar a parte ("Ponto de equilíbrio ·
+    # R$ 4.720.000 · 69% da receita líquida"); sem ela, a parte não tem dica
+    dica: str | None = None
 
 
 class EscalaPartes(ModeloCamel):
@@ -1249,6 +1365,9 @@ class ParteOrigem(ModeloCamel):
     # as proporções somam 1
     proporcao: Numero
     estilo: Literal["lancado", "nao-lancado"]
+    # o texto pronto da dica ao passar o mouse ou focar a parte ("Lançado · R$ 9,33 mi · 36,1% do
+    # movimento em 60 dias"); sem ela, a parte não tem dica
+    dica: str | None = None
 
 
 class CartaoOrigemProjecao(CartaoBase):
@@ -1259,6 +1378,42 @@ class CartaoOrigemProjecao(CartaoBase):
     barra: list[ParteOrigem]
     texto: list[Trecho] | None = None
     grupos: list[GrupoOrigem]
+
+
+class TotalDestinos(ModeloCamel):
+    rotulo: str
+    valor: Valor
+
+
+class DestinoDoCaixa(ModeloCamel):
+    """Um grupo de saída do "Para onde vai o caixa": o valor, a parte do total e a dica."""
+
+    rotulo: str
+    valor: Valor
+    # largura da barra: a parte do total previsto, de 0 a 1
+    proporcao: Numero
+    # "R$ 4.160.000 · 64% das saídas previstas"
+    dica: str | None = None
+
+
+class CartaoDestinos(CartaoBase):
+    """Fluxo de caixa, padrão M3.8: o total previsto em cima e uma barra por grupo de saída,
+    na parte do total."""
+
+    tipo: Literal["fc-destinos"]
+    # sem ele, só as barras
+    total: TotalDestinos | None = None
+    itens: list[DestinoDoCaixa]
+
+
+class CartaoPonte(CartaoBase):
+    """Fluxo de caixa, padrão M3.8: do saldo inicial ao final, um passo por linha (os passos
+    da cascata, já somados). `piso`: o começo da escala (vai na `nota`); sem ele, o zero."""
+
+    tipo: Literal["fc-ponte"]
+    unidade: Unidade
+    piso: Numero | None = None
+    passos: list[PassoCascata]
 
 
 class LinhaProvisao(ModeloCamel):
@@ -1745,7 +1900,19 @@ Cartao = Annotated[
     | CartaoSaudeEstoque
     | CartaoRfv
     | CartaoLista
-    | CartaoPareto,
+    | CartaoPareto
+    # padrão visual M3.8: os cartões vd- (contrato_vendas) e rp- (contrato_receber_pagar)
+    | CartaoVendas
+    | CartaoReceberPagar
+    | CartaoClientes
+    # Fluxo de caixa
+    | CartaoDestinos
+    | CartaoPonte
+    # Equipe comercial e Pessoas
+    | CartaoEqDestaques
+    | CartaoEqIndicadores
+    | CartaoPesMudancas
+    | CartaoPesComposicao,
     Field(discriminator="tipo"),
 ]
 
@@ -1778,11 +1945,13 @@ class PainelPayload(ModeloCamel):
     frescor: str | None = None
     filtros: list[FiltroPainel]
     aviso: Aviso | None = None
-    # números grandes do topo (até 3)
-    destaques: list[ItemValor]
+    # números grandes do topo (até 3); com `padrao: "vgx"` (ItemVgx), os cartões pequenos do
+    # padrão M3.8 (até 4 por linha)
+    destaques: list[ItemTopo]
     # linha de KPIs (no lugar dos destaques, em Clientes)
     kpis: list[Kpi]
-    apoios: list[ItemValor]
+    # com `padrao: "vgx"`, a linha de números do padrão M3.8
+    apoios: list[ItemTopo]
     cartoes: list[Cartao]
     # painel de um setor; ausente nos painéis de todos os setores. Sem nenhuma unidade pedida
     # do setor, o painel vem só com o `aviso` (cartões e KPIs vazios)

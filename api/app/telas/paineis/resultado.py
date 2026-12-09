@@ -86,6 +86,7 @@ from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import dias_uteis, feriados, ultimo_dia_do_mes
 from app.telas.contrato import Status
 from app.telas.moldura import MESES, UltimaCarga
+from app.telas.padrao import ItemVgx, NomesTendencia, TendenciaVgx
 from app.telas.paineis.base import Conteudo, Opcoes, em_fileiras, escolher, lidos, slug
 from app.telas.paineis.contrato import (
     Aviso,
@@ -106,17 +107,18 @@ from app.telas.paineis.contrato import (
     GraficoCombo,
     GrupoDesvios,
     ItemDesvio,
-    ItemValor,
+    ItemLegenda,
     LinhaDre,
     LinhaTabela,
     NomesCombo,
     OpcaoFiltro,
+    PaletaGrafico,
     ParteBarra,
     PassoCascata,
     PontoCombo,
     TendenciaDre,
 )
-from app.telas.paineis.formato import CEM, brl, dias, mais, nome_mes, pct, pct_texto, q
+from app.telas.paineis.formato import CEM, brl, dias, nome_mes, pct, pct_texto, q
 from app.telas.paineis.receber_pagar import indicadores_mensais
 from app.telas.plano import Plano, ler_plano, normalizar
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS, rotulo_eixo, rotulos_meses
@@ -133,7 +135,7 @@ from app.telas.visao_geral.resultado import (
     taxa_inadimplencia,
 )
 from app.telas.visao_geral.router import recorte
-from app.telas.visao_geral.texto import moeda, numero
+from app.telas.visao_geral.texto import moeda, moeda_cheia, numero
 from app.telas.visao_geral.vendas import (
     mes_menos,
 )
@@ -630,6 +632,16 @@ class Calculo:
 # ---------- farol ----------
 
 
+REGRA_RECEITA = (
+    "Contra a comparação: saudável no valor dela ou acima; atenção até 3% abaixo; crítico mais "
+    "de 3% abaixo. Regra provisória."
+)
+REGRA_SUBTOTAL = (
+    "Margem sobre a receita líquida contra a da comparação: saudável até 0,2 p.p. abaixo; "
+    "atenção até 1,2 p.p. abaixo; crítico mais de 1,2 p.p. abaixo. Regra provisória."
+)
+
+
 def status_receita(real: Decimal, comp: Decimal) -> Status:
     if comp <= 0:
         return "saudavel"
@@ -890,32 +902,98 @@ def _sobre_rb(valor: Decimal, t: Totais) -> str:
     return pct_texto(valor / t.receita_bruta * CEM) if t.receita_bruta > 0 else "–"
 
 
-def destaques(k: Calculo) -> list[ItemValor]:
+def _reais(v: Decimal) -> str:
+    """R$ 6.838.000, com o sinal de menos (U+2212) se negativo."""
+    return ("−" if q(v, 0) < 0 else "") + moeda_cheia(v)
+
+
+def nome_comparacao(k: Calculo) -> str:
+    """O nome da série de comparação nas tendências: "Orçado", "Mês anterior"."""
+    if k.comp.tipo == "orcado":
+        return "Orçado"
+    return "Ano anterior" if k.periodo.visao == "ano" else "Mês anterior"
+
+
+def _contra_o_que(k: Calculo) -> str:
+    """ "com o orçado", "com o mês anterior de cada um"."""
+    if k.comp.tipo == "orcado":
+        return "com o orçado"
+    if k.periodo.visao == "ano":
+        return "com o mesmo mês do ano anterior"
+    return "com o mês anterior de cada um"
+
+
+def tendencia_topo(k: Calculo, valor: Callable[[Totais], Decimal], em_pct: bool) -> TendenciaVgx:
+    """Os 6 meses até o fim do período, como a linha da DRE de mesmo nome: em reais (colunas)
+    ou em % da receita bruta de cada mês (linha); a comparação no tracejado."""
+    real = [totais(k.real_mensal.get(m, {})) for m in k.meses_tendencia]
+    comp = [totais(k.comp.mensal(m)) for m in k.meses_tendencia]
+
+    def serie(xs: list[Totais]) -> list[Decimal]:
+        if em_pct:
+            return [
+                q(valor(x) / x.receita_bruta * CEM, 1) if x.receita_bruta > 0 else ZERO for x in xs
+            ]
+        return [q(valor(x), 0) for x in xs]
+
+    return TendenciaVgx(
+        rotulos=[rotulo_eixo(m) for m in k.meses_tendencia],
+        real=serie(real),
+        referencia=None if k.sem_comparacao else [*serie(comp)],
+        unidade="pct" if em_pct else "brl",
+        casas=1 if em_pct else None,
+        nomes=NomesTendencia(
+            real="Realizado", referencia=None if k.sem_comparacao else nome_comparacao(k)
+        ),
+        estilo="linha" if em_pct else "colunas",
+    )
+
+
+def destaques(k: Calculo) -> list[ItemVgx]:
     t, c = k.t, k.c
     rl, rlc = t.receita_liquida, c.receita_liquida
+
+    def explicacao(curto: str, real: Decimal, em_pct: bool) -> str:
+        unidade = "em percentual da receita bruta" if em_pct else "em reais"
+        grafico = (
+            f"O gráfico mostra os últimos seis meses {unidade}."
+            if k.sem_comparacao
+            else f"O gráfico compara os últimos seis meses {_contra_o_que(k)} {unidade}."
+        )
+        return f"{curto[0].upper()}{curto[1:]}. Na DRE, o realizado é {_reais(real)}. {grafico}"
+
+    curto = _contra(rl, rlc, k)
     itens = [
-        ItemValor(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Receita líquida",
             valor=brl(rl),
-            contexto=_contra(rl, rlc, k),
+            curto=curto,
             status=None if k.sem_comparacao else status_receita(rl, rlc),
+            explicacao=explicacao(curto, rl, False),
+            regra=None if k.sem_comparacao else REGRA_RECEITA,
+            tendencia=tendencia_topo(k, lambda x: x.receita_liquida, False),
         )
     ]
-    subtotais: tuple[tuple[str, Callable[[Totais], Decimal]], ...] = (
-        ("EBITDA", lambda x: x.ebitda),
-        ("Lucro líquido", lambda x: x.lucro_liquido),
+    subtotais: tuple[tuple[str, Callable[[Totais], Decimal], bool], ...] = (
+        ("EBITDA", lambda x: x.ebitda, True),
+        ("Lucro líquido", lambda x: x.lucro_liquido, False),
     )
-    for rotulo, valor in subtotais:
+    for rotulo, valor, em_pct in subtotais:
         real, comp = valor(t), valor(c)
-        contexto = f"{_sobre_rb(real, t)} da receita bruta"
+        curto = f"{_sobre_rb(real, t)} da receita bruta"
         if not k.sem_comparacao:
-            contexto += f"; {k.comp.curto} {_sobre_rb(comp, c)}"
+            curto += f"; {k.comp.curto} {_sobre_rb(comp, c)}"
         itens.append(
-            ItemValor(
+            ItemVgx(
+                padrao="vgx",
                 rotulo=rotulo,
                 valor=brl(real),
-                contexto=contexto,
+                curto=curto,
                 status=None if k.sem_comparacao else status_subtotal(real, comp, rl, rlc),
+                explicacao=explicacao(curto, real, em_pct),
+                regra=None if k.sem_comparacao else REGRA_SUBTOTAL,
+                tendencia=tendencia_topo(k, valor, em_pct),
             )
         )
     return itens
@@ -944,49 +1022,77 @@ def desvios(k: Calculo, nivel: int) -> list[tuple[str, Decimal]]:
     return sorted(efeitos, key=lambda x: x[1])
 
 
-def apoios(k: Calculo, f_seguranca: Farol) -> list[ItemValor]:
+def apoios(k: Calculo) -> list[ItemVgx]:
+    """Os 4 números de apoio, neutros (sem status), com a referência pronta."""
     t = k.t
-    itens: list[ItemValor] = []
-    for rotulo, valor in (
-        ("Margem bruta", t.lucro_bruto),
-        ("Margem de contribuição", t.margem_contribuicao),
-    ):
-        margem = t.sobre_rl(valor)
-        if margem is not None:
-            itens.append(ItemValor(rotulo=rotulo, valor=pct(margem), contexto="da receita líquida"))
+    rl = t.receita_liquida
+    texto = k.periodo.texto
+    itens: list[ItemVgx] = []
+    margem_bruta = t.sobre_rl(t.lucro_bruto)
+    if margem_bruta is not None:
+        itens.append(
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Margem bruta",
+                valor=pct(margem_bruta),
+                curto=f"{moeda(t.lucro_bruto)} de lucro bruto",
+                explicacao=(
+                    "Quanto sobra da receita líquida depois dos custos. Em "
+                    f"{texto}, o lucro bruto foi de {_reais(t.lucro_bruto)}."
+                ),
+            )
+        )
+    margem_contribuicao = t.sobre_rl(t.margem_contribuicao)
+    if margem_contribuicao is not None:
+        itens.append(
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Margem de contribuição",
+                valor=pct(margem_contribuicao),
+                curto=(
+                    f"{moeda(t.margem_contribuicao)} para cobrir despesas fixas e gerar resultado"
+                ),
+                explicacao=(
+                    "Quanto sobra depois dos custos e das despesas variáveis. Em "
+                    f"{texto}, {_reais(t.margem_contribuicao)} ficaram para pagar as despesas "
+                    "fixas e gerar resultado."
+                ),
+            )
+        )
     pe = ponto_equilibrio(t)
     if pe is not None:
         ponto, seguranca = pe
+        if ponto <= rl:
+            curto_ponto = (
+                f"{pct_texto(ponto / rl * CEM, 0)} da receita líquida cobre os custos e as despesas"
+            )
+            curto_seguranca = f"{moeda(rl - ponto)} de receita acima do equilíbrio"
+        else:
+            curto_ponto = f"{moeda(ponto - rl)} acima da receita líquida"
+            curto_seguranca = f"{moeda(ponto - rl)} de receita abaixo do equilíbrio"
         itens += [
-            ItemValor(
-                rotulo="Ponto de equilíbrio", valor=brl(ponto), contexto="de receita líquida"
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Ponto de equilíbrio",
+                valor=brl(ponto),
+                curto=curto_ponto,
+                explicacao=(
+                    "A receita líquida que paga todos os custos e despesas do período, sem "
+                    "lucro nem prejuízo: as despesas fixas divididas pela margem de "
+                    "contribuição."
+                ),
             ),
-            ItemValor(
+            ItemVgx(
+                padrao="vgx",
                 rotulo="Margem de segurança",
                 valor=pct(seguranca, 0),
-                status=f_seguranca.status(seguranca),
+                curto=curto_seguranca,
+                explicacao=(
+                    "Quanto a receita líquida pode cair antes de a empresa dar prejuízo, em % "
+                    "dela. Negativa: quanto falta para chegar ao equilíbrio."
+                ),
             ),
         ]
-    if not k.sem_comparacao:
-        efeitos = desvios(k, 2)
-        if efeitos and efeitos[0][1] < 0:
-            codigo, efeito = efeitos[0]
-            itens.append(
-                ItemValor(
-                    rotulo="Maior ofensor",
-                    valor=f"{k.nomes.de(codigo)} {mais(efeito)}",
-                    status="critico",
-                )
-            )
-        if efeitos and efeitos[-1][1] > 0:
-            codigo, efeito = efeitos[-1]
-            itens.append(
-                ItemValor(
-                    rotulo="Maior favorável",
-                    valor=f"{k.nomes.de(codigo)} {mais(efeito)}",
-                    status="saudavel",
-                )
-            )
     return itens
 
 
@@ -1057,6 +1163,13 @@ def leitura_rapida(
     )
 
 
+# a chave de cores do mês a mês; a primeira é a padrão (só muda o desenho)
+PALETAS = [
+    PaletaGrafico(id="azul-laranja", rotulo="Azul e laranja"),
+    PaletaGrafico(id="cinza-vermelho", rotulo="Cinza e vermelho"),
+]
+
+
 def cartao_doze_meses(k: Calculo) -> CartaoGraficos | None:
     meses = meses_do_grafico(k)
     if len(meses) < 2:
@@ -1118,11 +1231,26 @@ def cartao_doze_meses(k: Calculo) -> CartaoGraficos | None:
         colunas=3,
         titulo="Resultado mês a mês contra o orçado" if com_orcado else "Resultado mês a mês",
         subtitulo=(
-            f"Últimos {n} meses. O traço sobre cada barra é o orçado; barra vermelha é mês pior "
-            "que o orçado; a linha de cima é o percentual da receita bruta."
-            if com_orcado
-            else f"Últimos {n} meses. A linha de cima é o percentual da receita bruta."
+            f"Últimos {n} meses · valores em reais. A linha superior, quando presente, mostra a "
+            "participação na receita bruta."
         ),
+        explicacao=(
+            "Compare cada coluna com o traço do orçamento. Nos custos e nas despesas, gastar "
+            "menos é favorável."
+            if com_orcado
+            else "Cada coluna é um mês, em reais. Sem orçado para comparar nos meses do gráfico."
+        ),
+        legenda=(
+            [
+                ItemLegenda(nome="No orçamento ou melhor", marca="quadrado-azul"),
+                ItemLegenda(nome="Pior que o orçamento", marca="quadrado-laranja"),
+                ItemLegenda(nome="Orçado", marca="pontilhada"),
+            ]
+            if com_orcado
+            else None
+        ),
+        paletas=PALETAS,
+        rotulo_paletas="Cores do gráfico mensal",
         chamada=leitura_rapida(meses, real, orc),
         graficos=graficos,
     )
@@ -1179,7 +1307,7 @@ def cartao_cascata(k: Calculo) -> CartaoGraficos | None:
     return CartaoGraficos(
         id="dre-cascata",
         tipo="graficos",
-        largura=7,
+        largura=6,
         titulo="DRE em cascata: da receita ao lucro",
         subtitulo=f"{k.periodo.titulo}. Para onde vai cada real vendido",
         graficos=[
@@ -1200,12 +1328,22 @@ def cartao_ponto_equilibrio(k: Calculo, f_seguranca: Farol) -> CartaoBarraPartes
         proporcao = q(ponto / rl, 3)
         partes = [
             ParteBarra(
-                rotulo=f"Equilíbrio {moeda(ponto)}", proporcao=proporcao, estilo="serie-clara"
+                rotulo=f"Equilíbrio {moeda(ponto)}",
+                proporcao=proporcao,
+                estilo="serie-clara",
+                dica=(
+                    f"Ponto de equilíbrio · {moeda_cheia(ponto)} · {numero(CEM - folga)}% da "
+                    "receita líquida"
+                ),
             ),
             ParteBarra(
                 rotulo=f"Folga {numero(folga)}%",
                 proporcao=1 - proporcao,
                 estilo=f_seguranca.status(folga),
+                dica=(
+                    f"Margem de segurança · {moeda_cheia(rl - ponto)} · {numero(folga)}% da "
+                    "receita líquida"
+                ),
             ),
         ]
         fim = f"Receita líquida de {k.periodo.texto}: {moeda(rl)}"
@@ -1213,10 +1351,22 @@ def cartao_ponto_equilibrio(k: Calculo, f_seguranca: Farol) -> CartaoBarraPartes
         proporcao = q(rl / ponto, 3)
         partes = [
             ParteBarra(
-                rotulo=f"Receita líquida {moeda(rl)}", proporcao=proporcao, estilo="serie-clara"
+                rotulo=f"Receita líquida {moeda(rl)}",
+                proporcao=proporcao,
+                estilo="serie-clara",
+                dica=(
+                    f"Receita líquida · {moeda_cheia(rl)} · {numero(rl / ponto * CEM)}% do "
+                    "ponto de equilíbrio"
+                ),
             ),
             ParteBarra(
-                rotulo=f"Falta {moeda(ponto - rl)}", proporcao=1 - proporcao, estilo="critico"
+                rotulo=f"Falta {moeda(ponto - rl)}",
+                proporcao=1 - proporcao,
+                estilo="critico",
+                dica=(
+                    f"Falta para o equilíbrio · {moeda_cheia(ponto - rl)} · "
+                    f"{numero(CEM - rl / ponto * CEM)}% do ponto de equilíbrio"
+                ),
             ),
         ]
         fim = f"Ponto de equilíbrio: {moeda(ponto)}"
@@ -1247,7 +1397,7 @@ def cartao_ponto_equilibrio(k: Calculo, f_seguranca: Farol) -> CartaoBarraPartes
     return CartaoBarraPartes(
         id="ponto-equilibrio",
         tipo="barra-partes",
-        largura=5,
+        largura=6,
         titulo="Ponto de equilíbrio",
         subtitulo="Quanto a empresa precisa vender para pagar todas as contas",
         partes=partes,
@@ -1296,7 +1446,7 @@ def cartao_ponte(k: Calculo) -> CartaoGraficos | None:
     return CartaoGraficos(
         id="ponte-ebitda",
         tipo="graficos",
-        largura=7,
+        largura=6,
         titulo="Ponte do EBITDA: do orçado ao realizado",
         subtitulo=f"O que explica os {moeda(diferenca)} {lado} em {k.periodo.texto}",
         nota=None
@@ -1339,9 +1489,13 @@ def cartao_desvios(k: Calculo) -> CartaoDesvios | None:
     return CartaoDesvios(
         id="maiores-desvios",
         tipo="desvios",
-        largura=5,
+        largura=6,
         titulo=f"Maiores desvios contra {'o orçado' if k.comp.tipo == 'orcado' else k.comp.curto}",
         subtitulo=f"Contas de nível 3 que mais mexeram no resultado de {k.periodo.texto}",
+        explicacao=(
+            f"As contas de nível 3 que mais se afastaram {k.comp.de} em {k.periodo.texto}, pelo "
+            "efeito no resultado: receita acima ou custo abaixo melhora; o contrário piora."
+        ),
         escala=Escala(unidade="brl"),
         grupos=grupos,
     )
@@ -1558,17 +1712,20 @@ def montar(
 
     cartoes: list[Cartao | None] = [
         cartao_doze_meses(k),
+        cartao_dre(k),
         cartao_cascata(k),
         cartao_ponto_equilibrio(k, f_seguranca),
     ]
     if a_decidir:
         cartoes += [cartao_ponte(k), cartao_desvios(k)]
-    cartoes += [cartao_dre(k), cartao_tabela_financeira(k, conn, ctx)]
+    cartoes.append(cartao_tabela_financeira(k, conn, ctx))
+    # todos com o cabeçalho do padrão M3.8
+    cartoes = [None if c is None else c.model_copy(update={"cabecalho": "vgx"}) for c in cartoes]
     return Conteudo(
         filtros=[o.filtro for o in (visao_o, cenario_o) if o is not None],
         aviso=aviso,
         destaques=destaques(k),
-        apoios=apoios(k, f_seguranca),
+        apoios=apoios(k),
         cartoes=em_fileiras([c for c in cartoes if c is not None]),
     )
 

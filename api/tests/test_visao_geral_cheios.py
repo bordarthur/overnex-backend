@@ -6,7 +6,8 @@ from app.telas.visao_geral.cheios import cheio, secoes_cheias
 from app.telas.visao_geral.contrato import (
     CartaoInadimplencia,
     CartaoPagarLancado,
-    CartaoProximosDias,
+    CartaoVgxJanelas,
+    KpiVg,
     Secao,
     Valor,
 )
@@ -32,6 +33,7 @@ def test_kpis_e_velocimetros_em_reais_saem_cheios() -> None:
 
     for s in depois:
         for k in s.kpis:
+            assert not isinstance(k.valor, str)
             assert k.valor.compacto is (False if k.valor.unidade == "brl" else None), k.rotulo
         for i in s.indicadores:
             for p in (i.periodos.mes, i.periodos.ano):
@@ -42,8 +44,17 @@ def test_kpis_e_velocimetros_em_reais_saem_cheios() -> None:
         k.valor.valor for s in antes for k in s.kpis
     ]
     assert [s.resumo for s in depois] == [s.resumo for s in antes]
-    # as seções de origem ficam como estavam (o demo fica em cache)
-    assert _secao(antes, "vendas").kpis[0].valor.compacto is None
+    # kpi do padrão M3.8 em reais abreviado sai cheio, sem mudar o original (o demo fica em
+    # cache); em texto, fica como veio
+    s = _secao(antes, "vendas")
+    k = KpiVg(rotulo="X", valor=Valor(valor=Decimal(10), unidade="brl"))
+    t = KpiVg(rotulo="Y", valor="sem meta")
+    s2 = secoes_cheias([s.model_copy(update={"kpis": [k, t]})])[0]
+    assert [x.valor for x in s2.kpis] == [
+        Valor(valor=Decimal(10), unidade="brl", compacto=False),
+        "sem meta",
+    ]
+    assert k.valor == Valor(valor=Decimal(10), unidade="brl")
 
 
 def test_cartoes_do_financeiro() -> None:
@@ -55,8 +66,8 @@ def test_cartoes_do_financeiro() -> None:
     assert isinstance(inad, CartaoInadimplencia)
     assert all(i.valor.compacto is False for i in inad.carteira)
 
-    proximos = por_tipo["proximos-dias"]
-    assert isinstance(proximos, CartaoProximosDias)
+    proximos = por_tipo["vgx-janelas"]
+    assert isinstance(proximos, CartaoVgxJanelas)
     assert proximos.saldo is not None
     assert proximos.saldo.compacto is False
     for j in proximos.janelas:
