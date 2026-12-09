@@ -25,6 +25,7 @@ from app.telas.visao_geral.contrato import (
     VisaoGeralPayload,
 )
 from app.telas.visao_geral.financeiro import cartao_inadimplencia, cartao_proximos_dias
+from app.telas.visao_geral.texto import moeda
 from tests.test_financeiro import HOJE, _carteira, _serie
 from tests.test_paineis_regras import OUTUBRO, ULTIMA_VENDA, _dados_vendas, _metas
 
@@ -207,6 +208,11 @@ def test_vendas_com_o_topo_do_painel_e_o_andamento() -> None:
     assert andamento.por_dia.subiu is True
     assert andamento.mensal.real[-1] is None
     assert len(andamento.mensal.rotulos) == 13
+    # o nome fica na legenda; os rótulos do fim do gráfico trazem só o valor
+    assert andamento.mensal.rotulo_projecao.startswith("R$ ")
+    assert andamento.mensal.rotulo_meta == moeda(andamento.mensal.meta[-1])
+    assert andamento.mensal.legenda.projecao == "Projeção"
+    assert andamento.mensal.legenda.meta == "Meta"
     assert s.resumo.startswith("No ritmo atual, o mês fecha em ")
 
     # o payload inteiro valida no contrato
