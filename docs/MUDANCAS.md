@@ -13,6 +13,13 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 09/12/2026 — Rótulos de meta e projeção sem o nome no gráfico mensal da Visão geral
+
+- **O que mudou:** no cartão `vgx-andamento` da seção de vendas de `GET /api/telas/visao-geral`, `mensal.rotuloProjecao` e `mensal.rotuloMeta` passam a trazer só o valor ("R$ 23,26 mi"), sem "Projeção " e "Meta " na frente ([padrao.py](../api/app/telas/visao_geral/padrao.py)). Os nomes continuam em `mensal.legenda`. Formato do contrato igual (sem mudança no `openapi.json`); o demo já vinha só com o valor.
+- **Por quê:** o front escreve o nome da legenda na linha de cima e usa esses campos como o valor (também na dica e no `aria-label`), e o fim do gráfico mostrava "Projeção Projeção R$ 23,26 mi" e "Meta Meta R$ 23,08 mi".
+- **Produção:** só publicar a API. Sem migration.
+- **Testado / não testado:** ruff, mypy e os 1.167 testes sem banco (o teste do andamento em `test_visao_geral_padrao.py` passou a conferir os dois rótulos e a legenda). Não rodou com o front nem contra produção.
+
 ## 09/12/2026 — Seção Compras na Visão geral
 
 - **O que mudou:** `GET /api/telas/visao-geral` ganha a seção `compras` (módulo Distribuidora, logo depois do Estoque), montada por [visao_geral/compras.py](../api/app/telas/visao_geral/compras.py) com as funções do painel Compras (`ler_dados`, `serie_mensal`, `sugestoes`, `efeito_caixa`), no horizonte padrão e sem simulação: kpis "Comprado até dd/mm" (ou "Comprado em <mês>"), "Sugestão de compra", "Prazo de pagamento" e, com o papel recebimento, "Em trânsito"; o `vgx-par` com as compras em 6 meses contra a mediana mensal (a régua enquanto não há orçamento) e os 4 produtos mais urgentes da sugestão. Só vem com unidade da Distribuidora somada, fonte de compras e mediana; com outras unidades, `escopo` "Conta só a Distribuidora". Campo novo opcional `diasMinimo` na linha do bloco `sugestao`. É um quinto ramo em paralelo, com conexão própria (as idas do Compras: compras, estoque e o caixa do Fluxo de caixa). Demo e `api/openapi.json` regenerados.
