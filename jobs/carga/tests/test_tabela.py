@@ -20,6 +20,7 @@ from tests.conftest import (
     CLIENTE_B,
     EMPRESA_A1,
     EMPRESA_A2,
+    EMPRESA_B1,
     AdminConn,
     Bucket,
 )
@@ -177,6 +178,105 @@ def test_sem_coluna_de_empresa_grava_para_o_cliente_inteiro(
 
     assert resultado.status == "ok"
     assert [(r[0], r[1]) for r in linhas(admin, CLIENTE_A)] == [(1, None)]
+
+
+def compartilhar_estoque(admin: AdminConn) -> None:
+    """As fontes de estoque de A e de B leem o mesmo arquivo, com as empresas dos dois."""
+    admin.execute("update cfg.fonte_carga set ativo = false")
+    admin.execute(
+        "update cfg.fonte_carga set ativo = true, arquivo_compartilhado = true, "
+        "caminho_bucket = %s where tabela_destino = 'f_estoque_nilo_maia'",
+        (CAMINHO_A,),
+    )
+
+
+def test_arquivo_compartilhado_separa_os_clientes(
+    settings: Settings, bucket: Bucket, admin: AdminConn
+) -> None:
+    compartilhar_estoque(admin)
+    bucket.subir(
+        CAMINHO_A,
+        estoque(
+            [
+                ("ALFA IND", "N1", 1.0),
+                ("BETA SERV", "B1", 2.0),
+                ("OUTRA", "X1", 3.0),
+                ("ALFA COM", "N2", 4.0),
+            ]
+        ),
+    )
+
+    resultado = executar(settings)
+
+    assert resultado.status == "ok", resultado
+    assert [(r[1], r[2]) for r in linhas(admin, CLIENTE_A)] == [
+        (EMPRESA_A1, "N1"),
+        (EMPRESA_A2, "N2"),
+    ]
+    assert [(r[1], r[2]) for r in linhas(admin, CLIENTE_B)] == [(EMPRESA_B1, "B1")]
+    mensagens = admin.execute(
+        "select cliente_id::text, linhas_lidas, linhas_gravadas, mensagem "
+        "from mart.carga_fonte where carga_id = %s order by cliente_id",
+        (resultado.carga_id,),
+    ).fetchall()
+    assert mensagens == [
+        (
+            CLIENTE_A,
+            4,
+            2,
+            "arquivo compartilhado: 2 linhas de outras empresas descartadas; "
+            "EMPRESA sem cliente em cfg.mapa_empresa (descartadas): 'OUTRA'",
+        ),
+        (
+            CLIENTE_B,
+            4,
+            1,
+            "arquivo compartilhado: 3 linhas de outras empresas descartadas; "
+            "EMPRESA sem cliente em cfg.mapa_empresa (descartadas): 'OUTRA'",
+        ),
+    ]
+
+
+def test_arquivo_compartilhado_sem_linha_do_cliente(
+    settings: Settings, bucket: Bucket, admin: AdminConn
+) -> None:
+    compartilhar_estoque(admin)
+    antes_a = linhas(admin, CLIENTE_A)
+    bucket.subir(CAMINHO_A, estoque([("BETA SERV", "B1", 2.0)]))
+
+    resultado = executar(settings)
+
+    status: dict[str, str] = dict(
+        admin.execute(
+            "select cliente_id::text, status from mart.carga_fonte where carga_id = %s",
+            (resultado.carga_id,),
+        ).fetchall()
+    )
+    assert status == {CLIENTE_A: "erro", CLIENTE_B: "ok"}
+    assert linhas(admin, CLIENTE_A) == antes_a
+
+
+def test_de_para_de_colunas(settings: Settings, bucket: Bucket, admin: AdminConn) -> None:
+    """Coluna com outro nome no arquivo entra na do mart; a que saiu fica vazia."""
+    ativar_so_estoque_de_a(admin)
+    admin.execute(
+        "update cfg.fonte_carga set de_para_colunas = %s::jsonb where cliente_id = %s "
+        "and tipo = 'tabela'",
+        ('{"en_saldoestoque": "SALDO", "CUSTOFIN": null}', CLIENTE_A),
+    )
+    arquivo = estoque([("ALFA IND", "N1", 1.5)], extra={"SALDO": [7.0]}, sem=("CUSTOFIN",))
+    bucket.subir(CAMINHO_A, arquivo)
+
+    resultado = executar(settings)
+
+    assert resultado.status == "ok", resultado
+    assert linhas(admin, CLIENTE_A) == [(1, EMPRESA_A1, "N1", Decimal("7.0"), None)]
+    *_, mensagem = fonte(admin, resultado)
+    # en_saldoestoque não é lida: o arquivo a traz como coluna nova, ignorada
+    assert mensagem == (
+        "colunas novas no arquivo, ainda sem coluna em mart.f_estoque_nilo_maia (ignoradas): "
+        "en_saldoestoque"
+    )
 
 
 def test_tabela_inexistente(settings: Settings, bucket: Bucket, admin: AdminConn) -> None:

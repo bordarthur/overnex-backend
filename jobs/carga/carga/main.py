@@ -11,7 +11,8 @@ de variáveis de ambiente.
 
 import logging
 import sys
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Literal
@@ -119,6 +120,29 @@ def _rodar_fonte(
     return ResultadoFonte(fonte=fonte, status=status, progresso=progresso, mensagem=mensagem)
 
 
+def baixar_uma_vez(
+    baixar: Callable[[str], bytes], fontes: Sequence[Fonte]
+) -> Callable[[str], bytes]:
+    """Arquivo de mais de uma fonte (o arquivo compartilhado entre clientes) desce uma vez só.
+
+    Fica na memória até a última fonte que o usa pedi-lo. Uma fonte que falha antes de baixar
+    (destino em conflito, tabela inexistente) segura o arquivo até o fim da execução.
+    """
+    restantes = Counter(f.caminho_bucket for f in fontes)
+    guardados: dict[str, bytes] = {}
+
+    def _baixar(caminho: str) -> bytes:
+        dados = guardados.pop(caminho, None)
+        if dados is None:
+            dados = baixar(caminho)
+        restantes[caminho] -= 1
+        if restantes[caminho] > 0:
+            guardados[caminho] = dados
+        return dados
+
+    return _baixar
+
+
 def _so_leitura(conn: Conexao) -> bool:
     linha = conn.execute("show transaction_read_only").fetchone()
     return bool(linha and linha[0] == "on")
@@ -146,6 +170,7 @@ def _executar(settings: Settings, baixar: Callable[[str], bytes]) -> ResultadoCa
         try:
             fontes = listar_fontes_ativas(conn)
             em_conflito = fontes_em_conflito(fontes)
+            baixar = baixar_uma_vez(baixar, fontes)
             for fonte in fontes:
                 resultado.fontes.append(
                     _rodar_fonte(conn, settings, resultado.carga_id, fonte, em_conflito, baixar)
