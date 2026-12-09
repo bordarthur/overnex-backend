@@ -281,8 +281,9 @@ def cartao_andamento(c: Calculo) -> CartaoVgxAndamento | None:
         real=[*(c.dados.meses[m].valor for m in meses), None],
         meta=[*(c.metas.de(m, c.escolhidos) or ZERO for m in meses), meta],
         projecao=c.projecao,
-        rotulo_projecao=f"Projeção {moeda(c.projecao)}",
-        rotulo_meta=f"Meta {moeda(meta)}",
+        # Só o valor: o nome vem da legenda (o front escreve os dois, um em cima do outro).
+        rotulo_projecao=moeda(c.projecao),
+        rotulo_meta=moeda(meta),
         legenda=LegendaMensalAndamento(
             realizado="Vendido", meta="Meta", projecao="Projeção", projecao_curto="Proj."
         ),
