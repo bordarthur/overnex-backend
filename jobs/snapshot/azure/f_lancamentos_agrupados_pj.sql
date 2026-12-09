@@ -1,25 +1,25 @@
 -- PJ Cortes — lançamentos agrupados da DRE (view no Azure SQL Database).
 --
 -- NÃO roda no Supabase: crie no Azure SQL (SSMS ou Query editor do portal), no banco que o
--- snapshot lê. Depois, acrescente dbo.f_Lancamentos_Agrupados_PJ à variável TABELAS do
--- GitHub: o snapshot copia a view como as outras tabelas (SELECT *), e a carga grava em
--- mart.f_lancamentos_agrupados_pj (migration 18, fonte em
+-- snapshot lê. O snapshot copia a view como as outras tabelas (SELECT *, variável TABELAS
+-- do GitHub), e a carga grava em mart.f_lancamentos_agrupados_pj (migration 18, fonte em
 -- supabase/producao/pj_cortes_lancamentos_agrupados.sql).
 --
--- É a view do Power BI da PJ (Fabric), com três ajustes para o Azure SQL, sem mudar regra:
--- 1. as datas da PJ no Azure são texto ('01/08/2026 00:00:00'): toda data passa por
---    TRY_CONVERT(date, LEFT(x, 10), 103) (dia/mês/ano), com o próprio valor como reserva
---    se a coluna já for date. A comparação en_datemi >= '2025-01-01'
---    passa a ser entre datas (em texto, '15/03/2024' >= '2025-01-01' é verdadeiro);
--- 2. nomes de coluna como ficaram no Azure: Data_de_Competencia e
---    Valor_Regime_de_Competencia (no Fabric, com espaço e acento);
--- 3. saída com Data em date e a coluna Id_Descritivo (sem espaço); linha sem data fica
---    de fora (não entra em nenhum mês).
---
--- Precisa existir no mesmo banco: d_De_Para_PJ_Cortes (en_codigoplanocliente, Id_LANN) e
--- d_Plano_Contas (Id_Descritivo, Fator), além das tabelas que o snapshot já copia.
+-- É a view do Power BI da PJ (Fabric) adaptada ao Azure SQL: as datas das fontes são texto
+-- e passam por TRY_CONVERT nos formatos 23, 103 e 112 (o que não casa vira NULL).
 --
 -- Valor: com o sinal do resultado (receita positiva, custo e despesa negativos).
+--
+-- De-para (09/12/2026): todo bloco que lê o d_De_Para_PJ_Cortes pega só as linhas com
+-- [Entra ou Sai] = 'E'; código com S, ou sem linha no de-para, fica fora da view.
+--
+-- Inadimplência (09/12/2026): a DRE do Power BI deduz todo mês 0,40% da receita bruta como
+-- "Inadimplência" (conferido em 03/11/2026 contra o export da DRE realizada de 2026). Antes
+-- a API fazia essa conta pelo parâmetro dre.inadimplencia do Supabase; agora ela está aqui,
+-- no CTE Inadimplencia: −0,004 × a soma do grupo 100 (receita bruta) de cada empresa e mês,
+-- na conta 110.01.02 (Provisão para Devedores Duvidosos, nas deduções), no 1º dia do mês.
+-- Mês com receita bruta zero ou negativa fica sem provisão. Não cadastre de novo o
+-- dre.inadimplencia no Supabase: a provisão contaria duas vezes.
 --
 -- A CONFERIR (regra igual à do Fabric, só marcada aqui):
 -- - a conta 301001 sai da regra geral só se o Id_LANN dela estiver na lista de exclusão
@@ -31,6 +31,15 @@
 CREATE OR ALTER VIEW dbo.f_Lancamentos_Agrupados_PJ
 AS
 
+/*
+  Ajuste: todas as colunas de data nas fontes são NVARCHAR.
+  Cada data é convertida explicitamente para DATE, tentando:
+    23  -> aaaa-mm-dd  (também cobre aaaa-mm-ddTHH:MM:SS via LEFT 10)
+    103 -> dd/mm/aaaa
+    112 -> aaaammdd
+  Valores que não casam com nenhum formato viram NULL (não quebram a view).
+*/
+
 WITH Base AS (
 
     -------------------------------------------------------------------
@@ -38,16 +47,18 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         L.Empresa                                 AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(L.Data_de_Competencia, 10), 103),
-                 TRY_CONVERT(date, L.Data_de_Competencia))
-                                                  AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(L.Data_de_Competencia, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(L.Data_de_Competencia, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(L.Data_de_Competencia, 10), 112)) AS Data,
         CASE
             WHEN L.Tipo = 'E'
                  THEN L.Valor_Regime_de_Competencia
             ELSE L.Valor_Regime_de_Competencia * -1
         END                                       AS Valor,
-        L.Id_Descritivo                           AS Id_Descritivo
+        L.Id_Descritivo                           AS [ID Descritivo],
+        'Lancamentos_PJ'                          AS Fonte
     FROM f_Lancamentos_PJ_Cortes AS L
+  --  WHERE L.Id_Descritivo NOT IN ('160.01.04')
 
     UNION ALL
 
@@ -56,12 +67,15 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(D.en_dataemissao, 10), 103),
-                 TRY_CONVERT(date, D.en_dataemissao))
-                                                  AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(D.en_dataemissao, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(D.en_dataemissao, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(D.en_dataemissao, 10), 112)) AS Data,
         D.en_valortotal * -1                      AS Valor,
-        '110.02.01'                               AS Id_Descritivo
+        '110.02.01'                               AS [ID Descritivo],
+        'Devolucao_PJ'                            AS Fonte
     FROM f_Devolucao_PJ AS D
+    LEFT JOIN d_Bitem_PJ B
+        ON B.en_codigoproduto = D.en_codigoproduto
 
     UNION ALL
 
@@ -70,16 +84,19 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Data,
         DE.en_valor * PC.Fator                    AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ'                             AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
     LEFT JOIN d_Plano_Contas PC
         ON PC.Id_Descritivo = DP.Id_LANN
-    WHERE DE.en_datemi IS NOT NULL
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DE.en_datemi IS NOT NULL
       AND DP.Id_LANN NOT IN (
         '120.01.01',   -- 330.01.01
         '100.02.03',   -- 310.03.01
@@ -89,6 +106,7 @@ WITH Base AS (
         '140.01.22',
         '210.01.01','110.01.01',
         '110.03.04',
+        '120.01.01',
         '120.01.52',
         '120.03.09',
         '120.04.02',
@@ -112,32 +130,50 @@ WITH Base AS (
       )
 
     UNION ALL
+
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        X.Dt                                      AS Data,
         DE.en_valor * -1                          AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ'                             AS Fonte
     FROM f_Despesas_PJ DE
+    CROSS APPLY (
+        SELECT COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                        TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                        TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Dt
+    ) X
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
-    WHERE DE.en_datemi IS NOT NULL
-      AND COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                   TRY_CONVERT(date, DE.en_datemi)) >= '20250101'
-      AND DP.Id_LANN IN ('120.01.103')
+    LEFT JOIN d_Plano_Contas PC
+        ON PC.Id_Descritivo = DP.Id_LANN
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DE.en_datemi IS NOT NULL
+      AND X.Dt >= '2025-01-01'          -- antes era comparação de texto
+      AND DP.Id_LANN IN (
+        '120.01.103'
+      )
 
     UNION ALL
+
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datpag, 10), 103),
-                 TRY_CONVERT(date, DE.en_datpag)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datpag, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datpag, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datpag, 10), 112)) AS Data,
         DE.en_valor * -1                          AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ'                             AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
-    WHERE DE.en_datemi IS NOT NULL
-      AND DP.Id_LANN IN ('210.01.01')
+    LEFT JOIN d_Plano_Contas PC
+        ON PC.Id_Descritivo = DP.Id_LANN
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DE.en_datemi IS NOT NULL
+      AND DP.Id_LANN IN (
+        '210.01.01'
+      )
 
     UNION ALL
 
@@ -146,27 +182,35 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Data,
         DE.en_valor * -1                          AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ Juro de Cliente'             AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
-    WHERE DE.en_datemi IS NOT NULL
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DE.en_datemi IS NOT NULL
+      --AND DP.Id_LANN = '160.01.01'
       AND DE.en_codigoplanocliente = '301002'
 
     UNION ALL
+
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Data,
         DE.en_valor * -1                          AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ Juro de Cliente'             AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
-    WHERE DE.en_datemi IS NOT NULL
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DE.en_datemi IS NOT NULL
       AND DP.Id_LANN = '160.01.04'
 
     UNION ALL
@@ -176,14 +220,17 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Data,
         DE.en_valor * -1                          AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesa_PJ Juros de Financiamento'       AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
-    WHERE DE.en_datemi IS NOT NULL
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DE.en_datemi IS NOT NULL
       AND DE.en_codigoplanocliente = '893009'
 
     UNION ALL
@@ -193,16 +240,19 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Data,
         DE.en_valor * PC.Fator                    AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ Prolabore'                   AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
     LEFT JOIN d_Plano_Contas PC
         ON PC.Id_Descritivo = DP.Id_LANN
-    WHERE DE.en_datemi IS NOT NULL
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DE.en_datemi IS NOT NULL
       AND DP.Id_LANN = '140.01.22'
 
     UNION ALL
@@ -212,10 +262,12 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(F.[Data], 10), 103),
-                 TRY_CONVERT(date, F.[Data]))     AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(F.[Data], 10), 23),
+                 TRY_CONVERT(DATE, LEFT(F.[Data], 10), 103),
+                 TRY_CONVERT(DATE, LEFT(F.[Data], 10), 112)) AS Data,
         F.Valor * -1                              AS Valor,
-        F.Id_Descritivo                           AS Id_Descritivo
+        F.Id_Descritivo                           AS [ID Descritivo],
+        'Folha_PJ_Cortes'                         AS Fonte
     FROM f_Folha_PJ_Cortes AS F
     WHERE F.[Data] IS NOT NULL
 
@@ -226,11 +278,12 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(V.en_dataemissao, 10), 103),
-                 TRY_CONVERT(date, V.en_dataemissao))
-                                                  AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(V.en_dataemissao, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(V.en_dataemissao, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(V.en_dataemissao, 10), 112)) AS Data,
         V.en_valortotal                           AS Valor,
-        B.id_secao                                AS Id_Descritivo
+        B.id_secao                                AS [ID Descritivo],
+        'Vendas_PJ'                               AS Fonte
     FROM f_Vendas_PJ AS V
     LEFT JOIN d_Bitem_PJ B
        ON B.en_codigoproduto = V.en_codigoproduto
@@ -238,16 +291,17 @@ WITH Base AS (
     UNION ALL
 
     -------------------------------------------------------------------
-    -- VENDAS - CMV  (f_Vendas_PJ): custo médio da seção × (venda − devolução), por mês
+    -- VENDAS - CMV  (f_Vendas_PJ)
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
         V.Data                                    AS Data,
         V.CMV_Calculado                           AS Valor,
-        V.Secao                                   AS Id_Descritivo
+        V.Secao                                   AS [ID Descritivo],
+        'CMV_PJ'                                  AS Fonte
     FROM (
         SELECT
-            DATEFROMPARTS(YEAR(VV.Dia), MONTH(VV.Dia), 1)                    AS Data,
+            DATEFROMPARTS(YEAR(XV.Dt), MONTH(XV.Dt), 1)                      AS Data,
             B.id_secao_cmv                                                   AS Secao,
             -(
                 CAST(SUM(VV.en_custototal) AS FLOAT)
@@ -257,33 +311,31 @@ WITH Base AS (
                 CAST(SUM(VV.en_valortotal) AS DECIMAL(38,10))
                 - ISNULL(CAST(MAX(D.Devolucao) AS DECIMAL(38,10)), 0)
             )                                                                AS CMV_Calculado
-        FROM (
-            SELECT X.*,
-                   COALESCE(TRY_CONVERT(date, LEFT(X.en_dataemissao, 10), 103),
-                            TRY_CONVERT(date, X.en_dataemissao)) AS Dia
-            FROM f_Vendas_PJ X
-        ) VV
+        FROM f_Vendas_PJ VV
+        CROSS APPLY (
+            SELECT COALESCE(TRY_CONVERT(DATE, LEFT(VV.en_dataemissao, 10), 23),
+                            TRY_CONVERT(DATE, LEFT(VV.en_dataemissao, 10), 103),
+                            TRY_CONVERT(DATE, LEFT(VV.en_dataemissao, 10), 112)) AS Dt
+        ) XV
         LEFT JOIN d_Bitem_PJ B
             ON B.en_codigoproduto = VV.en_codigoproduto
         LEFT JOIN (
             SELECT
-                DATEFROMPARTS(YEAR(D0.Dia), MONTH(D0.Dia), 1)                AS Data,
+                DATEFROMPARTS(YEAR(XD.Dt), MONTH(XD.Dt), 1)                  AS Data,
                 B2.id_secao_cmv                                              AS Secao,
-                SUM(D0.en_valortotal)                                        AS Devolucao
-            FROM (
-                SELECT Y.*,
-                       COALESCE(TRY_CONVERT(date, LEFT(Y.en_dataemissao, 10), 103),
-                                TRY_CONVERT(date, Y.en_dataemissao)) AS Dia
-                FROM f_Devolucao_PJ Y
-            ) D0
+                SUM(D.en_valortotal)                                         AS Devolucao
+            FROM f_Devolucao_PJ D
+            CROSS APPLY (
+                SELECT COALESCE(TRY_CONVERT(DATE, LEFT(D.en_dataemissao, 10), 23),
+                                TRY_CONVERT(DATE, LEFT(D.en_dataemissao, 10), 103),
+                                TRY_CONVERT(DATE, LEFT(D.en_dataemissao, 10), 112)) AS Dt
+            ) XD
             LEFT JOIN d_Bitem_PJ B2
-                ON B2.en_codigoproduto = D0.en_codigoproduto
-            WHERE D0.Dia IS NOT NULL
-            GROUP BY DATEFROMPARTS(YEAR(D0.Dia), MONTH(D0.Dia), 1), B2.id_secao_cmv
+                ON B2.en_codigoproduto = D.en_codigoproduto
+            GROUP BY DATEFROMPARTS(YEAR(XD.Dt), MONTH(XD.Dt), 1), B2.id_secao_cmv
         ) D ON D.Secao = B.id_secao_cmv
-           AND D.Data  = DATEFROMPARTS(YEAR(VV.Dia), MONTH(VV.Dia), 1)
-        WHERE VV.Dia IS NOT NULL
-        GROUP BY DATEFROMPARTS(YEAR(VV.Dia), MONTH(VV.Dia), 1), B.id_secao_cmv
+           AND D.Data  = DATEFROMPARTS(YEAR(XV.Dt), MONTH(XV.Dt), 1)
+        GROUP BY DATEFROMPARTS(YEAR(XV.Dt), MONTH(XV.Dt), 1), B.id_secao_cmv
     ) V
 
     UNION ALL
@@ -293,11 +345,12 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(VA.en_dataemissao, 10), 103),
-                 TRY_CONVERT(date, VA.en_dataemissao))
-                                                  AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(VA.en_dataemissao, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(VA.en_dataemissao, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(VA.en_dataemissao, 10), 112)) AS Data,
         VA.en_valortotal                          AS Valor,
-        B.id_secao                                AS Id_Descritivo
+        B.id_secao                                AS [ID Descritivo],
+        'Vendas_PJ Agile'                         AS Fonte
     FROM f_Vendas_Agile_PJ_Cortes AS VA
     LEFT JOIN d_Bitem_PJ B
        ON B.en_codigoproduto = VA.en_codigoproduto
@@ -310,11 +363,12 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(VA.en_dataemissao, 10), 103),
-                 TRY_CONVERT(date, VA.en_dataemissao))
-                                                  AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(VA.en_dataemissao, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(VA.en_dataemissao, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(VA.en_dataemissao, 10), 112)) AS Data,
         VA.en_custototal * -1                     AS Valor,
-        B.id_secao_cmv                            AS Id_Descritivo
+        B.id_secao_cmv                            AS [ID Descritivo],
+        'Vendas_Agile_PJ CMV'                     AS Fonte
     FROM f_Vendas_Agile_PJ_Cortes AS VA
     LEFT JOIN d_Bitem_PJ B
        ON B.en_codigoproduto = VA.en_codigoproduto
@@ -326,11 +380,15 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DA.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DA.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DA.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DA.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DA.en_datemi, 10), 112)) AS Data,
         DA.en_VALTOT * -1                         AS Valor,
-        DA.Id_Descritivo                          AS Id_Descritivo
+        DA.Id_Descritivo                          AS [ID Descritivo],
+        'Devolucao_PJ'                            AS Fonte
     FROM f_Devolucao_PJ_Agile AS DA
+    LEFT JOIN d_Bitem_PJ B
+        ON B.en_codigoproduto = DA.en_codigo
 
     UNION ALL
 
@@ -339,49 +397,89 @@ WITH Base AS (
     -------------------------------------------------------------------
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Data,
         DE.en_valor * -1                          AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ Fretes e Retorno'            AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
-    WHERE DP.Id_LANN IN ('100.02.02')
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DP.Id_LANN IN ('100.02.02')
 
     UNION ALL
+
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Data,
         DE.en_valor * -1                          AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ Fretes e Retorno'            AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
-    WHERE DP.Id_LANN IN ('100.02.03')
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DP.Id_LANN IN ('100.02.03')
 
     UNION ALL
+
     SELECT
         '1 PJ Cortes'                             AS Empresa,
-        COALESCE(TRY_CONVERT(date, LEFT(DE.en_datemi, 10), 103),
-                 TRY_CONVERT(date, DE.en_datemi)) AS Data,
+        COALESCE(TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 23),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 103),
+                 TRY_CONVERT(DATE, LEFT(DE.en_datemi, 10), 112)) AS Data,
         DE.en_valor * -1                          AS Valor,
-        DP.Id_LANN                                AS Id_Descritivo
+        DP.Id_LANN                                AS [ID Descritivo],
+        'Despesas_PJ Fretes e Retorno'            AS Fonte
     FROM f_Despesas_PJ DE
     LEFT JOIN d_De_Para_PJ_Cortes DP
         ON DP.en_codigoplanocliente = DE.en_codigoplanocliente
-    WHERE DE.en_codigoplanocliente IN ('301001')
+    WHERE DP.[Entra ou Sai] = 'E'          -- só o que entra, pelo de-para
+      AND DE.en_codigoplanocliente IN ('301001')
+),
+
+-----------------------------------------------------------------------
+-- INADIMPLÊNCIA (provisão de 0,4% da receita bruta, como a DRE do Power BI)
+--   receita bruta = soma do grupo 100 da empresa no mês (vendas menos fretes e
+--   retorno); a provisão entra negativa na 110.01.02, no 1º dia do mês.
+-----------------------------------------------------------------------
+Inadimplencia AS (
+    SELECT
+        B.Empresa                                 AS Empresa,
+        DATEFROMPARTS(YEAR(B.Data), MONTH(B.Data), 1) AS Data,
+        SUM(B.Valor) * -0.004                     AS Valor,
+        '110.01.02'                               AS [ID Descritivo],
+        'Provisao Inadimplencia'                  AS Fonte
+    FROM Base AS B
+    WHERE B.Data IS NOT NULL
+      AND B.[ID Descritivo] LIKE '100.%'
+    GROUP BY
+        B.Empresa,
+        DATEFROMPARTS(YEAR(B.Data), MONTH(B.Data), 1)
+    HAVING SUM(B.Valor) > 0
+),
+
+Tudo AS (
+    SELECT Empresa, Data, Valor, [ID Descritivo], Fonte FROM Base
+    UNION ALL
+    SELECT Empresa, Data, Valor, [ID Descritivo], Fonte FROM Inadimplencia
 )
 
+-----------------------------------------------------------------------
+-- Agregação final
+-----------------------------------------------------------------------
 SELECT
     Empresa,
     Data,
-    Id_Descritivo,
+    [ID Descritivo] as Id_Descritivo,
     SUM(Valor) AS Valor
-FROM Base
-WHERE Data IS NOT NULL
+FROM Tudo
 GROUP BY
     Empresa,
     Data,
-    Id_Descritivo;
+    [ID Descritivo];
 GO

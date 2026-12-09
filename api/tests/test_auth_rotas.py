@@ -715,6 +715,86 @@ def test_sair_sempre_204(client: TestClient, gotrue: GoTrueFalso, falha: Respost
     _confere_cookie_apagado(r)
 
 
+def _refresh_pedidos(gotrue: GoTrueFalso) -> list[str]:
+    return [json.loads(p.content)["refresh_token"] for p in gotrue.em("POST", "/token")]
+
+
+def test_sair_sem_access_token_encerra_pelo_cookie(client: TestClient, gotrue: GoTrueFalso) -> None:
+    """Sem access token (F5 antes de sair), o refresh token do cookie não pode seguir valendo."""
+    r = client.post("/api/auth/sair", json={}, headers={"Cookie": f"ovx_refresh={REFRESH_VELHO}"})
+
+    assert r.status_code == 204
+    _confere_cookie_apagado(r)
+    assert _refresh_pedidos(gotrue) == [REFRESH_VELHO]
+    (logout,) = gotrue.em("POST", "/logout")
+    assert logout.headers["authorization"] == f"Bearer {ACCESS}"
+    assert logout.url.params["scope"] == "local"
+
+
+def test_sair_com_access_vencido_encerra_pelo_cookie(
+    client: TestClient, gotrue: GoTrueFalso
+) -> None:
+    def logout(pedido: httpx.Request) -> httpx.Response:
+        if pedido.headers["authorization"] == "Bearer vencido":
+            return _erro(401, "bad_jwt", "token is expired")
+        return httpx.Response(204)
+
+    gotrue.respostas[("POST", "/logout")] = logout
+
+    r = client.post(
+        "/api/auth/sair",
+        json={},
+        headers={"Authorization": "Bearer vencido", "Cookie": f"ovx_refresh={REFRESH_VELHO}"},
+    )
+
+    assert r.status_code == 204
+    _confere_cookie_apagado(r)
+    assert _refresh_pedidos(gotrue) == [REFRESH_VELHO]
+    autorizacoes = [p.headers["authorization"] for p in gotrue.em("POST", "/logout")]
+    assert autorizacoes == ["Bearer vencido", f"Bearer {ACCESS}"]
+
+
+def test_sair_com_access_valido_nao_usa_o_cookie(client: TestClient, gotrue: GoTrueFalso) -> None:
+    r = client.post(
+        "/api/auth/sair",
+        json={},
+        headers={"Authorization": "Bearer access-atual", "Cookie": f"ovx_refresh={REFRESH_VELHO}"},
+    )
+
+    assert r.status_code == 204
+    assert gotrue.em("POST", "/token") == []
+
+
+@pytest.mark.parametrize(
+    "falha", [_erro(400, "refresh_token_not_found"), httpx.ConnectError("recusada")]
+)
+def test_sair_com_cookie_recusado_204(
+    client: TestClient, gotrue: GoTrueFalso, falha: Resposta
+) -> None:
+    gotrue.responder("POST", "/token", falha)
+
+    r = client.post("/api/auth/sair", json={}, headers={"Cookie": f"ovx_refresh={REFRESH_VELHO}"})
+
+    assert r.status_code == 204
+    _confere_cookie_apagado(r)
+    assert gotrue.em("POST", "/logout") == []
+
+
+def test_sair_com_gotrue_fora_nao_tenta_pelo_cookie(
+    client: TestClient, gotrue: GoTrueFalso
+) -> None:
+    gotrue.responder("POST", "/logout", httpx.ConnectError("recusada"))
+
+    r = client.post(
+        "/api/auth/sair",
+        json={},
+        headers={"Authorization": "Bearer access-atual", "Cookie": f"ovx_refresh={REFRESH_VELHO}"},
+    )
+
+    assert r.status_code == 204
+    assert gotrue.em("POST", "/token") == []
+
+
 # --- esqueci-senha -----------------------------------------------------------------
 
 

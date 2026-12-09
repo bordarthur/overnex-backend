@@ -57,6 +57,8 @@ from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import ultimo_dia_do_mes
 from app.telas.contrato import Status
 from app.telas.moldura import MESES, UltimaCarga
+from app.telas.padrao import ItemVgx, NomesTendencia
+from app.telas.padrao import TendenciaVgx as Tendencia
 from app.telas.paineis import projecao
 from app.telas.paineis.base import (
     Conteudo,
@@ -76,16 +78,15 @@ from app.telas.paineis.contrato import (
     Cartao,
     CartaoArvoreMensal,
     CartaoGraficos,
+    CartaoPonte,
     ColunaArvore,
     Escala,
     EstiloBarra,
     FiltroPainel,
     GraficoBarras,
     GraficoCartao,
-    GraficoCascata,
     GrupoBarras,
     ItemLegenda,
-    ItemValor,
     LinhaArvoreMensal,
     MarcaLegenda,
     OpcaoFiltro,
@@ -93,6 +94,7 @@ from app.telas.paineis.contrato import (
 from app.telas.paineis.formato import brl, nome_mes, q
 from app.telas.paineis.resultado import Cascata, piso_da_escala
 from app.telas.plano import COMPETENCIA_CAIXA, Plano, ler_plano, normalizar
+from app.telas.regras_m38 import REGRA_FC_FCO, REGRA_FC_VARIACAO, status_caixa
 from app.telas.saldo import Saldos, ler_saldos
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS
 from app.telas.visao_geral.contrato import Trecho
@@ -107,6 +109,8 @@ FILTRO_COMPETENCIA = False
 MESES_VISAO_MES = 6
 # meses do gráfico de geração na visão "historico" (a tabela mostra todos)
 MESES_GRAFICO_HISTORICO = 12
+# meses do minigráfico dos cartões do topo
+MESES_TENDENCIA = 6
 # contas citadas no rodapé, por linha
 CITADAS = 5
 
@@ -475,12 +479,65 @@ def _contexto_anterior(k: Calculo, f: Callable[[date], Decimal | None]) -> str |
     if a is None:
         return None
     meses, texto = a
-    return f"{moeda_sinal(_soma(f(m) for m in meses) or ZERO)} {texto}"
+    return f"{com_sinal_moeda(_soma(f(m) for m in meses) or ZERO)} {texto}"
 
 
-def destaques(k: Calculo) -> list[ItemValor]:
-    itens: list[ItemValor] = []
+def com_sinal_moeda(v: Decimal) -> str:
+    """ "−R$ 181 mil" (U+2212), "R$ 30 mil"."""
+    return ("\u2212" if q(v, 0) < 0 else "") + moeda(v)
+
+
+def _meses_tendencia(k: Calculo) -> list[date]:
+    """Os 6 meses até o último do período, desde o primeiro com caixa."""
+    ref = k.p.meses[-1]
+    primeiro = k.fluxo.meses[0]
+    return [m for m in [*meses_antes(ref, MESES_TENDENCIA - 1), ref] if m >= primeiro]
+
+
+def _tendencia(
+    k: Calculo, f: Callable[[date], Decimal | None], nome: str, so_com_valor: bool = False
+) -> Tendencia | None:
+    """Uma linha de 6 meses, sem referência. O mês sem movimento vai como 0; com
+    `so_com_valor` (os saldos), ele sai da série."""
+    meses = _meses_tendencia(k)
+    pontos = [(m, f(m)) for m in meses]
+    if so_com_valor:
+        pontos = [(m, v) for m, v in pontos if v is not None]
+    if not pontos:
+        return None
+    return Tendencia(
+        rotulos=[_mes_ano_curto(m) for m, _ in pontos],
+        real=[q(v or ZERO, 0) for _, v in pontos],
+        unidade="brl",
+        casas=2,
+        nomes=NomesTendencia(real=nome),
+    )
+
+
+def _rotulo_visao(k: Calculo) -> str:
+    """O nome da Visão escolhida: "Setembro", "Acumulado de 2026", "Desde abril de 2025"."""
+    ref, primeiro = k.p.meses[-1], k.p.meses[0]
+    if k.p.visao == "ano":
+        return f"Acumulado de {ref.year}"
+    if k.p.visao == "historico":
+        return f"Desde {nome_mes(primeiro)} de {primeiro.year}"
+    return MESES[ref.month - 1]
+
+
+def _no_texto(k: Calculo) -> str:
+    """ "em setembro", "no acumulado de 2026", "desde abril de 2025"."""
+    rotulo_ = _rotulo_visao(k)
+    if k.p.visao == "mes":
+        return f"em {rotulo_.lower()}"
+    if k.p.visao == "ano":
+        return f"no {rotulo_[0].lower()}{rotulo_[1:]}"
+    return rotulo_[0].lower() + rotulo_[1:]
+
+
+def destaques(k: Calculo) -> list[ItemVgx]:
+    itens: list[ItemVgx] = []
     abertura, fechamento = k.abertura, k.fechamento
+    ultimo = k.p.meses[-1]
     if abertura is not None and fechamento is not None:
         primeiro = k.com_caixa[0]
         if k.p.visao == "mes":
@@ -491,45 +548,105 @@ def destaques(k: Calculo) -> list[ItemValor]:
             comeco = "o ano"
         else:
             comeco = nome_mes(primeiro)
+        anterior = mes_menos(primeiro, 1)
+        inicio = (
+            f"{nome_mes(primeiro)} de {primeiro.year}"
+            if k.p.visao == "historico"
+            else nome_mes(primeiro)
+        )
         itens.append(
-            ItemValor(
-                rotulo=f"Saldo final de {nome_mes(k.p.meses[-1])}",
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Saldo inicial",
+                valor=brl(abertura),
+                curto=f"Abertura de {inicio}",
+                explicacao=(
+                    f"O caixa com que {inicio} começou: o saldo final de {nome_mes(anterior)}, "
+                    "pela data de compensação."
+                ),
+                tendencia=_tendencia(k, k.fluxo.abertura, "Saldo inicial", so_com_valor=True),
+            )
+        )
+        u = k.parcial
+        fim = (
+            f"no fim de {u:%d/%m}, o último dia com caixa"
+            if u
+            else f"no último dia de {nome_mes(ultimo)}"
+        )
+        itens.append(
+            ItemVgx(
+                padrao="vgx",
+                rotulo=f"Saldo final de {nome_mes(ultimo)}",
                 valor=brl(fechamento),
-                contexto=f"começou {comeco} em {moeda_sinal(abertura)}",
-                status="critico" if fechamento < 0 else None,
+                curto=f"começou {comeco} em {moeda_sinal(abertura)}",
+                status="critico" if q(fechamento, 0) < 0 else None,
+                explicacao=(
+                    f"O caixa {fim}, pela data de compensação. Começou {comeco} em "
+                    f"{moeda_sinal(abertura)}."
+                ),
+                regra="Crítico quando o saldo fica negativo; sem status nos outros casos."
+                if q(fechamento, 0) < 0
+                else None,
+                tendencia=_tendencia(k, k.fluxo.fechamento, "Saldo final", so_com_valor=True),
             )
         )
     fco = k.no_periodo(k.da("FCO"))
     variacao = k.no_periodo(k.fluxo.variacao)
+    no = _no_texto(k)
+    ant_var = _contexto_anterior(k, k.fluxo.variacao)
+    ant_fco = _contexto_anterior(k, k.da("FCO"))
     itens += [
-        ItemValor(
-            rotulo=SECOES[0].nome,
-            valor=brl(fco),
-            contexto=_contexto_anterior(k, k.da("FCO")),
-            status=farol(fco),
-        ),
-        ItemValor(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Variação do caixa",
             valor=brl(variacao),
-            contexto=_contexto_anterior(k, k.fluxo.variacao),
-            status=farol(variacao),
+            curto=ant_var,
+            status=status_caixa(variacao),
+            explicacao=(
+                f"Quanto o caixa mudou {no}: a geração operacional mais os financiamentos, os "
+                "investimentos e o que ficou sem classificação."
+                + (f" Para comparar: {ant_var}." if ant_var else "")
+            ),
+            regra=REGRA_FC_VARIACAO,
+            tendencia=_tendencia(k, k.fluxo.variacao, VARIACAO),
+        ),
+        ItemVgx(
+            padrao="vgx",
+            rotulo=SECOES[0].nome,
+            valor=brl(fco),
+            curto=ant_fco,
+            status=status_caixa(fco),
+            explicacao=(
+                "Quanto a operação gerou de caixa: o que entrou de clientes menos o que saiu "
+                f"para fornecedores, folha, impostos e despesas. {no[0].upper()}{no[1:]}, "
+                f"{moeda_sinal(fco)}." + (f" Para comparar: {ant_fco}." if ant_fco else "")
+            ),
+            regra=REGRA_FC_FCO,
+            tendencia=_tendencia(k, k.da("FCO"), SECOES[0].nome),
         ),
     ]
     return itens
 
 
-def apoios(k: Calculo) -> list[ItemValor]:
+def apoios(k: Calculo) -> list[ItemVgx]:
+    curto = _rotulo_visao(k)
+    no = _no_texto(k)
+    linhas: list[tuple[str, Callable[[date], Decimal | None]]] = [
+        ("Entradas operacionais", k.da("FCO", True)),
+        ("Saídas operacionais", k.da("FCO", False)),
+        *((s.nome, k.da(s.classe)) for s in SECOES[1:]),
+        (SEM_CLASSIFICACAO, k.fluxo.sem_classificacao),
+    ]
     return [
-        ItemValor(
-            rotulo="Entradas operacionais",
-            valor=brl(k.no_periodo(k.da("FCO", True))),
-        ),
-        ItemValor(
-            rotulo="Saídas operacionais",
-            valor=brl(k.no_periodo(k.da("FCO", False))),
-        ),
-        *(ItemValor(rotulo=s.nome, valor=brl(k.no_periodo(k.da(s.classe)))) for s in SECOES[1:]),
-        ItemValor(rotulo=SEM_CLASSIFICACAO, valor=brl(k.no_periodo(k.fluxo.sem_classificacao))),
+        ItemVgx(
+            padrao="vgx",
+            rotulo=nome,
+            valor=brl(k.no_periodo(f)),
+            curto=curto,
+            explicacao=f"{nome} {no}, pela data de compensação.",
+            tendencia=_tendencia(k, f, nome),
+        )
+        for nome, f in linhas
     ]
 
 
@@ -556,7 +673,7 @@ def aviso(k: Calculo) -> Aviso:
 # ---------- cartões ----------
 
 
-def cartao_cascata(k: Calculo) -> CartaoGraficos | None:
+def cartao_ponte(k: Calculo) -> CartaoPonte | None:
     abertura, fechamento = k.abertura, k.fechamento
     if abertura is None or fechamento is None:
         return None
@@ -573,23 +690,33 @@ def cartao_cascata(k: Calculo) -> CartaoGraficos | None:
     for rotulo_passo, v in efeitos:
         c.passo(rotulo_passo, v)
     c.total("Saldo final", fechamento)
-    return CartaoGraficos(
+    periodo_ = "o mês" if k.p.visao == "mes" else "o período"
+    return CartaoPonte(
         id="saldo-cascata",
-        tipo="graficos",
-        largura=7,
+        tipo="fc-ponte",
+        largura=6,
+        cabecalho="vgx",
         titulo="Do saldo inicial ao saldo final",
         subtitulo=(
             f"{k.titulo}. O que a operação, os financiamentos e os investimentos fizeram com o "
             "caixa"
         ),
+        explicacao=(
+            f"Do saldo com que {periodo_} começou ao saldo com que terminou: o que a operação, "
+            "os financiamentos e os investimentos somaram ou tiraram do caixa, e o que ficou sem "
+            "classificação."
+            + (
+                " A escala começa acima do zero para as diferenças aparecerem."
+                if piso is not None
+                else ""
+            )
+        ),
         nota=None
         if piso is None
         else f"Escala a partir de {moeda(piso)} para mostrar as diferenças.",
-        graficos=[
-            GraficoCartao(
-                grafico=GraficoCascata(tipo="cascata", unidade="brl", piso=piso, passos=c.passos)
-            )
-        ],
+        unidade="brl",
+        piso=piso,
+        passos=c.passos,
     )
 
 
@@ -610,7 +737,7 @@ def cartao_geracao(k: Calculo) -> CartaoGraficos | None:
     return CartaoGraficos(
         id="geracao-caixa",
         tipo="graficos",
-        largura=5,
+        largura=6,
         titulo="Geração de caixa realizada",
         subtitulo=f"Operação, financiamentos e investimentos {quando}",
         legenda=[ItemLegenda(nome=s.curto, marca=s.marca) for s in SECOES],
@@ -861,13 +988,15 @@ def conteudo(
         cartoes += projecao.cartoes(projecao.Projecao(entrada), vista)
     else:
         escolher(None, pedidos.get("projecao"))
-    cartoes += [cartao_cascata(k), cartao_geracao(k), cartao_arvore(k)]
+    cartoes += [cartao_ponte(k), cartao_geracao(k), cartao_arvore(k)]
+    # padrão M3.8: todos com o cabeçalho novo
+    prontos = [c.model_copy(update={"cabecalho": "vgx"}) for c in cartoes if c is not None]
     return Conteudo(
         filtros=filtros,
         aviso=aviso(k),
         destaques=destaques(k),
         apoios=apoios(k),
-        cartoes=em_fileiras([c for c in cartoes if c is not None]),
+        cartoes=em_fileiras(prontos),
     )
 
 
@@ -922,3 +1051,36 @@ def _vazio(pedidos: Mapping[str, str | None]) -> Conteudo:
     for valor in pedidos.values():
         escolher(None, valor)
     return Conteudo()
+
+
+@dataclass(frozen=True)
+class SaldoCaixa:
+    """O saldo em conta pelo fluxo de caixa: o saldo cadastrado (cfg.saldo_inicial) mais o
+    caixa até o fim de `dia`, o último dia com caixa até a data pedida."""
+
+    dia: date
+    valor: Decimal
+    # financeiro.caixa_minimo em cfg.parametro_cliente; None sem ele
+    minimo: Decimal | None
+
+
+def saldo_ate(ctx: ContextoConsolidado, ate: date) -> SaldoCaixa | None:
+    """O saldo no fim do último dia com caixa até `ate` (a cascata do Caixa nos próximos dias
+    da Visão geral e de Receber e pagar). Uma ida ao banco (o caixa; o saldo e o plano vêm da
+    pré-leitura), sem a projeção de 60 dias. None sem tabela de caixa, sem saldo cadastrado
+    ou sem caixa até `ate`."""
+    conn = ctx.sessao.conn
+    tabelas = tabelas_do_cliente(conn, ctx.cliente_id, "f_fluxo_", COLUNAS_FLUXO)
+    saldos = ler_saldos(conn, ctx.cliente_id) if tabelas else []
+    if not tabelas or not saldos:
+        return None
+    linhas = conn.execute(*consulta(tabelas, ctx, saldos)).fetchall()
+    fluxo = fluxo_das_linhas(linhas, saldos, ler_plano(conn))
+    if fluxo.ultimo_dia is None:
+        return None
+    dia = min(fluxo.ultimo_dia, ate)
+    valor = fluxo.saldo_em(dia + timedelta(days=1))
+    if valor is None:
+        return None
+    minimo = projecao.minimo_de_caixa(ctx, ate)
+    return SaldoCaixa(dia=dia, valor=valor, minimo=minimo)

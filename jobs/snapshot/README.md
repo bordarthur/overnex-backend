@@ -137,7 +137,7 @@ OK  dbo.Vendas: 152,340 linhas, 4.2 MB -> snapshots/dataflow/dbo_vendas/dbo_vend
 ## 5. Configurar o GitHub Actions
 
 1. Crie um repositório **privado**. Em repositório público, o GitHub desativa os agendamentos depois de 60 dias sem atividade.
-2. Suba `snapshot_dataflow.py`, `requirements.txt` e o workflow, que já está em `.github/workflows/snapshot-dataflow.yml`.
+2. Suba `snapshot_dataflow.py`, `requirements.txt` e o workflow, que já está em [`.github/workflows/diario.yml`](../../.github/workflows/diario.yml) (na aba **Actions**, ele aparece com o nome **snapshot-dataflow**; o mesmo arquivo roda depois a demo e a carga).
 3. Em **Settings → Secrets and variables → Actions**:
    - na aba **Secrets**, cadastre `SUPABASE_SECRET_KEY` e as credenciais do banco: `SQL_USER` e `SQL_PASSWORD`, **ou** `AZURE_CLIENT_ID` e `AZURE_CLIENT_SECRET`;
    - na aba **Variables**, cadastre `SQL_SERVER`, `SQL_DATABASE`, `TABELAS`, `SUPABASE_URL`, `SUPABASE_BUCKET` e, se quiser, `PREFIXO` e `FUSO`.

@@ -24,9 +24,10 @@ from app.telas.paineis.contrato import (
     CartaoBarrasHorizontais,
     CartaoGraficos,
     CartaoListaDetalhe,
+    CartaoPesComposicao,
+    CartaoPesMudancas,
     CartaoTabela,
     FiltroTabela,
-    GraficoEmpilhado,
     PainelPayload,
 )
 from app.telas.visao_geral.contrato import Valor
@@ -252,12 +253,25 @@ def test_cartoes_na_ordem_e_o_contrato_valida() -> None:
         "tempo-de-casa",
         "produtividade-por-setor",
     ]
-    # os pares da grade (7 + 5 e 6 + 6) dividem a fileira
+    # os pares da grade (6 + 6) dividem a fileira
     larguras = {x["id"]: x["largura"] for x in corpo["cartoes"]}
-    assert (larguras["cargos-salarios"], larguras["folha-por-setor"]) == (7, 5)
+    assert (larguras["cargos-salarios"], larguras["folha-por-setor"]) == (6, 6)
     assert (larguras["turnover-por-setor"], larguras["tempo-de-casa"]) == (6, 6)
+    # os cartões de sempre com o cabeçalho do padrão M3.8 e a explicação
+    # (os textos fixos entram na rota, por app/telas/paineis/explicacoes.py)
+    for x in corpo["cartoes"]:
+        if x["tipo"] not in ("pes-mudancas", "pes-composicao"):
+            assert x["cabecalho"] == "vgx", x["id"]
+    assert larguras.keys() >= {"folha-por-setor", "turnover-por-setor"}
+    explicacoes = {x["id"]: x.get("explicacao") for x in corpo["cartoes"]}
+    assert explicacoes["folha-por-setor"].startswith(
+        "As barras comparam a despesa com encargos dos setores em setembro."
+    )
+    assert "em 11 meses" in explicacoes["turnover-por-setor"]
+    assert "os 12 meses" in explicacoes["produtividade-por-setor"]
     assert corpo["filtros"] == []
-    assert corpo["destaques"] == []
+    assert corpo["kpis"] == []
+    assert [d["padrao"] for d in corpo["destaques"]] == ["vgx"] * 4
     assert corpo["aviso"]["tom"] == "info"
     # sem folha em outubro (o mês da carga), a tela mostra setembro e avisa
     assert corpo["aviso"]["texto"][1]["texto"] == (
@@ -266,27 +280,47 @@ def test_cartoes_na_ordem_e_o_contrato_valida() -> None:
 
 
 @pytest.mark.usefixtures("leitura")
-def test_kpis() -> None:
-    kpis = {k.rotulo: k for k in _montar().kpis}
+def test_destaques_do_topo() -> None:
+    itens = {k.rotulo: k for k in _montar().destaques}
 
-    assert list(kpis) == [
+    assert list(itens) == [
         "Colaboradores",
         "Folha com encargos",
-        "Faturamento por colaborador",
-        "Custo médio por pessoa",
+        "Receita por pessoa",
+        "Custo por pessoa",
     ]
-    assert kpis["Colaboradores"].valor.valor == 7
-    assert kpis["Colaboradores"].contexto == "eram 6 em outubro de 2025"
+    colaboradores = itens["Colaboradores"]
+    assert colaboradores.valor.valor == 7  # type: ignore[union-attr]
+    assert colaboradores.curto == "6 em out/25"
+    assert colaboradores.explicacao is not None
+    assert colaboradores.explicacao.endswith("Eram 6 em outubro de 2025.")
+    # 6 meses do total de pessoas (abr a set)
+    assert colaboradores.tendencia is not None
+    assert colaboradores.tendencia.rotulos == [
+        "abr-26",
+        "mai-26",
+        "jun-26",
+        "jul-26",
+        "ago-26",
+        "set-26",
+    ]
+    assert colaboradores.tendencia.real[-1] == 7
     # setembro: A 4.500, B 2.500, D 5.000 e mais 4 de 3.000
-    folha = kpis["Folha com encargos"]
-    assert folha.valor.valor == 24000
-    assert folha.contexto.startswith("33,3% do faturamento; média de 11 meses ")
-    por_pessoa = kpis["Faturamento por colaborador"]
-    assert por_pessoa.valor.valor == 10286
-    assert por_pessoa.valor.casas_mil == 1
-    assert por_pessoa.contexto == "por mês; R$ 10,0 mil em outubro de 2025"
-    assert por_pessoa.status == "saudavel"
-    assert kpis["Custo médio por pessoa"].valor.valor == 3429
+    folha = itens["Folha com encargos"]
+    assert folha.valor.valor == 24000  # type: ignore[union-attr]
+    assert folha.curto == "33,3% do faturamento"
+    assert folha.explicacao is not None
+    assert "a média de 11 meses é " in folha.explicacao
+    receita = itens["Receita por pessoa"]
+    assert receita.valor.valor == 10286  # type: ignore[union-attr]
+    assert receita.valor.casas_mil == 1  # type: ignore[union-attr]
+    assert (receita.curto, receita.delta, receita.status) == ("vs. out/25", "+3%", "saudavel")
+    assert receita.regra is not None
+    assert receita.tendencia is not None
+    assert receita.tendencia.real[-1] == 10286
+    custo = itens["Custo por pessoa"]
+    assert custo.valor.valor == 3429  # type: ignore[union-attr]
+    assert (custo.status, custo.tendencia) == (None, None)
 
 
 @pytest.mark.usefixtures("leitura")
@@ -318,15 +352,15 @@ def test_admissoes_turnover_tem_uma_visao_por_setor_com_gente_suficiente() -> No
 @pytest.mark.usefixtures("leitura")
 def test_colaboradores_por_setor_soma_o_topo_de_cada_barra() -> None:
     cartao = _cartao(_montar(), "colaboradores-por-setor")
-    grafico = cartao.graficos[0].grafico
-    assert isinstance(grafico, GraficoEmpilhado)
-    assert grafico.rotulos_nas_barras is True
-    assert grafico.totais is not None
-    assert grafico.totais[-1] == 7
-    assert [s.nome for s in grafico.series] == ["Logística", "Comercial", "Estoque"]
-    assert grafico.series[0].valores[-1] == 5
-    # out/25 a set/26: com o ano
-    assert (grafico.rotulos[0], grafico.rotulos[-1]) == ("out-25", "set-26")
+    assert isinstance(cartao, CartaoPesComposicao)
+    assert cartao.totais[-1] == 7
+    assert [s.nome for s in cartao.series] == ["Logística", "Comercial", "Estoque"]
+    assert cartao.series[0].valores[-1] == 5
+    # a participação vem pronta, com uma casa: 5 de 7
+    assert cartao.series[0].participacoes[-1] == D("71.4")
+    # out/25 a set/26, com barra
+    assert (cartao.rotulos[0], cartao.rotulos[-1]) == ("out/25", "set/26")
+    assert cartao.titulos[-1] == "set/26 · 7 pessoas"
 
 
 @pytest.mark.usefixtures("leitura")
@@ -363,12 +397,18 @@ def test_destaques_com_os_fatos_do_mes(leitura: dict[str, Any]) -> None:
     leitura["linhas"] = [
         x for x in _linhas() if not (x["pessoa"] in {"A", "G"} and x["mes"] >= date(2026, 6, 1))
     ]
-    itens = _cartao(_montar(), "mudou-na-equipe").itens
+    cartao = _cartao(_montar(), "mudou-na-equipe")
+    assert isinstance(cartao, CartaoPesMudancas)
+    itens = cartao.itens
     saidas = itens[0]
-    assert saidas.categoria == "Saídas"
-    assert saidas.titulo == "Logística perdeu 2 pessoas em junho"
-    assert saidas.texto.endswith("Em 11 meses foram 2 saídas no setor.")
-    assert [i.categoria for i in itens] == ["Saídas", "Rotatividade", "Produtividade"]
+    assert (saidas.rotulo, saidas.padrao) == ("Saídas", "vgx")
+    assert saidas.valor.valor == 2  # type: ignore[union-attr]
+    assert saidas.curto == "Logística · junho"
+    assert saidas.explicacao is not None
+    assert saidas.explicacao.startswith("Logística perdeu 2 pessoas em junho.")
+    assert saidas.explicacao.endswith("Em 11 meses foram 2 saídas no setor.")
+    assert [i.rotulo for i in itens] == ["Saídas", "Rotatividade", "Produtividade"]
+    assert [i.curto for i in itens][1:] == ["Em 11 meses", "Por pessoa no mês"]
 
 
 @pytest.mark.usefixtures("leitura")
@@ -376,7 +416,7 @@ def test_mes_escolhido_com_folha_nao_avisa() -> None:
     c = _montar(date(2026, 3, 1))
     assert c.aviso is not None
     assert len(c.aviso.texto) == 1
-    assert c.kpis[0].valor.valor == 7  # A, B, C, D, E, G e H
+    assert c.destaques[0].valor.valor == 7  # type: ignore[union-attr]  # A, B, C, D, E, G e H
 
 
 def test_sem_folha_vem_vazio(leitura: dict[str, Any]) -> None:
@@ -466,9 +506,12 @@ def test_nomes_sem_folha_ou_sem_carga_vem_vazio(leitura: dict[str, Any]) -> None
     assert (tabela.linhas, tabela.vazio) == ([], "Nenhuma pessoa com esses filtros.")
 
 
-def test_cor_de_cada_setor_e_a_da_serie_no_empilhado() -> None:
-    # até 7 setores, cada um na sua cor; com mais, o resto fica na cor de "Outros" (a 7ª)
+def test_cor_de_cada_setor_pela_posicao() -> None:
+    # as cores do mockup (azul, laranja, grafite, azul claro, cinzas); com mais de 6 setores,
+    # do 6º em diante a cor de "Outros", como na composição
     poucos = [f"S{i}" for i in range(3)]
-    assert [pessoas.cor_do_setor(i, poucos) for i in range(3)] == [0, 1, 2]
+    assert [pessoas.cor_do_setor(i, poucos) for i in range(3)] == [4, 6, 0]
+    seis = [f"S{i}" for i in range(6)]
+    assert [pessoas.cor_do_setor(i, seis) for i in range(6)] == [4, 6, 0, 5, 1, 2]
     muitos = [f"S{i}" for i in range(9)]
-    assert [pessoas.cor_do_setor(i, muitos) for i in range(9)] == [0, 1, 2, 3, 4, 5, 6, 6, 6]
+    assert [pessoas.cor_do_setor(i, muitos) for i in range(9)] == [4, 6, 0, 5, 1, 3, 3, 3, 3]

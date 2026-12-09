@@ -68,24 +68,81 @@
       "padrao": "todos"
     }
   ],
-  "destaques": [],
-  "kpis": [
+  "destaques": [
     {
       "rotulo": "A receber em 30 dias",
       "valor": {
-        "valor": 5260000,
-        "unidade": "brl"
+        "valor": 5260000.0,
+        "unidade": "brl",
+        "compacto": false
       },
-      "contexto": "títulos emitidos"
+      "curto": "carteira R$ 7,13 mi",
+      "explicacao": "Títulos que vencem de 12/10 a 11/11. Na carteira toda: R$ 6,40 mi a vencer, R$ 200 mil em compensação e R$ 528 mil vencidos, R$ 7,13 mi ao todo. O gráfico mostra o que vencia em 30 dias no começo de cada mês.",
+      "regra": "Sem regra de status: é um número de planejamento do caixa, não um julgamento.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          5400000.0,
+          5350000.0,
+          5500000.0,
+          5300000.0,
+          5330000.0,
+          5260000.0
+        ],
+        "referencia": [],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "A receber em 30 dias"
+        }
+      },
+      "telaDestino": "fluxo-caixa",
+      "padrao": "vgx"
     },
     {
       "rotulo": "A pagar em 30 dias",
       "valor": {
-        "valor": 3660000,
-        "unidade": "brl"
+        "valor": 3660000.0,
+        "unidade": "brl",
+        "compacto": false
       },
-      "contexto": "só o que está lançado",
-      "status": "atencao"
+      "curto": "59% da mediana paga",
+      "status": "atencao",
+      "explicacao": "Só o que já está lançado no sistema para vencer de 12/10 a 11/11: 59% do que a empresa paga num mês típico (a mediana dos últimos 6 meses). Faltam lançar R$ 2,51 mi, que entram no \"Com a projeção\" do Caixa nos próximos dias.",
+      "regra": "Lançado contra a mediana paga nos últimos 6 meses: saudável a partir de 90%; atenção de 50% a 90%; crítico abaixo de 50%. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          4900000.0,
+          4700000.0,
+          4600000.0,
+          4400000.0,
+          4100000.0,
+          3660000.0
+        ],
+        "referencia": [],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Lançado para 30 dias"
+        }
+      },
+      "telaDestino": "fluxo-caixa",
+      "padrao": "vgx"
     },
     {
       "rotulo": "Inadimplência",
@@ -94,1185 +151,914 @@
         "unidade": "pct",
         "casas": 1
       },
-      "contexto": "média de 12 meses: 5,8%",
-      "status": "atencao"
+      "curto": "média de 12 meses 5,9%",
+      "delta": "+1,5 p.p.",
+      "deltaRuim": true,
+      "status": "atencao",
+      "explicacao": "Vencido sobre a carteira a receber: R$ 528 mil de R$ 7,13 mi. De cada R$ 100 a receber, R$ 7,40 já venceram. A média dos últimos 12 meses é 5,9%.",
+      "regra": "Contra a média de 12 meses: saudável até 0,5 p.p. acima; atenção de 0,5 a 2 p.p. acima; crítico mais de 2 p.p. acima. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          6.0,
+          6.4,
+          6.9,
+          7.1,
+          7.4,
+          7.4
+        ],
+        "referencia": [
+          5.875,
+          5.875,
+          5.875,
+          5.875,
+          5.875,
+          5.875
+        ],
+        "unidade": "pct",
+        "casas": 1,
+        "nomes": {
+          "real": "Vencido sobre a carteira (out: hoje)",
+          "referencia": "Média de 12 meses"
+        }
+      },
+      "padrao": "vgx"
     }
   ],
+  "kpis": [],
   "apoios": [],
   "cartoes": [
     {
-      "id": "proximos-dias",
-      "tipo": "janelas",
-      "largura": 12,
-      "titulo": "Próximos dias: entra, sai e quanto sobra",
-      "subtitulo": "O que vence a receber e a pagar em cada janela, e quanto sobra",
+      "id": "caixa",
+      "titulo": "Caixa nos próximos dias",
+      "subtitulo": "O saldo de hoje, mais o que entra, menos o que sai: onde o caixa termina em cada janela",
+      "explicacao": "Escolha a janela (7, 15 ou 30 dias). A primeira barra é o saldo de hoje; as azuis somam o que vai entrar e as vermelhas tiram o que vai sair; a última é o caixa no fim da janela. \"Com a projeção\" soma as vendas novas pela média recebida e tira as contas que ainda não foram lançadas, pela mediana paga. A linha tracejada é o caixa mínimo.",
+      "explicacaoSimples": "Pense no caixa como um cofrinho. A barra cinza é o que tem nele hoje. A barra azul é o dinheiro que os clientes ainda vão pagar e entra no cofrinho; a vermelha é o que a empresa tem de pagar e sai dele. A barra preta é o que sobra no fim. Se a preta ficar abaixo da linha tracejada (o mínimo que nunca pode faltar), é sinal de aperto. Os botões em cima escolhem para quantos dias olhar (7, 15 ou 30); \"Com a projeção\" também conta as vendas que ainda vão acontecer e as contas que ainda não foram lançadas.",
+      "status": "saudavel",
+      "telaDestino": "fluxo-caixa",
+      "modos": [
+        {
+          "id": "lancado",
+          "rotulo": "Só o lançado",
+          "comFalta": false,
+          "comNovas": false,
+          "status": "saudavel"
+        },
+        {
+          "id": "projecao",
+          "rotulo": "Com a projeção",
+          "comFalta": true,
+          "comNovas": true,
+          "status": "saudavel"
+        }
+      ],
+      "legenda": {
+        "saldo": "Saldo hoje",
+        "receber": "A receber",
+        "novas": "Vendas novas (pela média recebida)",
+        "pagar": "A pagar",
+        "falta": "Contas a lançar (pela mediana paga)"
+      },
+      "saldo": {
+        "valor": 1420000.0,
+        "unidade": "brl",
+        "compacto": false
+      },
+      "minimo": {
+        "valor": 500000.0,
+        "rotulo": "caixa mínimo R$ 500 mil"
+      },
       "janelas": [
         {
-          "titulo": "Próximos 7 dias",
-          "linhas": [
-            {
-              "rotulo": "A receber",
+          "titulo": "7 dias",
+          "ate": "até 19/10",
+          "receber": {
+            "valor": 1230000.0,
+            "unidade": "brl"
+          },
+          "pagar": {
+            "valor": 530000.0,
+            "unidade": "brl"
+          },
+          "falta": {
+            "valor": 892000.0,
+            "unidade": "brl"
+          },
+          "novas": {
+            "valor": 193000.0,
+            "unidade": "brl"
+          },
+          "fim": {
+            "lancado": {
               "valor": {
-                "valor": 1234640,
-                "unidade": "brl"
+                "valor": 2120000.0,
+                "unidade": "brl",
+                "compacto": false
               },
-              "cor": "entra"
+              "status": "saudavel",
+              "texto": "caixa no fim"
             },
-            {
-              "rotulo": "A pagar",
+            "projecao": {
               "valor": {
-                "valor": -530000,
-                "unidade": "brl"
+                "valor": 1421000.0,
+                "unidade": "brl",
+                "compacto": false
               },
-              "cor": "sai"
-            },
-            {
-              "rotulo": "Sobra no período",
-              "valor": {
-                "valor": 704640,
-                "unidade": "brl"
-              },
-              "comSinal": true,
-              "tipo": "total"
+              "status": "saudavel",
+              "texto": "caixa no fim"
             }
-          ]
+          }
         },
         {
-          "titulo": "Próximos 15 dias",
-          "linhas": [
-            {
-              "rotulo": "A receber",
+          "titulo": "15 dias",
+          "ate": "até 27/10",
+          "receber": {
+            "valor": 2680000.0,
+            "unidade": "brl"
+          },
+          "pagar": {
+            "valor": 1010000.0,
+            "unidade": "brl"
+          },
+          "falta": {
+            "valor": 2032000.0,
+            "unidade": "brl"
+          },
+          "novas": {
+            "valor": 370000.0,
+            "unidade": "brl"
+          },
+          "fim": {
+            "lancado": {
               "valor": {
-                "valor": 2676680,
-                "unidade": "brl"
+                "valor": 3090000.0,
+                "unidade": "brl",
+                "compacto": false
               },
-              "cor": "entra"
+              "status": "saudavel",
+              "texto": "caixa no fim"
             },
-            {
-              "rotulo": "A pagar",
+            "projecao": {
               "valor": {
-                "valor": -1010000,
-                "unidade": "brl"
+                "valor": 1428000.0,
+                "unidade": "brl",
+                "compacto": false
               },
-              "cor": "sai"
-            },
-            {
-              "rotulo": "Sobra no período",
-              "valor": {
-                "valor": 1666680,
-                "unidade": "brl"
-              },
-              "comSinal": true,
-              "tipo": "total"
+              "status": "saudavel",
+              "texto": "caixa no fim"
             }
-          ]
+          }
         },
         {
-          "titulo": "Próximos 30 dias",
-          "linhas": [
-            {
-              "rotulo": "A receber",
+          "titulo": "30 dias",
+          "ate": "até 11/11",
+          "receber": {
+            "valor": 5260000.0,
+            "unidade": "brl"
+          },
+          "pagar": {
+            "valor": 3660000.0,
+            "unidade": "brl"
+          },
+          "falta": {
+            "valor": 2510000.0,
+            "unidade": "brl"
+          },
+          "novas": {
+            "valor": 840000.0,
+            "unidade": "brl"
+          },
+          "fim": {
+            "lancado": {
               "valor": {
-                "valor": 5256492,
-                "unidade": "brl"
+                "valor": 3020000.0,
+                "unidade": "brl",
+                "compacto": false
               },
-              "cor": "entra"
+              "status": "saudavel",
+              "texto": "caixa no fim"
             },
-            {
-              "rotulo": "A pagar",
+            "projecao": {
               "valor": {
-                "valor": -3660000,
-                "unidade": "brl"
+                "valor": 1350000.0,
+                "unidade": "brl",
+                "compacto": false
               },
-              "cor": "sai"
-            },
-            {
-              "rotulo": "Sobra no período",
-              "valor": {
-                "valor": 1596492,
-                "unidade": "brl"
-              },
-              "comSinal": true,
-              "tipo": "total"
+              "status": "saudavel",
+              "texto": "caixa no fim"
             }
-          ]
+          }
         }
       ],
-      "alerta": {
-        "etiqueta": "Dado incompleto",
-        "texto": [
-          {
-            "texto": "O a pagar só tem o que está lançado no sistema: "
-          },
-          {
-            "texto": "58% da média paga",
-            "destaque": true
-          },
-          {
-            "texto": " nos últimos 6 meses. Folha, impostos e despesas fixas ainda não aparecem, então a sobra está maior do que será."
-          }
-        ],
-        "rodape": "Alerta de qualidade do dado."
-      }
+      "janelaPadrao": 2,
+      "tipo": "rp-cascata",
+      "largura": 12
     },
     {
-      "id": "contas-receber-pagar",
-      "tipo": "dois-lados",
+      "id": "contas",
       "largura": 12,
       "titulo": "Contas a receber e a pagar",
-      "subtitulo": "O que está em aberto hoje, por idade, e os maiores saldos",
+      "explicacaoSimples": "Pense numa fila de contas. A barra mostra todas as contas em aberto: a parte azul ainda não venceu; as partes laranja e vermelhas já passaram do dia de pagar, da mais nova à mais velha. O leque embaixo amplia só o que venceu, para dar para ver cada pedaço, e a caixa vermelha soma tudo o que venceu. Do lado esquerdo é o dinheiro que a empresa tem para receber; do direito, o que ela tem para pagar.",
+      "explicacao": "De um lado o que os clientes devem à empresa; do outro, o que a empresa deve. A barra divide tudo o que está em aberto pela idade: à direita o que ainda vai vencer; à esquerda o que já venceu, do mais recente (laranja) ao mais antigo (vermelho escuro). Cada pedaço vencido abre num quadro com o valor, e o total vencido fica embaixo. \"Em compensação\" são pagamentos já feitos pelos clientes que o banco ainda não liberou. Nos maiores saldos, a linha em vermelho tem título vencido.",
+      "tipo": "rp-lados",
       "lados": [
         {
+          "id": "receber",
           "titulo": "Contas a receber",
-          "total": "em aberto: R$ 7,13 mi",
-          "kpis": [
+          "total": "em aberto R$ 7,13 mi",
+          "faixas": [
             {
-              "rotulo": "Vencido",
-              "valor": {
-                "valor": 528000,
-                "unidade": "brl"
-              },
-              "contexto": "7,4% da carteira",
-              "status": "atencao"
+              "id": "mais-90",
+              "rotulo": "Mais de 90 dias",
+              "valor": 58000.0,
+              "pct": 0.81,
+              "tom": "c3",
+              "pctTexto": "0,8% da carteira",
+              "pctCurto": "0,8%",
+              "quadro": true,
+              "vencido": true
             },
             {
-              "rotulo": "Prazo médio",
-              "valor": {
-                "valor": 31,
-                "unidade": "dias"
-              },
-              "contexto": "média de 12 meses: 28",
-              "status": "atencao"
+              "id": "61-90",
+              "rotulo": "61 a 90 dias",
+              "valor": 52000.0,
+              "pct": 0.73,
+              "tom": "c2",
+              "pctTexto": "0,7% da carteira",
+              "pctCurto": "0,7%",
+              "quadro": true,
+              "vencido": true
             },
             {
-              "rotulo": "Clientes em atraso",
-              "valor": {
-                "valor": 64,
-                "unidade": "qtd"
-              },
-              "contexto": "4,5% da base ativa",
-              "status": "atencao"
-            }
-          ],
-          "rotuloParticipacao": "da carteira",
-          "idade": [
-            {
-              "rotulo": "A vencer",
-              "valor": {
-                "valor": 6602000,
-                "unidade": "brl"
-              },
-              "participacao": 92.6,
-              "status": "saudavel",
-              "soNaBarra": true
+              "id": "31-60",
+              "rotulo": "31 a 60 dias",
+              "valor": 98000.0,
+              "pct": 1.37,
+              "tom": "c1",
+              "pctTexto": "1,4% da carteira",
+              "pctCurto": "1,4%",
+              "quadro": true,
+              "vencido": true
             },
             {
+              "id": "1-30",
               "rotulo": "1 a 30 dias",
-              "valor": {
-                "valor": 320000,
-                "unidade": "brl"
-              },
-              "participacao": 4.5,
-              "status": "atencao"
+              "valor": 320000.0,
+              "pct": 4.49,
+              "tom": "warn",
+              "pctTexto": "4,5% da carteira",
+              "pctCurto": "4,5%",
+              "quadro": true,
+              "vencido": true
             },
             {
-              "rotulo": "31 a 60",
-              "valor": {
-                "valor": 98000,
-                "unidade": "brl"
-              },
-              "participacao": 1.4,
-              "status": "critico"
+              "id": "compensacao",
+              "rotulo": "Em compensação",
+              "valor": 200000.0,
+              "pct": 2.81,
+              "tom": "ok",
+              "pctTexto": "2,8% da carteira",
+              "pctCurto": "2,8%",
+              "quadro": true,
+              "vencido": false
             },
             {
-              "rotulo": "61 a 90",
-              "valor": {
-                "valor": 52000,
-                "unidade": "brl"
-              },
-              "participacao": 0.7,
-              "status": "critico"
-            },
-            {
-              "rotulo": "Mais de 90",
-              "valor": {
-                "valor": 58000,
-                "unidade": "brl"
-              },
-              "participacao": 0.8,
-              "status": "critico"
+              "id": "a-vencer",
+              "rotulo": "A vencer",
+              "valor": 6402000.0,
+              "pct": 89.79,
+              "tom": "av",
+              "pctTexto": "89,8% da carteira",
+              "pctCurto": "89,8%",
+              "quadro": false,
+              "vencido": false
             }
           ],
-          "maiores": [
+          "vencido": {
+            "rotulo": "Vencido total",
+            "valor": {
+              "valor": 528000.0,
+              "unidade": "brl",
+              "compacto": false
+            },
+            "texto": "7,4% da carteira · 64 clientes"
+          },
+          "leitura": [
             {
-              "nome": "Atacadão Nordeste",
-              "valor": {
-                "valor": 286000,
-                "unidade": "brl"
-              },
-              "participacao": 4
+              "texto": "61% do vencido tem até 30 dias",
+              "destaque": true
             },
             {
-              "nome": "Mercantil Aurora",
-              "valor": {
-                "valor": 142000,
-                "unidade": "brl"
+              "texto": ": ainda dá para cobrar. R$ 110 mil já passaram de 60 dias, e quanto mais velho, mais difícil de receber."
+            }
+          ],
+          "maiores": {
+            "titulo": "Maiores saldos",
+            "colunas": [
+              "Cliente",
+              "Vencido",
+              "A vencer",
+              "Total",
+              "%"
+            ],
+            "legenda": {
+              "unidade": "em R$",
+              "vencido": "tem vencido"
+            },
+            "linhas": [
+              {
+                "nome": "Atacadão Nordeste",
+                "vencido": 33900.0,
+                "aVencer": 252100.0,
+                "total": 286000.0,
+                "pct": 4.0
               },
-              "participacao": 2,
-              "etiqueta": "vencido"
+              {
+                "nome": "Mercantil Aurora",
+                "vencido": 58200.0,
+                "aVencer": 83800.0,
+                "total": 142000.0,
+                "pct": 2.0
+              },
+              {
+                "nome": "Churrascaria Gaúcha",
+                "vencido": null,
+                "aVencer": 131000.0,
+                "total": 131000.0,
+                "pct": 1.8
+              },
+              {
+                "nome": "Distribuidora Vale Verde",
+                "vencido": 41700.0,
+                "aVencer": 82300.0,
+                "total": 124000.0,
+                "pct": 1.7
+              },
+              {
+                "nome": "Atacadão Norte",
+                "vencido": null,
+                "aVencer": 118000.0,
+                "total": 118000.0,
+                "pct": 1.7
+              },
+              {
+                "nome": "Rede Bom Preço Sul",
+                "vencido": 36400.0,
+                "aVencer": 59600.0,
+                "total": 96000.0,
+                "pct": 1.3
+              }
+            ],
+            "vazio": "—"
+          }
+        },
+        {
+          "id": "pagar",
+          "titulo": "Contas a pagar",
+          "total": "em aberto R$ 4,92 mi",
+          "alerta": {
+            "status": "atencao",
+            "texto": "só 59% lançado",
+            "dica": "Lançado para os próximos 30 dias: 59% do que a empresa paga num mês típico (a mediana dos últimos 6 meses)"
+          },
+          "faixas": [
+            {
+              "id": "mais-90",
+              "rotulo": "Mais de 90 dias",
+              "valor": 0.0,
+              "pct": 0.0,
+              "tom": "c3",
+              "pctTexto": "0,0% do total",
+              "pctCurto": "0%",
+              "quadro": true,
+              "vencido": true
             },
             {
-              "nome": "Churrascaria Gaúcha",
-              "valor": {
-                "valor": 131000,
-                "unidade": "brl"
-              },
-              "participacao": 1.8
+              "id": "61-90",
+              "rotulo": "61 a 90 dias",
+              "valor": 2000.0,
+              "pct": 0.04,
+              "tom": "c2",
+              "pctTexto": "menos de 0,1% do total",
+              "pctCurto": "0,04%",
+              "quadro": true,
+              "vencido": true
             },
             {
-              "nome": "Distribuidora Vale Verde",
-              "valor": {
-                "valor": 124000,
-                "unidade": "brl"
-              },
-              "participacao": 1.7,
-              "etiqueta": "vencido"
+              "id": "31-60",
+              "rotulo": "31 a 60 dias",
+              "valor": 4000.0,
+              "pct": 0.08,
+              "tom": "c1",
+              "pctTexto": "0,1% do total",
+              "pctCurto": "0,08%",
+              "quadro": true,
+              "vencido": true
             },
             {
-              "nome": "Atacadão Norte",
-              "valor": {
-                "valor": 118000,
-                "unidade": "brl"
-              },
-              "participacao": 1.7
+              "id": "1-30",
+              "rotulo": "1 a 30 dias",
+              "valor": 40000.0,
+              "pct": 0.81,
+              "tom": "warn",
+              "pctTexto": "0,8% do total",
+              "pctCurto": "0,8%",
+              "quadro": true,
+              "vencido": true
             },
             {
-              "nome": "Rede Bom Preço Sul",
-              "valor": {
-                "valor": 96000,
-                "unidade": "brl"
+              "id": "a-vencer",
+              "rotulo": "A vencer",
+              "valor": 4874000.0,
+              "pct": 99.07,
+              "tom": "av",
+              "pctTexto": "99,1% do total",
+              "pctCurto": "99,1%",
+              "quadro": false,
+              "vencido": false
+            }
+          ],
+          "vencido": {
+            "rotulo": "Vencido total",
+            "valor": {
+              "valor": 46000.0,
+              "unidade": "brl",
+              "compacto": false
+            },
+            "texto": "0,9% do total · R$ 31 mil de fornecedores"
+          },
+          "leitura": [
+            {
+              "texto": "Só R$ 46 mil vencidos",
+              "destaque": true
+            },
+            {
+              "texto": ", quase tudo com até 30 dias. O ponto de atenção é o que falta lançar: só 59% do que a empresa paga num mês típico está no sistema."
+            }
+          ],
+          "maiores": {
+            "titulo": "Maiores saldos",
+            "colunas": [
+              "Fornecedor",
+              "Vencido",
+              "A vencer",
+              "Total",
+              "%"
+            ],
+            "legenda": {
+              "unidade": "em R$",
+              "vencido": "tem vencido"
+            },
+            "linhas": [
+              {
+                "nome": "Frigorífico Boi Bom",
+                "vencido": null,
+                "aVencer": 1060000.0,
+                "total": 1060000.0,
+                "pct": 21.5
               },
-              "participacao": 1.3,
-              "etiqueta": "vencido"
+              {
+                "nome": "Avícola Sertão",
+                "vencido": null,
+                "aVencer": 720000.0,
+                "total": 720000.0,
+                "pct": 14.6
+              },
+              {
+                "nome": "Frigorífico Norte",
+                "vencido": 24000.0,
+                "aVencer": 516000.0,
+                "total": 540000.0,
+                "pct": 11.0
+              },
+              {
+                "nome": "Laticínios Serra",
+                "vencido": null,
+                "aVencer": 310000.0,
+                "total": 310000.0,
+                "pct": 6.3
+              },
+              {
+                "nome": "Pescados do Mar",
+                "vencido": null,
+                "aVencer": 270000.0,
+                "total": 270000.0,
+                "pct": 5.5
+              },
+              {
+                "nome": "Embutidos Real",
+                "vencido": null,
+                "aVencer": 220000.0,
+                "total": 220000.0,
+                "pct": 4.5
+              }
+            ],
+            "vazio": "—"
+          }
+        }
+      ]
+    },
+    {
+      "tipo": "rp-prazos",
+      "id": "prazos",
+      "largura": 12,
+      "rotulo": "Prazos médios",
+      "grupos": [
+        {
+          "rotulo": "A receber",
+          "itens": [
+            {
+              "rotulo": "Prazo médio vencido",
+              "valor": {
+                "valor": 34.0,
+                "unidade": "dias",
+                "casas": 0
+              },
+              "curto": "média de 12 meses 29",
+              "delta": "+5 dias",
+              "deltaRuim": true,
+              "status": "atencao",
+              "explicacao": "Há quantos dias, em média, os títulos vencidos estão sem pagar (média pelo valor de cada título). Subiu de 27 dias em maio para 34 hoje: o vencido está ficando mais velho, e título velho é mais difícil de receber.",
+              "regra": "Contra a média de 12 meses: saudável se estiver melhor ou até 1 dia pior; atenção de 2 a 5 dias pior; crítico mais de 5 dias pior. No recebimento e nos vencidos, pior é ter mais dias; no pagamento, pior é ter menos. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+              "tendencia": {
+                "rotulos": [
+                  "mai-26",
+                  "jun-26",
+                  "jul-26",
+                  "ago-26",
+                  "set-26",
+                  "out-26"
+                ],
+                "real": [
+                  27.0,
+                  29.0,
+                  30.0,
+                  32.0,
+                  33.0,
+                  34.0
+                ],
+                "referencia": [
+                  29.0,
+                  29.0,
+                  29.0,
+                  29.0,
+                  29.0,
+                  29.0
+                ],
+                "unidade": "dias",
+                "casas": 0,
+                "nomes": {
+                  "real": "Prazo médio vencido (out: hoje)",
+                  "referencia": "Média de 12 meses"
+                }
+              },
+              "padrao": "vgx"
+            },
+            {
+              "rotulo": "Prazo médio de recebimento",
+              "valor": {
+                "valor": 31.0,
+                "unidade": "dias",
+                "casas": 0
+              },
+              "curto": "média de 12 meses 28",
+              "delta": "+3 dias",
+              "deltaRuim": true,
+              "status": "atencao",
+              "explicacao": "Quantos dias, em média, a empresa leva para receber uma venda a prazo, da emissão ao pagamento. 3 dias a mais que a média prendem cerca de R$ 690 mil no caixa (cada dia de venda é cerca de R$ 230 mil).",
+              "regra": "Contra a média de 12 meses: saudável se estiver melhor ou até 1 dia pior; atenção de 2 a 5 dias pior; crítico mais de 5 dias pior. No recebimento e nos vencidos, pior é ter mais dias; no pagamento, pior é ter menos. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+              "tendencia": {
+                "rotulos": [
+                  "mai-26",
+                  "jun-26",
+                  "jul-26",
+                  "ago-26",
+                  "set-26",
+                  "out-26"
+                ],
+                "real": [
+                  28.0,
+                  29.0,
+                  30.0,
+                  30.0,
+                  31.0,
+                  31.0
+                ],
+                "referencia": [
+                  28.0,
+                  28.0,
+                  28.0,
+                  28.0,
+                  28.0,
+                  28.0
+                ],
+                "unidade": "dias",
+                "casas": 0,
+                "nomes": {
+                  "real": "Prazo médio de recebimento (out: hoje)",
+                  "referencia": "Média de 12 meses"
+                }
+              },
+              "padrao": "vgx"
             }
           ]
         },
         {
-          "titulo": "Contas a pagar",
-          "total": "em aberto: R$ 4,92 mi",
-          "alerta": "lançado: 58% da média paga",
-          "kpis": [
+          "rotulo": "A pagar",
+          "itens": [
             {
-              "rotulo": "Vencido",
+              "rotulo": "Prazo médio vencido a pagar",
               "valor": {
-                "valor": 46000,
-                "unidade": "brl"
+                "valor": 14.0,
+                "unidade": "dias",
+                "casas": 0
               },
-              "contexto": "0,9% do total"
-            },
-            {
-              "rotulo": "Prazo médio",
-              "valor": {
-                "valor": 24,
-                "unidade": "dias"
-              },
-              "contexto": "média de 12 meses: 26",
-              "status": "atencao"
-            },
-            {
-              "rotulo": "Vence em 7 dias",
-              "valor": {
-                "valor": 530000,
-                "unidade": "brl"
-              },
-              "contexto": "só o que está lançado",
-              "status": "atencao"
-            }
-          ],
-          "rotuloParticipacao": "do total",
-          "idade": [
-            {
-              "rotulo": "A vencer",
-              "valor": {
-                "valor": 4874000,
-                "unidade": "brl"
-              },
-              "participacao": 99.1,
+              "curto": "média de 12 meses 16",
+              "delta": "−2 dias",
+              "deltaRuim": false,
               "status": "saudavel",
-              "soNaBarra": true
+              "explicacao": "Há quantos dias, em média, as contas vencidas da empresa estão sem pagar (média pelo valor). São R$ 46 mil vencidos, quase tudo com até 30 dias.",
+              "regra": "Contra a média de 12 meses: saudável se estiver melhor ou até 1 dia pior; atenção de 2 a 5 dias pior; crítico mais de 5 dias pior. No recebimento e nos vencidos, pior é ter mais dias; no pagamento, pior é ter menos. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+              "tendencia": {
+                "rotulos": [
+                  "mai-26",
+                  "jun-26",
+                  "jul-26",
+                  "ago-26",
+                  "set-26",
+                  "out-26"
+                ],
+                "real": [
+                  15.0,
+                  17.0,
+                  16.0,
+                  18.0,
+                  15.0,
+                  14.0
+                ],
+                "referencia": [
+                  16.0,
+                  16.0,
+                  16.0,
+                  16.0,
+                  16.0,
+                  16.0
+                ],
+                "unidade": "dias",
+                "casas": 0,
+                "nomes": {
+                  "real": "Prazo médio vencido a pagar (out: hoje)",
+                  "referencia": "Média de 12 meses"
+                }
+              },
+              "padrao": "vgx"
             },
             {
-              "rotulo": "1 a 30 dias",
+              "rotulo": "Prazo médio de pagamento",
               "valor": {
-                "valor": 40000,
-                "unidade": "brl"
+                "valor": 24.0,
+                "unidade": "dias",
+                "casas": 0
               },
-              "participacao": 0.8,
-              "status": "atencao"
-            },
-            {
-              "rotulo": "31 a 60",
-              "valor": {
-                "valor": 4000,
-                "unidade": "brl"
+              "curto": "média de 12 meses 26",
+              "delta": "−2 dias",
+              "deltaRuim": true,
+              "status": "atencao",
+              "explicacao": "Quantos dias, em média, a empresa leva para pagar os fornecedores, da compra ao pagamento. Pagar 2 dias mais cedo que a média tira dinheiro do caixa e, com o recebimento mais lento, o dinheiro fica mais tempo preso.",
+              "regra": "Contra a média de 12 meses: saudável se estiver melhor ou até 1 dia pior; atenção de 2 a 5 dias pior; crítico mais de 5 dias pior. No recebimento e nos vencidos, pior é ter mais dias; no pagamento, pior é ter menos. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+              "tendencia": {
+                "rotulos": [
+                  "mai-26",
+                  "jun-26",
+                  "jul-26",
+                  "ago-26",
+                  "set-26",
+                  "out-26"
+                ],
+                "real": [
+                  26.0,
+                  25.0,
+                  25.0,
+                  24.0,
+                  24.0,
+                  24.0
+                ],
+                "referencia": [
+                  26.0,
+                  26.0,
+                  26.0,
+                  26.0,
+                  26.0,
+                  26.0
+                ],
+                "unidade": "dias",
+                "casas": 0,
+                "nomes": {
+                  "real": "Prazo médio de pagamento (out: hoje)",
+                  "referencia": "Média de 12 meses"
+                }
               },
-              "participacao": 0.1,
-              "status": "critico"
-            },
-            {
-              "rotulo": "61 a 90",
-              "valor": {
-                "valor": 2000,
-                "unidade": "brl"
-              },
-              "participacao": 0,
-              "status": "critico"
-            },
-            {
-              "rotulo": "Mais de 90",
-              "valor": {
-                "valor": 0,
-                "unidade": "brl"
-              },
-              "participacao": 0,
-              "status": "critico"
-            }
-          ],
-          "maiores": [
-            {
-              "nome": "Frigorífico Boi Bom",
-              "valor": {
-                "valor": 1060000,
-                "unidade": "brl"
-              },
-              "participacao": 21.5
-            },
-            {
-              "nome": "Avícola Sertão",
-              "valor": {
-                "valor": 720000,
-                "unidade": "brl"
-              },
-              "participacao": 14.6
-            },
-            {
-              "nome": "Frigorífico Norte",
-              "valor": {
-                "valor": 540000,
-                "unidade": "brl"
-              },
-              "participacao": 11,
-              "etiqueta": "vencido"
-            },
-            {
-              "nome": "Laticínios Serra",
-              "valor": {
-                "valor": 310000,
-                "unidade": "brl"
-              },
-              "participacao": 6.3
-            },
-            {
-              "nome": "Pescados do Mar",
-              "valor": {
-                "valor": 270000,
-                "unidade": "brl"
-              },
-              "participacao": 5.5
-            },
-            {
-              "nome": "Embutidos Real",
-              "valor": {
-                "valor": 220000,
-                "unidade": "brl"
-              },
-              "participacao": 4.5
+              "padrao": "vgx"
             }
           ]
         }
       ]
     },
     {
-      "id": "quem-cobrar",
-      "tipo": "tabela",
-      "filtros": [
-        {
-          "coluna": 3,
-          "rotulo": "Chance",
-          "todos": "Todas as chances"
-        },
-        {
-          "coluna": 4,
-          "rotulo": "Vendedor",
-          "todos": "Todos os vendedores"
-        }
-      ],
-      "largura": 7,
-      "titulo": "Quem cobrar hoje",
-      "subtitulo": "Maiores vencidos. A chance de receber vem do histórico de pagamento de cada cliente.",
-      "colunas": [
-        {
-          "rotulo": "Cliente"
-        },
-        {
-          "rotulo": "Vencido"
-        },
-        {
-          "rotulo": "Atraso"
-        },
-        {
-          "rotulo": "Chance",
-          "alinhar": "esquerda"
-        },
-        {
-          "rotulo": "Vendedor",
-          "alinhar": "esquerda",
-          "ocultarNoCelular": true
-        }
-      ],
-      "linhas": [
-        {
-          "celulas": [
-            {
-              "valor": "Mercantil Aurora",
-              "etiqueta": "parou de comprar",
-              "tomEtiqueta": "vermelho"
-            },
-            {
-              "valor": {
-                "valor": 58200,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 12,
-                "unidade": "dias"
-              },
-              "fundo": "saudavel"
-            },
-            {
-              "pill": {
-                "status": "atencao",
-                "rotulo": "Média"
-              },
-              "ordem": 2
-            },
-            {
-              "valor": "Diego"
-            }
-          ]
-        },
-        {
-          "celulas": [
-            {
-              "valor": "Distribuidora Vale Verde"
-            },
-            {
-              "valor": {
-                "valor": 41700,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 19,
-                "unidade": "dias"
-              },
-              "fundo": "saudavel"
-            },
-            {
-              "pill": {
-                "status": "saudavel",
-                "rotulo": "Alta"
-              },
-              "ordem": 3
-            },
-            {
-              "valor": "Bruno"
-            }
-          ]
-        },
-        {
-          "celulas": [
-            {
-              "valor": "Rede Bom Preço Sul",
-              "etiqueta": "parou de comprar",
-              "tomEtiqueta": "vermelho"
-            },
-            {
-              "valor": {
-                "valor": 36400,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 27,
-                "unidade": "dias"
-              },
-              "fundo": "saudavel"
-            },
-            {
-              "pill": {
-                "status": "atencao",
-                "rotulo": "Média"
-              },
-              "ordem": 2
-            },
-            {
-              "valor": "Fábio"
-            }
-          ]
-        },
-        {
-          "celulas": [
-            {
-              "valor": "Atacadão Nordeste"
-            },
-            {
-              "valor": {
-                "valor": 33900,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 8,
-                "unidade": "dias"
-              },
-              "fundo": "saudavel"
-            },
-            {
-              "pill": {
-                "status": "saudavel",
-                "rotulo": "Alta"
-              },
-              "ordem": 3
-            },
-            {
-              "valor": "Ana"
-            }
-          ]
-        },
-        {
-          "celulas": [
-            {
-              "valor": "Supermercado Primavera",
-              "etiqueta": "parou de comprar",
-              "tomEtiqueta": "vermelho"
-            },
-            {
-              "valor": {
-                "valor": 28100,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 44,
-                "unidade": "dias"
-              },
-              "fundo": "atencao"
-            },
-            {
-              "pill": {
-                "status": "critico",
-                "rotulo": "Baixa"
-              },
-              "ordem": 1
-            },
-            {
-              "valor": "Bruno"
-            }
-          ]
-        },
-        {
-          "celulas": [
-            {
-              "valor": "Restaurante Mar Aberto"
-            },
-            {
-              "valor": {
-                "valor": 21400,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 35,
-                "unidade": "dias"
-              },
-              "fundo": "atencao"
-            },
-            {
-              "pill": {
-                "status": "atencao",
-                "rotulo": "Média"
-              },
-              "ordem": 2
-            },
-            {
-              "valor": "Fábio"
-            }
-          ]
-        },
-        {
-          "celulas": [
-            {
-              "valor": "Padaria Trigo Fino"
-            },
-            {
-              "valor": {
-                "valor": 12600,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 63,
-                "unidade": "dias"
-              },
-              "fundo": "critico"
-            },
-            {
-              "pill": {
-                "status": "critico",
-                "rotulo": "Baixa"
-              },
-              "ordem": 1
-            },
-            {
-              "valor": "Elisa"
-            }
-          ]
-        },
-        {
-          "celulas": [
-            {
-              "valor": "Mercado São Jorge"
-            },
-            {
-              "valor": {
-                "valor": 9800,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 97,
-                "unidade": "dias"
-              },
-              "fundo": "critico"
-            },
-            {
-              "valor": "sem histórico",
-              "tom": "apagado"
-            },
-            {
-              "valor": "Diego"
-            }
-          ]
-        }
-      ],
-      "vazio": "Nenhum título vencido com esses filtros."
-    },
-    {
-      "id": "pagar-semana",
-      "tipo": "barras-horizontais",
-      "largura": 5,
-      "titulo": "A pagar por semana",
-      "subtitulo": "Próximas 4 semanas, só o que está lançado",
-      "escala": {
-        "unidade": "brl"
-      },
-      "itens": [
-        {
-          "rotulo": "Semana 1",
-          "sub": "13/10 a 19/10",
-          "valor": 530000,
-          "status": "saudavel"
-        },
-        {
-          "rotulo": "Semana 2",
-          "sub": "20/10 a 26/10",
-          "valor": 400000,
-          "status": "saudavel"
-        },
-        {
-          "rotulo": "Semana 3",
-          "sub": "27/10 a 02/11",
-          "valor": 560000,
-          "status": "saudavel"
-        },
-        {
-          "rotulo": "Semana 4",
-          "sub": "03/11 a 09/11",
-          "valor": 2010000,
-          "status": "critico"
-        }
-      ],
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "Semana 4 (03/11 a 09/11): R$ 2,01 mi a pagar",
-            "destaque": true
-          },
-          {
-            "texto": ", a maior das quatro. É mais do que o saldo de hoje."
-          }
-        ]
-      }
-    },
-    {
-      "id": "inadimplencia-safra",
-      "tipo": "tabela",
-      "ordenar": false,
-      "variante": "calor",
+      "id": "safra",
       "largura": 7,
       "titulo": "Inadimplência por mês de vencimento",
-      "subtitulo": "Percentual que ainda estava em aberto 15, 30, 60 e 90 dias depois do vencimento. Compara meses na mesma idade.",
-      "explicacao": "Para cada mês de vencimento, mostra quanto ainda estava em aberto um tempo fixo depois. Assim um mês recente não parece pior só porque ainda não deu tempo de os clientes pagarem.",
-      "nota": "Títulos de setembro estavam 12,6% em aberto 15 dias depois do vencimento; os de abril, 9,8%. A piora é real, não efeito de os meses recentes serem mais novos.",
+      "explicacaoSimples": "Cada linha é um mês de contas que venceram. As colunas dizem quanto ainda faltava receber 15, 30, 60 e 90 dias depois. Comparar a mesma coluna de cima para baixo mostra se os clientes estão pagando pior com o tempo.",
+      "explicacao": "Para cada mês de vencimento, quanto ainda estava em aberto um tempo fixo depois (15, 30, 60 e 90 dias). Assim um mês recente não parece pior só porque ainda não deu tempo de os clientes pagarem. O traço (—) é o mês que ainda não chegou nessa idade.",
+      "regra": "Cada célula contra a média dos últimos 12 meses na mesma idade: azul até a média; laranja até 15% acima; vermelho mais de 15% acima. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "tipo": "rp-safra",
       "colunas": [
-        {
-          "rotulo": "Mês de vencimento"
-        },
-        {
-          "rotulo": "15 dias depois",
-          "alinhar": "centro"
-        },
-        {
-          "rotulo": "30 dias",
-          "alinhar": "centro"
-        },
-        {
-          "rotulo": "60 dias",
-          "alinhar": "centro"
-        },
-        {
-          "rotulo": "90 dias",
-          "alinhar": "centro"
-        }
+        "Mês de vencimento",
+        "15 dias depois",
+        "30 dias",
+        "60 dias",
+        "90 dias"
       ],
       "linhas": [
         {
+          "mes": "abr-26",
           "celulas": [
             {
-              "valor": "abr-26"
+              "valor": 9.8,
+              "status": "saudavel"
             },
             {
-              "valor": {
-                "valor": 9.8,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "saudavel"
+              "valor": 5.2,
+              "status": "saudavel"
             },
             {
-              "valor": {
-                "valor": 5.2,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "saudavel"
+              "valor": 3.1,
+              "status": "saudavel"
             },
             {
-              "valor": {
-                "valor": 3.1,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "saudavel"
-            },
-            {
-              "valor": {
-                "valor": 2.4,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "saudavel"
+              "valor": 2.4,
+              "status": "saudavel"
             }
           ]
         },
         {
+          "mes": "mai-26",
           "celulas": [
             {
-              "valor": "mai-26"
+              "valor": 10.4,
+              "status": "atencao"
             },
             {
-              "valor": {
-                "valor": 10.4,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "atencao"
+              "valor": 5.6,
+              "status": "atencao"
             },
             {
-              "valor": {
-                "valor": 5.6,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "atencao"
+              "valor": 3.5,
+              "status": "saudavel"
             },
             {
-              "valor": {
-                "valor": 3.5,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "saudavel"
-            },
-            {
-              "valor": {
-                "valor": 2.7,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "atencao"
+              "valor": 2.7,
+              "status": "atencao"
             }
           ]
         },
         {
+          "mes": "jun-26",
           "celulas": [
             {
-              "valor": "jun-26"
+              "valor": 11.2,
+              "status": "atencao"
             },
             {
-              "valor": {
-                "valor": 11.2,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "atencao"
+              "valor": 6.1,
+              "status": "atencao"
             },
             {
-              "valor": {
-                "valor": 6.1,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "atencao"
+              "valor": 3.9,
+              "status": "atencao"
             },
             {
-              "valor": {
-                "valor": 3.9,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "atencao"
-            },
-            {
-              "valor": {
-                "valor": 3,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "critico"
+              "valor": 3.0,
+              "status": "critico"
             }
           ]
         },
         {
+          "mes": "jul-26",
           "celulas": [
             {
-              "valor": "jul-26"
+              "valor": 11.6,
+              "status": "critico"
             },
             {
-              "valor": {
-                "valor": 11.6,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "critico"
+              "valor": 6.5,
+              "status": "critico"
             },
             {
-              "valor": {
-                "valor": 6.5,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "critico"
+              "valor": 4.2,
+              "status": "critico"
             },
             {
-              "valor": {
-                "valor": 4.2,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "critico"
-            },
-            {
-              "valor": "ainda não",
-              "tom": "apagado"
+              "valor": null,
+              "status": null
             }
           ]
         },
         {
+          "mes": "ago-26",
           "celulas": [
             {
-              "valor": "ago-26"
+              "valor": 12.1,
+              "status": "critico"
             },
             {
-              "valor": {
-                "valor": 12.1,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "critico"
+              "valor": 6.9,
+              "status": "critico"
             },
             {
-              "valor": {
-                "valor": 6.9,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "critico"
+              "valor": null,
+              "status": null
             },
             {
-              "valor": "ainda não",
-              "tom": "apagado"
-            },
-            {
-              "valor": "ainda não",
-              "tom": "apagado"
+              "valor": null,
+              "status": null
             }
           ]
         },
         {
+          "mes": "set-26",
           "celulas": [
             {
-              "valor": "set-26"
+              "valor": 12.6,
+              "status": "critico"
             },
             {
-              "valor": {
-                "valor": 12.6,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "fundo": "critico"
+              "valor": null,
+              "status": null
             },
             {
-              "valor": "ainda não",
-              "tom": "apagado"
+              "valor": null,
+              "status": null
             },
             {
-              "valor": "ainda não",
-              "tom": "apagado"
-            },
-            {
-              "valor": "ainda não",
-              "tom": "apagado"
+              "valor": null,
+              "status": null
             }
           ]
+        }
+      ],
+      "media": {
+        "rotulo": "Média de 12 meses",
+        "valores": [
+          10.0,
+          5.5,
+          3.5,
+          2.6
+        ]
+      },
+      "vazio": "—",
+      "vazioDica": "Ainda não chegou nessa idade",
+      "legenda": [
+        {
+          "status": "saudavel",
+          "rotulo": "Até a média"
+        },
+        {
+          "status": "atencao",
+          "rotulo": "Até 15% acima"
+        },
+        {
+          "status": "critico",
+          "rotulo": "Mais de 15% acima"
+        }
+      ],
+      "leitura": [
+        {
+          "texto": "Cada mês vence pior que o anterior",
+          "destaque": true
+        },
+        {
+          "texto": ": 15 dias depois do vencimento, 12,6% de setembro ainda estava em aberto, contra 9,8% de abril. Como a comparação é na mesma idade, a piora é real."
         }
       ]
     },
     {
-      "id": "inadimplencia-12-meses",
-      "tipo": "graficos",
+      "id": "inad12",
       "largura": 5,
       "titulo": "Inadimplência em 12 meses",
-      "subtitulo": "Vencido sobre a carteira no último dia de cada mês, recalculado pelos títulos",
-      "graficos": [
-        {
-          "grafico": {
-            "tipo": "linhas",
-            "unidade": "pct",
-            "casas": 0,
-            "rotulos": [
-              "out-25",
-              "nov-25",
-              "dez-25",
-              "jan-26",
-              "fev-26",
-              "mar-26",
-              "abr-26",
-              "mai-26",
-              "jun-26",
-              "jul-26",
-              "ago-26",
-              "set-26"
-            ],
-            "titulos": [
-              "out-25",
-              "nov-25",
-              "dez-25",
-              "jan-26",
-              "fev-26",
-              "mar-26",
-              "abr-26",
-              "mai-26",
-              "jun-26",
-              "jul-26",
-              "ago-26",
-              "set-26"
-            ],
-            "piso": 0,
-            "series": [
-              {
-                "nome": "Vencido sobre a carteira",
-                "valores": [5, 5.1, 5.3, 5.2, 5.1, 5.4, 5.6, 6, 6.4, 6.9, 7.1, 7.4],
-                "estilo": "principal"
-              }
-            ],
-            "referencia": {
-              "valor": 5.9,
-              "rotulo": "média de 12 meses 5,9%"
-            },
-            "marcadores": [
-              {
-                "serie": 0,
-                "i": 11,
-                "rotulo": "7,4%"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "idade-vencidos",
-      "tipo": "graficos",
-      "largura": 12,
-      "titulo": "Idade dos vencidos mês a mês",
-      "subtitulo": "Vencido no fim de cada mês por faixa de atraso",
-      "graficos": [
-        {
-          "grafico": {
-            "tipo": "empilhado",
-            "unidade": "brl",
-            "paleta": "atraso",
-            "rotulos": [
-              "out-25",
-              "nov-25",
-              "dez-25",
-              "jan-26",
-              "fev-26",
-              "mar-26",
-              "abr-26",
-              "mai-26",
-              "jun-26",
-              "jul-26",
-              "ago-26",
-              "set-26"
-            ],
-            "series": [
-              {
-                "nome": "1 a 15 dias",
-                "valores": [
-                  155000, 157000, 161000, 156000, 152000, 159000, 163000, 170000, 176000, 187000, 191000,
-                  195000
-                ]
-              },
-              {
-                "nome": "16 a 30",
-                "valores": [
-                  86000, 88000, 91000, 89000, 87000, 93000, 96000, 101000, 106000, 113000, 117000, 121000
-                ]
-              },
-              {
-                "nome": "31 a 60",
-                "valores": [
-                  52000, 55000, 58000, 59000, 59000, 65000, 69000, 75000, 81000, 89000, 94000, 100000
-                ]
-              },
-              {
-                "nome": "61 a 90",
-                "valores": [
-                  28000, 29000, 31000, 31000, 31000, 34000, 36000, 39000, 43000, 47000, 50000, 53000
-                ]
-              },
-              {
-                "nome": "Mais de 90",
-                "valores": [
-                  24000, 26000, 29000, 30000, 30000, 34000, 37000, 41000, 45000, 50000, 54000, 58000
-                ]
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "ciclo-caixa",
-      "tipo": "ciclo-caixa",
-      "largura": 7,
-      "titulo": "Ciclo de caixa",
-      "subtitulo": "Quanto tempo o dinheiro fica preso entre comprar, vender e receber",
-      "explicacao": "Dias de estoque mais dias para receber, menos dias para pagar. É o tempo em que o dinheiro da empresa fica preso na operação.",
-      "linhas": [
-        {
-          "rotulo": "Compra → venda → recebe",
-          "trechos": [
-            {
-              "rotulo": "Estoque 15 d",
-              "de": 0,
-              "ate": 15,
-              "estilo": "estoque"
-            },
-            {
-              "rotulo": "Recebimento 31 d",
-              "de": 15,
-              "ate": 46,
-              "estilo": "recebimento"
-            }
-          ]
-        },
-        {
-          "rotulo": "Compra → paga",
-          "trechos": [
-            {
-              "rotulo": "Pagamento 24 d",
-              "de": 0,
-              "ate": 24,
-              "estilo": "pagamento"
-            }
-          ]
-        },
-        {
-          "rotulo": "Dinheiro preso",
-          "trechos": [
-            {
-              "rotulo": "22 dias",
-              "de": 24,
-              "ate": 46,
-              "estilo": "preso"
-            }
-          ]
-        }
-      ],
-      "rodape": [
-        [
-          {
-            "texto": "Eram "
-          },
-          {
-            "texto": "17 dias",
-            "destaque": true
-          },
-          {
-            "texto": " em março; hoje "
-          },
-          {
-            "texto": "22",
-            "destaque": true
-          }
-        ],
-        [
-          {
-            "texto": "Cada dia a menos libera cerca de "
-          },
-          {
-            "texto": "R$ 230 mil",
-            "destaque": true
-          }
-        ]
-      ],
-      "grafico": {
-        "tipo": "linhas",
-        "unidade": "dias",
+      "explicacaoSimples": "De cada R$ 100 que os clientes devem, quanto já passou do dia de pagar, mês a mês. Se a linha sobe, a empresa está recebendo pior. O tracejado é o normal dos últimos 12 meses.",
+      "explicacao": "Vencido sobre a carteira no último dia de cada mês, recalculado pelos títulos; em outubro, o de hoje (12/10). O tracejado é a média dos 12 meses fechados (5,9%).",
+      "regra": "Contra a média de 12 meses: saudável até 0,5 p.p. acima; atenção de 0,5 a 2 p.p. acima; crítico mais de 2 p.p. acima. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "status": "atencao",
+      "tipo": "rp-inad12",
+      "serie": {
         "rotulos": [
           "out-25",
           "nov-25",
@@ -1285,7 +1071,8 @@
           "jun-26",
           "jul-26",
           "ago-26",
-          "set-26"
+          "set-26",
+          "out-26"
         ],
         "titulos": [
           "out-25",
@@ -1299,190 +1086,677 @@
           "jun-26",
           "jul-26",
           "ago-26",
-          "set-26"
+          "set-26",
+          "out-26 · até 12/10"
         ],
-        "series": [
+        "valores": [
+          5.0,
+          5.1,
+          5.3,
+          5.2,
+          5.1,
+          5.4,
+          5.6,
+          6.0,
+          6.4,
+          6.9,
+          7.1,
+          7.4,
+          7.4
+        ],
+        "unidade": "pct",
+        "casas": 1,
+        "nome": "Vencido sobre a carteira",
+        "media": {
+          "valor": 5.875,
+          "nome": "Média",
+          "rotulo": "5,9%",
+          "nomeDica": "Média de 12 meses"
+        },
+        "marcos": [
           {
-            "nome": "Pagamento",
-            "valores": [25, 24, 25, 25, 24, 24, 25, 24, 24, 24, 24, 24],
-            "estilo": "secundaria",
-            "rotuloFim": "Pagamento, 24 d"
-          },
-          {
-            "nome": "Recebimento",
-            "valores": [26, 26, 27, 26, 26, 26, 27, 28, 29, 30, 30, 31],
-            "estilo": "principal",
-            "rotuloFim": "Recebimento, 31 d"
+            "i": 0,
+            "rotulo": "5,0%",
+            "embaixo": true
           }
         ],
-        "marcadores": [
+        "piso": 0.0
+      },
+      "legenda": {
+        "fechado": "Fim do mês",
+        "atual": "Outubro, até 12/10",
+        "media": "Média"
+      },
+      "leitura": [
+        {
+          "texto": "Subiu todo mês desde março",
+          "destaque": true
+        },
+        {
+          "texto": ": de 5,4% para 7,4% em setembro, 1,5 p.p. acima da média de 12 meses. Em outubro, até agora, ficou em 7,4%."
+        }
+      ]
+    },
+    {
+      "id": "idade",
+      "largura": 12,
+      "titulo": "Idade dos vencidos mês a mês",
+      "explicacaoSimples": "Cada coluna é o tamanho da conta atrasada no fim do mês. Quanto mais vermelho em cima, mais dinheiro parado há muito tempo, e mais difícil de receber.",
+      "explicacao": "Vencido no último dia de cada mês, por faixa de atraso: embaixo o mais recente (1 a 30 dias, laranja), em cima o mais antigo (mais de 90 dias, vermelho escuro). As mesmas faixas e cores dos quadros do Contas a receber. O número em cima é o total vencido no mês.",
+      "tipo": "rp-idade",
+      "rotulos": [
+        "out-25",
+        "nov-25",
+        "dez-25",
+        "jan-26",
+        "fev-26",
+        "mar-26",
+        "abr-26",
+        "mai-26",
+        "jun-26",
+        "jul-26",
+        "ago-26",
+        "set-26"
+      ],
+      "series": [
+        {
+          "id": "1-30",
+          "nome": "1 a 30 dias",
+          "tom": "warn",
+          "valores": [
+            241000.0,
+            245000.0,
+            252000.0,
+            245000.0,
+            239000.0,
+            252000.0,
+            259000.0,
+            271000.0,
+            282000.0,
+            300000.0,
+            308000.0,
+            316000.0
+          ],
+          "participacoes": [
+            69.9,
+            69.0,
+            68.1,
+            67.1,
+            66.6,
+            65.5,
+            64.6,
+            63.6,
+            62.5,
+            61.7,
+            60.9,
+            60.0
+          ]
+        },
+        {
+          "id": "31-60",
+          "nome": "31 a 60 dias",
+          "tom": "c1",
+          "valores": [
+            52000.0,
+            55000.0,
+            58000.0,
+            59000.0,
+            59000.0,
+            65000.0,
+            69000.0,
+            75000.0,
+            81000.0,
+            89000.0,
+            94000.0,
+            100000.0
+          ],
+          "participacoes": [
+            15.1,
+            15.5,
+            15.7,
+            16.2,
+            16.4,
+            16.9,
+            17.2,
+            17.6,
+            18.0,
+            18.3,
+            18.6,
+            19.0
+          ]
+        },
+        {
+          "id": "61-90",
+          "nome": "61 a 90 dias",
+          "tom": "c2",
+          "valores": [
+            28000.0,
+            29000.0,
+            31000.0,
+            31000.0,
+            31000.0,
+            34000.0,
+            36000.0,
+            39000.0,
+            43000.0,
+            47000.0,
+            50000.0,
+            53000.0
+          ],
+          "participacoes": [
+            8.1,
+            8.2,
+            8.4,
+            8.5,
+            8.6,
+            8.8,
+            9.0,
+            9.2,
+            9.5,
+            9.7,
+            9.9,
+            10.1
+          ]
+        },
+        {
+          "id": "mais-90",
+          "nome": "Mais de 90 dias",
+          "tom": "c3",
+          "valores": [
+            24000.0,
+            26000.0,
+            29000.0,
+            30000.0,
+            30000.0,
+            34000.0,
+            37000.0,
+            41000.0,
+            45000.0,
+            50000.0,
+            54000.0,
+            58000.0
+          ],
+          "participacoes": [
+            7.0,
+            7.3,
+            7.8,
+            8.2,
+            8.4,
+            8.8,
+            9.2,
+            9.6,
+            10.0,
+            10.3,
+            10.7,
+            11.0
+          ]
+        }
+      ],
+      "totais": [
+        345000.0,
+        355000.0,
+        370000.0,
+        365000.0,
+        359000.0,
+        385000.0,
+        401000.0,
+        426000.0,
+        451000.0,
+        486000.0,
+        506000.0,
+        527000.0
+      ],
+      "rotuloTotal": "Total vencido",
+      "leitura": [
+        {
+          "texto": "O vencido cresceu 53% em 12 meses",
+          "destaque": true
+        },
+        {
+          "texto": " (de R$ 345 mil para R$ 527 mil), e o que tem mais de 60 dias mais que dobrou (R$ 52 mil → R$ 111 mil)."
+        }
+      ]
+    },
+    {
+      "id": "ciclo",
+      "largura": 12,
+      "titulo": "Ciclo de caixa",
+      "explicacaoSimples": "A empresa paga o fornecedor, guarda a mercadoria, vende e só depois recebe. O \"dinheiro preso\" é o tempo entre pagar e receber: quanto menor, menos dinheiro a empresa precisa ter parado para girar.",
+      "explicacao": "Dias em trânsito, quando houver, mais dias de estoque mais dias para receber, menos dias para pagar: o tempo em que o dinheiro da empresa fica preso entre comprar, vender e receber. Os dias de estoque são a cobertura média do Estoque.",
+      "tipo": "rp-ciclo",
+      "legenda": {
+        "fechado": "Mês fechado",
+        "atual": "Outubro, até 12/10"
+      },
+      "hoje": {
+        "titulo": "Hoje, em dias",
+        "apoio": "trânsito + estoque + receber − pagar",
+        "linhas": [
           {
-            "serie": 1,
-            "i": 5,
-            "rotulo": "26 dias"
+            "rotulo": "Trânsito → estoque → recebimento",
+            "etapas": [
+              {
+                "tom": "transito",
+                "de": 0.0,
+                "ate": 7.0,
+                "rotulo": "Trânsito 7 d",
+                "curto": "7 d"
+              },
+              {
+                "tom": "estoque",
+                "de": 7.0,
+                "ate": 27.0,
+                "rotulo": "Estoque 20 d",
+                "curto": "20 d"
+              },
+              {
+                "tom": "recebimento",
+                "de": 27.0,
+                "ate": 58.0,
+                "rotulo": "Recebimento 31 d",
+                "curto": "31 d"
+              }
+            ]
+          },
+          {
+            "rotulo": "Compra → paga",
+            "etapas": [
+              {
+                "tom": "pagamento",
+                "de": 0.0,
+                "ate": 24.0,
+                "rotulo": "Pagamento 24 d",
+                "curto": "24 d"
+              }
+            ]
+          },
+          {
+            "rotulo": "Dinheiro preso",
+            "etapas": [
+              {
+                "tom": "preso",
+                "de": 24.0,
+                "ate": 58.0,
+                "rotulo": "34 dias",
+                "curto": "34 d"
+              }
+            ]
+          }
+        ],
+        "leitura": [
+          {
+            "texto": "O dinheiro fica preso 34 dias",
+            "destaque": true
+          },
+          {
+            "texto": " (7 + 20 + 31 − 24)."
+          }
+        ]
+      },
+      "mensal": {
+        "titulo": "Dinheiro preso, mês a mês",
+        "apoio": "dias",
+        "serie": {
+          "rotulos": [
+            "out-25",
+            "nov-25",
+            "dez-25",
+            "jan-26",
+            "fev-26",
+            "mar-26",
+            "abr-26",
+            "mai-26",
+            "jun-26",
+            "jul-26",
+            "ago-26",
+            "set-26",
+            "out-26"
+          ],
+          "titulos": [
+            "out-25",
+            "nov-25",
+            "dez-25",
+            "jan-26",
+            "fev-26",
+            "mar-26",
+            "abr-26",
+            "mai-26",
+            "jun-26",
+            "jul-26",
+            "ago-26",
+            "set-26",
+            "out-26 · até 12/10"
+          ],
+          "valores": [
+            17.0,
+            17.0,
+            18.0,
+            17.0,
+            17.0,
+            17.0,
+            19.0,
+            20.0,
+            23.0,
+            24.0,
+            26.0,
+            27.0,
+            34.0
+          ],
+          "unidade": "dias",
+          "casas": 0,
+          "nome": "Dinheiro preso",
+          "marcos": [
+            {
+              "i": 5,
+              "rotulo": "17 dias",
+              "embaixo": true
+            }
+          ]
+        },
+        "leitura": [
+          {
+            "texto": "Eram 17 dias em março. Hoje são 34. ",
+            "destaque": true
+          },
+          {
+            "texto": "Cada dia a menos libera cerca de R$ 230 mil."
           }
         ]
       }
     },
     {
-      "id": "limite-credito",
-      "tipo": "tabela",
-      "largura": 5,
-      "titulo": "Clientes acima do limite de crédito",
-      "subtitulo": "Em aberto contra o limite cadastrado no ERP",
-      "nota": "Cliente sem limite cadastrado fica fora da lista.",
+      "tipo": "rp-modulo",
+      "id": "modulo-distribuidora",
+      "largura": 12,
+      "rotulo": "Módulo Distribuidora",
+      "texto": "Cliente a cliente, vendedor e limite de crédito: só aparecem para quem tem o módulo Distribuidora."
+    },
+    {
+      "id": "cobrar",
+      "largura": 6,
+      "titulo": "Quem cobrar hoje",
+      "explicacaoSimples": "É a lista de ligações do dia: quem deve mais aparece primeiro. Comece por quem deve muito e tem chance alta de pagar; quem parou de comprar precisa de mais atenção.",
+      "explicacao": "Os maiores vencidos, do maior para o menor. A chance de receber vem do histórico de pagamento de cada cliente: Alta paga quase sempre depois de cobrado; Baixa costuma atrasar mais de 60 dias. \"Parou de comprar\" é cliente sem pedido há mais de 60 dias, que tem menos motivo para pagar.",
+      "tipo": "rp-cobrar",
+      "primeiras": 6,
       "colunas": [
+        "Cliente",
+        "Vencido",
+        "Atraso",
+        "Chance",
+        "Vendedor"
+      ],
+      "legenda": {
+        "rotulo": "Chance de receber:",
+        "itens": [
+          {
+            "status": "saudavel",
+            "rotulo": "Alta"
+          },
+          {
+            "status": "atencao",
+            "rotulo": "Média"
+          },
+          {
+            "status": "critico",
+            "rotulo": "Baixa"
+          }
+        ]
+      },
+      "linhas": [
         {
-          "rotulo": "Cliente"
+          "nome": "Mercantil Aurora",
+          "motivo": "parou de comprar",
+          "vencido": 58200.0,
+          "atraso": 12,
+          "chance": "Média",
+          "chanceStatus": "atencao",
+          "vendedor": "Diego"
         },
         {
-          "rotulo": "Limite"
+          "nome": "Distribuidora Vale Verde",
+          "motivo": null,
+          "vencido": 41700.0,
+          "atraso": 19,
+          "chance": "Alta",
+          "chanceStatus": "saudavel",
+          "vendedor": "Bruno"
         },
         {
-          "rotulo": "Em aberto"
+          "nome": "Rede Bom Preço Sul",
+          "motivo": "parou de comprar",
+          "vencido": 36400.0,
+          "atraso": 27,
+          "chance": "Média",
+          "chanceStatus": "atencao",
+          "vendedor": "Fábio"
         },
         {
-          "rotulo": "Excesso"
+          "nome": "Atacadão Nordeste",
+          "motivo": null,
+          "vencido": 33900.0,
+          "atraso": 8,
+          "chance": "Alta",
+          "chanceStatus": "saudavel",
+          "vendedor": "Ana"
+        },
+        {
+          "nome": "Supermercado Primavera",
+          "motivo": "parou de comprar",
+          "vencido": 28100.0,
+          "atraso": 44,
+          "chance": "Baixa",
+          "chanceStatus": "critico",
+          "vendedor": "Bruno"
+        },
+        {
+          "nome": "Restaurante Mar Aberto",
+          "motivo": null,
+          "vencido": 21400.0,
+          "atraso": 35,
+          "chance": "Média",
+          "chanceStatus": "atencao",
+          "vendedor": "Fábio"
+        },
+        {
+          "nome": "Padaria Trigo Fino",
+          "motivo": null,
+          "vencido": 12600.0,
+          "atraso": 63,
+          "chance": "Baixa",
+          "chanceStatus": "critico",
+          "vendedor": "Elisa"
+        },
+        {
+          "nome": "Mercado São Jorge",
+          "motivo": null,
+          "vencido": 9800.0,
+          "atraso": 97,
+          "chance": "sem histórico",
+          "chanceStatus": null,
+          "vendedor": "Diego"
+        },
+        {
+          "nome": "Empório Santa Luzia",
+          "motivo": null,
+          "vencido": 9100.0,
+          "atraso": 22,
+          "chance": "Alta",
+          "chanceStatus": "saudavel",
+          "vendedor": "Ana"
+        },
+        {
+          "nome": "Churrascaria Fogo Alto",
+          "motivo": null,
+          "vencido": 8700.0,
+          "atraso": 51,
+          "chance": "Média",
+          "chanceStatus": "atencao",
+          "vendedor": "Carla"
+        },
+        {
+          "nome": "Mercearia do Porto",
+          "motivo": null,
+          "vencido": 8200.0,
+          "atraso": 9,
+          "chance": "Alta",
+          "chanceStatus": "saudavel",
+          "vendedor": "Elisa"
+        },
+        {
+          "nome": "Supermercado Avenida",
+          "motivo": "parou de comprar",
+          "vencido": 7600.0,
+          "atraso": 38,
+          "chance": "Média",
+          "chanceStatus": "atencao",
+          "vendedor": "Bruno"
+        },
+        {
+          "nome": "Lanchonete Ponto Certo",
+          "motivo": null,
+          "vencido": 7100.0,
+          "atraso": 74,
+          "chance": "Baixa",
+          "chanceStatus": "critico",
+          "vendedor": "Diego"
+        },
+        {
+          "nome": "Hotel Serra Azul",
+          "motivo": null,
+          "vencido": 6500.0,
+          "atraso": 16,
+          "chance": "Alta",
+          "chanceStatus": "saudavel",
+          "vendedor": "Fábio"
+        },
+        {
+          "nome": "Cantina Bella Massa",
+          "motivo": null,
+          "vencido": 5900.0,
+          "atraso": 45,
+          "chance": "Média",
+          "chanceStatus": "atencao",
+          "vendedor": "Ana"
+        },
+        {
+          "nome": "Mercado Dois Irmãos",
+          "motivo": "parou de comprar",
+          "vencido": 5400.0,
+          "atraso": 88,
+          "chance": "Baixa",
+          "chanceStatus": "critico",
+          "vendedor": "Carla"
+        },
+        {
+          "nome": "Açougue Boi Nobre",
+          "motivo": null,
+          "vencido": 4800.0,
+          "atraso": 29,
+          "chance": "Alta",
+          "chanceStatus": "saudavel",
+          "vendedor": "Elisa"
+        },
+        {
+          "nome": "Restaurante Sabor da Serra",
+          "motivo": null,
+          "vencido": 4300.0,
+          "atraso": 33,
+          "chance": "Média",
+          "chanceStatus": "atencao",
+          "vendedor": "Bruno"
+        },
+        {
+          "nome": "Padaria Pão Dourado",
+          "motivo": null,
+          "vencido": 3700.0,
+          "atraso": 112,
+          "chance": "sem histórico",
+          "chanceStatus": null,
+          "vendedor": "Diego"
+        },
+        {
+          "nome": "Minimercado Estrela",
+          "motivo": null,
+          "vencido": 3100.0,
+          "atraso": 19,
+          "chance": "Alta",
+          "chanceStatus": "saudavel",
+          "vendedor": "Fábio"
         }
+      ],
+      "botoes": {
+        "todos": "Ver todos os 20",
+        "menos": "Ver só os maiores"
+      },
+      "leitura": [
+        {
+          "texto": "Os 5 maiores somam R$ 198 mil",
+          "destaque": true
+        },
+        {
+          "texto": ", 38% do vencido, e 3 deles pararam de comprar. Ligue primeiro para quem tem chance alta: Distribuidora Vale Verde e Atacadão Nordeste."
+        }
+      ]
+    },
+    {
+      "id": "limite",
+      "largura": 6,
+      "titulo": "Clientes acima do limite de crédito",
+      "explicacaoSimples": "Cada cliente tem um teto de quanto pode ficar devendo. Esta lista mostra quem passou do teto e por quanto. Antes de vender mais a prazo para eles, vale conversar.",
+      "explicacao": "Em aberto (vencido e a vencer) contra o limite de crédito cadastrado no sistema. O excesso é o quanto o cliente passou do limite. Cliente sem limite cadastrado fica fora da lista.",
+      "tipo": "rp-limite",
+      "colunas": [
+        "Cliente",
+        "Limite",
+        "Em aberto",
+        "Excesso"
       ],
       "linhas": [
         {
-          "celulas": [
-            {
-              "valor": "Mercantil Aurora",
-              "etiqueta": "título vencido"
-            },
-            {
-              "valor": {
-                "valor": 60000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 142000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 82000,
-                "unidade": "brl"
-              },
-              "tom": "critico",
-              "negrito": true
-            }
-          ]
+          "nome": "Mercantil Aurora",
+          "motivo": "tem título vencido",
+          "limite": 60000.0,
+          "aberto": 142000.0,
+          "excesso": 82000.0
         },
         {
-          "celulas": [
-            {
-              "valor": "Rede Bom Preço Sul",
-              "etiqueta": "título vencido"
-            },
-            {
-              "valor": {
-                "valor": 50000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 96000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 46000,
-                "unidade": "brl"
-              },
-              "tom": "critico",
-              "negrito": true
-            }
-          ]
+          "nome": "Rede Bom Preço Sul",
+          "motivo": "tem título vencido",
+          "limite": 50000.0,
+          "aberto": 96000.0,
+          "excesso": 46000.0
         },
         {
-          "celulas": [
-            {
-              "valor": "Atacadão Nordeste"
-            },
-            {
-              "valor": {
-                "valor": 80000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 118000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 38000,
-                "unidade": "brl"
-              },
-              "tom": "critico",
-              "negrito": true
-            }
-          ]
+          "nome": "Atacadão Norte",
+          "motivo": null,
+          "limite": 80000.0,
+          "aberto": 118000.0,
+          "excesso": 38000.0
         },
         {
-          "celulas": [
-            {
-              "valor": "Comercial Serra Azul"
-            },
-            {
-              "valor": {
-                "valor": 40000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 68000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 28000,
-                "unidade": "brl"
-              },
-              "tom": "critico",
-              "negrito": true
-            }
-          ]
+          "nome": "Comercial Serra Azul",
+          "motivo": null,
+          "limite": 40000.0,
+          "aberto": 68000.0,
+          "excesso": 28000.0
         },
         {
-          "celulas": [
-            {
-              "valor": "Supermercado Primavera",
-              "etiqueta": "título vencido"
-            },
-            {
-              "valor": {
-                "valor": 45000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 65000,
-                "unidade": "brl"
-              }
-            },
-            {
-              "valor": {
-                "valor": 20000,
-                "unidade": "brl"
-              },
-              "tom": "critico",
-              "negrito": true
-            }
-          ]
+          "nome": "Supermercado Primavera",
+          "motivo": "tem título vencido",
+          "limite": 45000.0,
+          "aberto": 65000.0,
+          "excesso": 20000.0
+        }
+      ],
+      "nota": "Cliente sem limite cadastrado fica fora da lista.",
+      "leitura": [
+        {
+          "texto": "5 clientes passaram do limite em R$ 214 mil",
+          "destaque": true
+        },
+        {
+          "texto": "; 3 deles também têm título vencido."
         }
       ]
     }

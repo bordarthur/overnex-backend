@@ -4,17 +4,11 @@ Fixos por cartão (não dependem do cliente nem do mês), em texto puro. Vêm da
 front (campo `explicacao`) e precisam bater com a regra de verdade do cartão: texto que
 descreve outra conta fica de fora até ser corrigido (o cartão sai sem o botão).
 
+Os textos que dependem do mês, do período ou da comparação vêm do próprio cartão (ex.: a
+rampa, o mapa e os indicadores da Equipe comercial, que descrevem a regra de verdade, e o
+mês a mês e os maiores desvios do Resultado).
+
 Fora por enquanto, porque a regra do back é outra (ver TODO.md):
-- vendas/fatores-meta: o back decompõe em clientes × venda por cliente, não em três fatores;
-- equipe-comercial/destaques-mes: "Precisa de apoio" é o menor atingimento, não quem está
-  em queda há 3 meses; e podem sair menos de quatro cartões;
-- equipe-comercial/rampa: a curva usa os 5 vendedores atuais com melhor atingimento nos
-  últimos 6 meses, não "quem começou bem";
-- equipe-comercial/mapa-produtividade: o tamanho da bolha é o valor vendido (R$), não o
-  volume;
-- equipe-comercial/report-equipe: não é o mesmo report do BI (sem Mix, por enquanto);
-- clientes/atendimentos-ticket: cita outubro; o mês muda, e a última barra só é projeção
-  com o mês em aberto;
 - compras/sugestao, compras/compras-mes e compras/volume-prazo: citam números do mockup (o
   caixa mínimo de R$ 500 mil, a mediana de R$ 2,51 mi, os 31 dias dos clientes), e o
   compras-mes fala em orçamento, que o DW não tem;
@@ -28,22 +22,8 @@ from collections.abc import Mapping
 from app.telas.paineis.contrato import Cartao, TelaPainel
 
 EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
-    "vendas": {
-        "andamento-mes": (
-            "A régua mostra o mês inteiro: vendido, o que falta no ritmo atual e o que falta "
-            "para a meta. O gráfico mostra o acumulado por dia útil; as faixas cinzas são os "
-            "dias sem venda."
-        ),
-        "ritmo-dia": (
-            "Cada barra é o que foi vendido num dia útil. A linha cinza é a meta diária "
-            "original; a amarela é quanto precisa vender por dia daqui para frente para bater "
-            "a meta. Se a amarela está acima da cinza, a empresa está atrasada."
-        ),
-        "canais": (
-            "Mostra a projeção de cada canal contra a soma das metas dos vendedores dele. O "
-            "traço na barra é 100% da meta."
-        ),
-    },
+    # padrão M3.8: os cartões vd- trazem os textos deles (app/telas/paineis/vendas.py)
+    "vendas": {},
     "equipe-comercial": {
         "ranking": (
             "Do maior para o menor atingimento. A barra é a projeção do mês e o traço é a meta "
@@ -54,22 +34,8 @@ EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
             "Vendedores novos são comparados com a curva de rampa, não com a meta cheia."
         ),
     },
-    "clientes": {
-        "faixas-valor": (
-            "Divide os atendimentos pelo valor de cada venda e mostra quanto cada faixa pesa no "
-            "movimento e na receita."
-        ),
-        "curva-abc": (
-            "Ordena os itens do que mais vende para o que menos vende. A curva A são os poucos "
-            "itens que fazem 80% da receita; a C, os muitos que fazem pouco. Serve para "
-            "qualquer negócio: prato, peça, serviço."
-        ),
-        "cruzamento-abc": (
-            "Compara a curva de receita com a curva de margem de cada item. O canto vermelho "
-            "são itens que vendem muito e deixam pouco: o primeiro lugar para rever preço ou "
-            "custo."
-        ),
-    },
+    # padrão M3.8: os cartões cl- trazem os textos deles (app/telas/paineis/clientes.py)
+    "clientes": {},
     "carteira": {
         "matriz-rfv": (
             "Cada cliente ganha uma nota de 1 a 5 em recência (dias desde a última compra), "
@@ -210,6 +176,11 @@ EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
             "próximos. Pouco lançado nos próximos 30 dias quer dizer que faltam contas no "
             "sistema, e o caixa “só lançados” parece melhor do que vai ser."
         ),
+        "para-onde-vai": (
+            "As saídas previstas para os próximos 30 dias, por grupo: o que já está lançado no "
+            "sistema mais as provisões pela média. A barra mostra quanto cada grupo pesa no total "
+            "previsto."
+        ),
         "geracao-caixa": (
             "Quanto a operação, os investimentos e os financiamentos geraram ou consumiram de "
             "caixa em cada mês que já passou."
@@ -218,15 +189,32 @@ EXPLICACOES: Mapping[TelaPainel, Mapping[str, str]] = {
             "O que entrou e saiu de fato, mês a mês, do saldo inicial ao saldo final."
         ),
     },
-    "receber-pagar": {
-        "inadimplencia-safra": (
-            "Para cada mês de vencimento, mostra quanto ainda estava em aberto um tempo fixo "
-            "depois. Assim um mês recente não parece pior só porque ainda não deu tempo de os "
-            "clientes pagarem."
+    # padrão M3.8: os cartões rp- trazem os textos deles (app/telas/paineis/receber_pagar.py)
+    "receber-pagar": {},
+    # os textos que citam o mês ou o período (folha-por-setor, turnover-por-setor e
+    # produtividade-por-setor) vêm do cartão (app/telas/paineis/pessoas.py)
+    "pessoas": {
+        "faturamento-por-colaborador": (
+            "O faturamento do mês é dividido pelo número de colaboradores. O tracejado indica a "
+            "média do período."
+        ),
+        "setor-mes-a-mes": (
+            "Os valores são pessoas na folha de cada mês. Compare meses dentro do mesmo setor. "
+            "Cada gráfico tem sua própria escala."
+        ),
+        "cargos-salarios": (
+            "O salário médio resume a remuneração por cargo. O custo mensal inclui encargos. A "
+            "identificação individual depende da permissão do perfil."
+        ),
+        "admissoes-turnover": (
+            "Escolha o setor para atualizar os dois gráficos. As colunas mostram entradas e "
+            "saídas. A linha mostra a rotatividade mensal em percentual."
+        ),
+        "tempo-de-casa": (
+            "Cada percentual representa a parcela da equipe naquela faixa de permanência, "
+            "contada desde o primeiro mês na folha."
         ),
     },
-    # a fixture ainda não tem texto para nenhum cartão
-    "pessoas": {},
     "estoque": {
         "matriz-bcg": (
             "Cada bolha é uma família dos principais produtos (os que fazem 80% do faturamento "

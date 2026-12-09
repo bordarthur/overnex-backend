@@ -14,6 +14,7 @@ from app.auth.gotrue import GoTrue, GoTrueIndisponivel
 from app.auth.limite import Limites
 from app.auth.router import MSG_INDISPONIVEL, ErroAuth, apagar_cookie
 from app.auth.router import router as auth_router
+from app.core.cabecalhos import CabecalhosDaApi
 from app.core.config import Ambiente, ProvedorAuth, Settings, get_settings
 from app.core.db import Pool, criar_pool, get_pool
 from app.core.erros import AcessoNegado
@@ -67,6 +68,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     segredo_proxy = settings.proxy_segredo.get_secret_value()
     if segredo_proxy:
         app.add_middleware(SegredoDoProxy, segredo=segredo_proxy)
+    # o último adicionado roda por fora: vale também para o 403 do segredo do proxy
+    app.add_middleware(CabecalhosDaApi)
 
     @app.exception_handler(AcessoNegado)
     async def _acesso_negado(request: Request, exc: AcessoNegado) -> JSONResponse:

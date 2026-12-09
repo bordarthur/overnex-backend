@@ -41,7 +41,13 @@ from app.core.db import Conexao, em_uma_ida
 from app.seguranca.acesso import MSG_FILTRO_INVALIDO as MSG_FILTRO_INVALIDO
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import dias_uteis, feriados, ultimo_dia_do_mes, util
-from app.telas.paineis.contrato import Aviso, Cartao, FiltroPainel, ItemValor, OpcaoFiltro
+from app.telas.paineis.contrato import (
+    Aviso,
+    Cartao,
+    FiltroPainel,
+    ItemTopo,
+    OpcaoFiltro,
+)
 from app.telas.visao_geral.contrato import Kpi
 from app.telas.visao_geral.financeiro import COLUNAS_RECEBER
 from app.telas.visao_geral.vendas import (
@@ -596,9 +602,10 @@ class Conteudo:
     """O que cada tela monta; a moldura (cliente, datas) é do router."""
 
     filtros: list[FiltroPainel] = field(default_factory=list)
-    destaques: list[ItemValor] = field(default_factory=list)
+    # ItemValor (formato antigo) ou ItemVgx (padrão M3.8, `padrao: "vgx"`)
+    destaques: Sequence[ItemTopo] = field(default_factory=list)
     kpis: list[Kpi] = field(default_factory=list)
-    apoios: list[ItemValor] = field(default_factory=list)
+    apoios: Sequence[ItemTopo] = field(default_factory=list)
     cartoes: list[Cartao] = field(default_factory=list)
     aviso: Aviso | None = None
     # texto de frescor pronto (telas do dia, como o Estoque); None = o de sempre do front

@@ -58,6 +58,7 @@ from app.farol.status import Faixa
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
+from app.telas.padrao import ItemVgx
 from app.telas.paineis.base import (
     Consulta,
     Conteudo,
@@ -75,10 +76,11 @@ from app.telas.paineis.contrato import (
     BarraHorizontal,
     Cartao,
     CartaoBarrasHorizontais,
-    CartaoDestaques,
     CartaoGraficos,
     CartaoListaDetalhe,
     CartaoNumeroGrafico,
+    CartaoPesComposicao,
+    CartaoPesMudancas,
     CartaoTabela,
     Celula,
     ColunaTabela,
@@ -87,17 +89,15 @@ from app.telas.paineis.contrato import (
     FiltroTabela,
     GraficoBarras,
     GraficoCartao,
-    GraficoEmpilhado,
     GraficoLinhas,
     GrupoBarras,
-    ItemDestaque,
     ItemLegenda,
     ItemListaDetalhe,
     LinhaTabela,
     Marcador,
     NumeroDestaque,
     ReferenciaLinha,
-    SerieEmpilhada,
+    SerieComposicao,
     SerieLinha,
     TabelaNomes,
     TendenciaLista,
@@ -114,9 +114,10 @@ from app.telas.paineis.formato import (
     pct_texto,
     q,
 )
+from app.telas.paineis.vendas import com_sinal_pct
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS, rotulo_eixo, rotulos_meses
-from app.telas.visao_geral.contrato import Kpi, Trecho, Unidade, Valor
-from app.telas.visao_geral.texto import moeda, moeda_cheia
+from app.telas.visao_geral.contrato import NomesTendencia, Tendencia, Trecho, Unidade, Valor
+from app.telas.visao_geral.texto import moeda, moeda_cheia, numero
 from app.telas.visao_geral.vendas import (
     COLUNAS_VENDAS,
     TabelaDoCliente,
@@ -143,8 +144,12 @@ SEM_ACENTO = "AAAAAEEEEIIIIOOOOOUUUUCNaaaaaeeeeiiiiooooouuuucn"
 MESES_JANELA = 12
 MESES_MEDIA = 6
 ITENS_CARGOS = 12
-# o empilhado tem 7 cores: do 7º setor em diante, "Outros"
-SERIES_EMPILHADO = 7
+# a composição tem até 6 faixas: do 6º setor em diante, "Outros"
+SERIES_EMPILHADO = 6
+# cor (índice da paleta das séries) de cada setor, pela ordem dos setores (o do mockup:
+# azul, laranja, grafite, azul claro e dois cinzas); "Outros" na última
+CORES_SETOR = (4, 6, 0, 5, 1, 2)
+COR_OUTROS = 3
 # tempo de casa, em meses: (de, até, rótulo); até None = sem limite
 FAIXAS_CASA: tuple[tuple[int, int | None, str], ...] = (
     (0, 6, "Até 6 meses"),
@@ -164,6 +169,15 @@ QUEDA_ATENCAO = Decimal(-5)
 MINIMO_SETOR = Decimal(3)
 # setor (slug) → indicador de produtividade; só os que têm fonte (faturado ÷ pessoas)
 INDICADORES_SETOR: Mapping[str, str] = {"comercial": "Faturamento por pessoa"}
+
+REGRA_TURNOVER = (
+    "Saídas no período sobre a média de pessoas, com as faixas do parâmetro de turnover (em 12 "
+    "meses; proporcionais num período mais curto)."
+)
+REGRA_NOVOS = (
+    "Parcela da equipe com menos de 1 ano de casa: até 20%, saudável; até 35%, atenção; mais, "
+    "crítico. Regra provisória."
+)
 
 AVISO = (
     "Painel restrito: só perfis de diretoria e RH enxergam. Salário por nome só aparece "
@@ -600,7 +614,7 @@ def conteudo(folha: Folha, p: Periodo, alvo: date, f_turnover: Farol, f_folha: F
     ]
     return Conteudo(
         aviso=Aviso(tom="info", texto=texto_aviso),
-        kpis=kpis(folha, p, f_folha),
+        destaques=destaques(folha, p, f_folha),
         cartoes=em_fileiras([c for c in cartoes if c is not None]),
     )
 
@@ -625,25 +639,75 @@ def _rotulo_setor(folha: Folha, s: str) -> str:
     return folha.setores.get(s, s)
 
 
-# ---------- KPIs ----------
+# ---------- topo ----------
+
+MESES_TENDENCIA = 6
+REGRA_VARIACAO = (
+    "Contra o primeiro mês da janela: alta ou igual, saudável; queda de até 5%, atenção; "
+    "queda maior, crítico. Regra provisória."
+)
 
 
-def kpis(folha: Folha, p: Periodo, f_folha: Farol) -> list[Kpi]:
+def mes_curto(m: date) -> str:
+    """ "out/25" """
+    return f"{MESES_CURTOS[m.month - 1]}/{m.year % 100:02d}"
+
+
+def regra_folha(f: Farol) -> str:
+    a, c = numero(abs(f.faixa.atencao), 1), numero(abs(f.faixa.critico), 1)
+    lado = "acima" if not f.faixa.maior_melhor else "abaixo"
+    return (
+        f"Folha sobre o faturamento contra a média dos meses anteriores da janela: saudável até "
+        f"{a} p.p. {lado} dela; atenção até {c} p.p.; crítico além disso. Limites do parâmetro "
+        "de folha sobre a receita."
+    )
+
+
+def _tendencia(
+    meses: list[date], valores: Mapping[date, Decimal], unidade: Unidade, nome: str
+) -> Tendencia | None:
+    """Os últimos 6 meses da janela que têm valor; None com menos de 2."""
+    com_valor = [m for m in meses[-MESES_TENDENCIA:] if m in valores]
+    if len(com_valor) < 2:
+        return None
+    return Tendencia(
+        rotulos=[rotulo_eixo(m) for m in com_valor],
+        real=[q(valores[m], 0) for m in com_valor],
+        unidade=unidade,
+        casas=0,
+        nomes=NomesTendencia(real=nome),
+    )
+
+
+def destaques(folha: Folha, p: Periodo, f_folha: Farol) -> list[ItemVgx]:
     ref, base = p.ref, p.janela[0]
     n = pessoas(folha, ref)
     total = total_folha(folha, ref)
+    explicacao = f"Pessoas com lançamento na folha em {mes_ano(ref)}."
+    if base < ref:
+        explicacao += f" Eram {pessoas(folha, base)} em {mes_ano(base)}."
     saida = [
-        Kpi(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Colaboradores",
             valor=_qtd(n),
-            contexto=(
-                f"eram {pessoas(folha, base)} em {mes_ano(base)}"
-                if base < ref
-                else f"em {mes_ano(ref)}"
+            curto=(
+                f"{pessoas(folha, base)} em {mes_curto(base)}" if base < ref else mes_curto(ref)
+            ),
+            explicacao=explicacao,
+            tendencia=_tendencia(
+                p.janela,
+                {m: Decimal(pessoas(folha, m)) for m in p.janela if folha.meses.get(m)},
+                "qtd",
+                "Colaboradores",
             ),
         )
     ]
     faturado = folha.faturado.get(ref)
+    texto_folha = (
+        f"Tudo o que foi lançado na folha em {mes_ano(ref)}: salário, encargos (FGTS, INSS, "
+        "13º, férias), ajuda de custo, plano de saúde e premiação."
+    )
     if faturado:
         sobre = total / faturado * CEM
         anteriores = [
@@ -651,41 +715,70 @@ def kpis(folha: Folha, p: Periodo, f_folha: Farol) -> list[Kpi]:
             for m in p.janela[:-1]
             if folha.faturado.get(m) and folha.meses.get(m)
         ]
-        contexto = f"{pct_texto(sobre)} do faturamento"
         status: Status | None = None
+        texto_folha += f" É {pct_texto(sobre)} do faturamento do mês"
         if anteriores:
             media = sum(anteriores, ZERO) / len(anteriores)
-            contexto += f"; média de {len(anteriores)} meses {pct_texto(media)}"
+            texto_folha += f"; a média de {len(anteriores)} meses é {pct_texto(media)}"
             status = deslocado(f_folha, media).status(sobre)
         saida.append(
-            Kpi(rotulo="Folha com encargos", valor=brl(total), contexto=contexto, status=status)
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Folha com encargos",
+                valor=brl(total),
+                curto=f"{pct_texto(sobre)} do faturamento",
+                status=status,
+                explicacao=texto_folha + ".",
+                regra=regra_folha(f_folha) if status is not None else None,
+            )
         )
     else:
         saida.append(
-            Kpi(rotulo="Folha com encargos", valor=brl(total), contexto=f"em {mes_ano(ref)}")
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Folha com encargos",
+                valor=brl(total),
+                curto=f"em {mes_curto(ref)}",
+                explicacao=texto_folha,
+            )
         )
     serie = por_pessoa(folha, p)
     if ref in serie:
         primeiro = min(serie)
-        status = None
-        contexto = "por mês"
-        if primeiro < ref:
-            contexto += f"; {moeda_mil(serie[primeiro])} em {mes_ano(primeiro)}"
-            status = variacao_status((serie[ref] / serie[primeiro] - 1) * CEM)
-        saida.append(
-            Kpi(
-                rotulo="Faturamento por colaborador",
-                valor=_brl_mil(serie[ref]),
-                contexto=contexto,
-                status=status,
-            )
+        item = ItemVgx(
+            padrao="vgx",
+            rotulo="Receita por pessoa",
+            valor=_brl_mil(serie[ref]),
+            curto="por mês",
+            explicacao=(f"O faturamento de {mes_ano(ref)} dividido pelos colaboradores do mês."),
+            tendencia=_tendencia(p.janela, serie, "brl", "Faturamento por colaborador"),
         )
+        if primeiro < ref:
+            v = (serie[ref] / serie[primeiro] - 1) * CEM
+            item = item.model_copy(
+                update={
+                    "curto": f"vs. {mes_curto(primeiro)}",
+                    "delta": com_sinal_pct(v, 0),
+                    "status": variacao_status(v),
+                    "regra": REGRA_VARIACAO,
+                    "explicacao": (
+                        f"{item.explicacao} Em {mes_ano(primeiro)} eram "
+                        f"{moeda_mil(serie[primeiro])}."
+                    ),
+                }
+            )
+        saida.append(item)
     if n:
         saida.append(
-            Kpi(
-                rotulo="Custo médio por pessoa",
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Custo por pessoa",
                 valor=_brl_mil(total / n),
-                contexto="salário, encargos, ajuda de custo e premiação",
+                curto=f"média em {mes_curto(ref)}",
+                explicacao=(
+                    "A folha com encargos dividida pelos colaboradores do mês: salário, "
+                    "encargos, ajuda de custo e premiação."
+                ),
             )
         )
     return saida
@@ -701,8 +794,8 @@ def cartao_mudou(
     setores: list[str],
     casa: list[FaixaCasa],
     f_periodo: Farol,
-) -> CartaoDestaques | None:
-    itens: list[ItemDestaque] = []
+) -> CartaoPesMudancas | None:
+    itens: list[ItemVgx] = []
     if p.movimento:
         # o setor e o mês com mais saídas (empate: o mais recente)
         picos = [(mov.de(m, s, saidas=True), m, s) for m in p.movimento for s in setores]
@@ -710,16 +803,17 @@ def cartao_mudou(
         if n:
             do_setor = turnover_periodo(folha, mov, p, setor)
             itens.append(
-                ItemDestaque(
-                    categoria="Saídas",
-                    titulo=(
+                ItemVgx(
+                    padrao="vgx",
+                    rotulo="Saídas",
+                    valor=_qtd(n),
+                    curto=f"{_rotulo_setor(folha, setor)} · {nome_mes(mes)}",
+                    explicacao=(
                         f"{_rotulo_setor(folha, setor)} perdeu {_pessoas_texto(n)} em "
-                        f"{nome_mes(mes)}"
-                    ),
-                    texto=(
-                        "O maior número de saídas de um setor num mês. Em "
+                        f"{nome_mes(mes)}. O maior número de saídas de um setor num mês. Em "
                         f"{p.texto} foram {_saidas_texto(do_setor.desligamentos)} no setor."
                     ),
+                    regra=REGRA_TURNOVER if do_setor.acumulado is not None else None,
                     status=(
                         f_periodo.status(do_setor.acumulado)
                         if do_setor.acumulado is not None
@@ -729,23 +823,29 @@ def cartao_mudou(
             )
         else:
             itens.append(
-                ItemDestaque(
-                    categoria="Saídas",
-                    titulo=f"Nenhuma saída em {p.texto}",
-                    texto="Ninguém deixou a folha no período.",
+                ItemVgx(
+                    padrao="vgx",
+                    rotulo="Saídas",
+                    valor=_qtd(0),
+                    curto=f"em {p.texto}",
+                    explicacao=f"Nenhuma saída em {p.texto}: ninguém deixou a folha no período.",
                     status="saudavel",
                 )
             )
         todos = turnover_periodo(folha, mov, p)
         if todos.acumulado is not None:
             itens.append(
-                ItemDestaque(
-                    categoria="Rotatividade",
-                    titulo=f"{pct_texto(todos.acumulado, 0)} em {p.texto}",
-                    texto=(
-                        f"Saíram {todos.desligamentos} e entraram {todos.admissoes}, para uma "
-                        f"média de {_pessoas_texto(round(todos.media_pessoas))} na equipe."
+                ItemVgx(
+                    padrao="vgx",
+                    rotulo="Rotatividade",
+                    valor=pct(todos.acumulado, 0),
+                    curto=f"Em {p.texto}",
+                    explicacao=(
+                        f"{pct_texto(todos.acumulado, 0)} em {p.texto}. Saíram "
+                        f"{todos.desligamentos} e entraram {todos.admissoes}, para uma média de "
+                        f"{_pessoas_texto(round(todos.media_pessoas))} na equipe."
                     ),
+                    regra=REGRA_TURNOVER,
                     status=f_periodo.status(todos.acumulado),
                 )
             )
@@ -759,14 +859,20 @@ def cartao_mudou(
             else "critico"
         )
         itens.append(
-            ItemDestaque(
-                categoria="Tempo de casa",
-                titulo=f"{pct_texto(novos, 0)} com menos de 1 ano",
-                texto=(
-                    "A maior parte da equipe tem mais de 1 ano de casa."
-                    if s_novos == "saudavel"
-                    else "Muita gente nova: treinamento e integração pesam."
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Tempo de casa",
+                valor=pct(novos, 0),
+                curto="Com menos de 1 ano",
+                explicacao=(
+                    f"{pct_texto(novos, 0)} com menos de 1 ano. "
+                    + (
+                        "A maior parte da equipe tem mais de 1 ano de casa."
+                        if s_novos == "saudavel"
+                        else "Muita gente nova: treinamento e integração pesam."
+                    )
                 ),
+                regra=REGRA_NOVOS,
                 status=s_novos,
             )
         )
@@ -780,21 +886,26 @@ def cartao_mudou(
             else f"{pct_texto(abs(v), 0)} {'a mais' if v > 0 else 'a menos'} que"
         )
         itens.append(
-            ItemDestaque(
-                categoria="Produtividade",
-                titulo=f"{moeda_mil(serie[p.ref])} por pessoa",
-                texto=f"Cada colaborador gera {comparacao} em {mes_ano(primeiro)}.",
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Produtividade",
+                valor=_brl_mil(serie[p.ref]),
+                curto="Por pessoa no mês",
+                explicacao=(
+                    f"{moeda_mil(serie[p.ref])} por pessoa. Cada colaborador gera {comparacao} "
+                    f"em {mes_ano(primeiro)}."
+                ),
+                regra=REGRA_VARIACAO,
                 status=variacao_status(v),
             )
         )
     if not itens:
         return None
-    return CartaoDestaques(
+    return CartaoPesMudancas(
         id="mudou-na-equipe",
-        tipo="destaques",
+        tipo="pes-mudancas",
         largura=12,
         titulo="O que mudou na equipe",
-        subtitulo="Os fatos do mês, para ler em 10 segundos",
         itens=itens,
     )
 
@@ -845,6 +956,7 @@ def cartao_faturamento(folha: Folha, p: Periodo) -> CartaoNumeroGrafico | None:
         nota = f"Em {mes_ano(primeiro)} eram {moeda_mil(serie[primeiro])}. " + nota
     return CartaoNumeroGrafico(
         id="faturamento-por-colaborador",
+        cabecalho="vgx",
         tipo="numero-grafico",
         largura=12,
         titulo="Faturamento por colaborador",
@@ -865,53 +977,57 @@ def cartao_faturamento(folha: Folha, p: Periodo) -> CartaoNumeroGrafico | None:
     )
 
 
-def cartao_por_setor(folha: Folha, p: Periodo, setores: list[str]) -> CartaoGraficos | None:
+def cartao_por_setor(folha: Folha, p: Periodo, setores: list[str]) -> CartaoPesComposicao | None:
     if not setores:
         return None
     proprios = setores if len(setores) <= SERIES_EMPILHADO else setores[: SERIES_EMPILHADO - 1]
     resto = [s for s in setores if s not in proprios]
-    series = [
-        SerieEmpilhada(
-            nome=_rotulo_setor(folha, s),
-            valores=[Decimal(pessoas(folha, m, s)) for m in p.janela],
+    totais = [pessoas(folha, m) for m in p.janela]
+
+    def serie(nome: str, valores: list[int]) -> SerieComposicao:
+        return SerieComposicao(
+            nome=nome,
+            valores=[Decimal(v) for v in valores],
+            participacoes=[
+                q(Decimal(v) / t * CEM, 1) if t else ZERO
+                for v, t in zip(valores, totais, strict=True)
+            ],
         )
-        for s in proprios
+
+    series = [
+        serie(_rotulo_setor(folha, s), [pessoas(folha, m, s) for m in p.janela]) for s in proprios
     ]
     if resto:
-        series.append(
-            SerieEmpilhada(
-                nome=OUTROS,
-                valores=[Decimal(sum(pessoas(folha, m, s) for s in resto)) for m in p.janela],
-            )
-        )
-    return CartaoGraficos(
+        series.append(serie(OUTROS, [sum(pessoas(folha, m, s) for s in resto) for m in p.janela]))
+    rotulos = [mes_curto(m) for m in p.janela]
+    return CartaoPesComposicao(
         id="colaboradores-por-setor",
-        tipo="graficos",
+        tipo="pes-composicao",
         largura=12,
         titulo="Colaboradores por setor",
-        subtitulo="Total no topo de cada barra",
-        graficos=[
-            GraficoCartao(
-                grafico=GraficoEmpilhado(
-                    tipo="empilhado",
-                    unidade="qtd",
-                    rotulos=rotulos_meses(p.janela),
-                    rotulos_nas_barras=True,
-                    totais=[Decimal(pessoas(folha, m)) for m in p.janela],
-                    series=series,
-                )
-            )
-        ],
+        subtitulo=(
+            "Cada coluna representa 100% da equipe do mês. O total acima e os números nas "
+            "faixas indicam pessoas."
+        ),
+        explicacao=(
+            "Passe sobre uma coluna ou toque nela para ver quantas pessoas trabalhavam em cada "
+            "setor e a participação de cada um na equipe daquele mês."
+        ),
+        unidade="qtd",
+        rotulos=rotulos,
+        titulos=[f"{r} · {_pessoas_texto(t)}" for r, t in zip(rotulos, totais, strict=True)],
+        totais=[Decimal(t) for t in totais],
+        series=series,
     )
 
 
 def cor_do_setor(i: int, setores: list[str]) -> int:
-    """Índice da série do setor no empilhado "Colaboradores por setor" (cartao_por_setor):
-    os SERIES_EMPILHADO − 1 primeiros têm série própria; com mais setores, o resto fica na
-    série "Outros", a última."""
-    if len(setores) <= SERIES_EMPILHADO:
-        return i
-    return min(i, SERIES_EMPILHADO - 1)
+    """Cor do setor (índice da paleta das séries) pela posição dele: os SERIES_EMPILHADO − 1
+    primeiros têm cor própria; com mais setores, o resto fica com a de "Outros" (como na
+    composição "Colaboradores por setor")."""
+    if len(setores) > SERIES_EMPILHADO and i >= SERIES_EMPILHADO - 1:
+        return COR_OUTROS
+    return CORES_SETOR[i] if i < len(CORES_SETOR) else COR_OUTROS
 
 
 def cartao_setor_mes(folha: Folha, p: Periodo, setores: list[str]) -> CartaoGraficos | None:
@@ -919,6 +1035,7 @@ def cartao_setor_mes(folha: Folha, p: Periodo, setores: list[str]) -> CartaoGraf
         return None
     return CartaoGraficos(
         id="setor-mes-a-mes",
+        cabecalho="vgx",
         tipo="graficos",
         largura=12,
         colunas=3,
@@ -1014,8 +1131,9 @@ def cartao_cargos(folha: Folha, p: Periodo) -> CartaoTabela | None:
         )
     return CartaoTabela(
         id="cargos-salarios",
+        cabecalho="vgx",
         tipo="tabela",
-        largura=7,
+        largura=6,
         variante="compacta",
         titulo="Cargos e salários",
         subtitulo=f"Agregado por cargo, sem nomes, em {nome_mes(p.ref)}. Maiores custos primeiro.",
@@ -1123,8 +1241,13 @@ def cartao_folha_setor(folha: Folha, p: Periodo) -> CartaoBarrasHorizontais | No
         return None
     return CartaoBarrasHorizontais(
         id="folha-por-setor",
+        cabecalho="vgx",
+        explicacao=(
+            "As barras comparam a despesa com encargos dos setores em "
+            f"{nome_mes(p.ref)}. Abaixo do setor estão o quadro e o custo por pessoa."
+        ),
         tipo="barras-horizontais",
-        largura=5,
+        largura=6,
         titulo="Folha por setor",
         subtitulo=f"{nome_mes(p.ref).capitalize()}, com encargos, e custo por pessoa",
         escala=Escala(unidade="brl"),
@@ -1209,6 +1332,7 @@ def cartao_admissoes(
     visoes = [todos, *(v for s in setores if (v := _visao_movimento(folha, mov, p, s)))]
     return CartaoGraficos(
         id="admissoes-turnover",
+        cabecalho="vgx",
         tipo="graficos",
         largura=12,
         titulo="Admissões, desligamentos e turnover",
@@ -1242,6 +1366,11 @@ def cartao_turnover_setor(
         return None
     return CartaoBarrasHorizontais(
         id="turnover-por-setor",
+        cabecalho="vgx",
+        explicacao=(
+            f"O percentual divide as saídas em {p.texto} pelo número médio de pessoas do setor "
+            f"no período. Setor com média de menos de {MINIMO_SETOR} pessoas fica fora."
+        ),
         tipo="barras-horizontais",
         largura=6,
         titulo="Turnover por setor",
@@ -1258,6 +1387,7 @@ def cartao_tempo_de_casa(casa: list[FaixaCasa], p: Periodo) -> CartaoBarrasHoriz
     inicio = f"{MESES_CURTOS[p.inicio.month - 1]}/{p.inicio.year}"
     return CartaoBarrasHorizontais(
         id="tempo-de-casa",
+        cabecalho="vgx",
         tipo="barras-horizontais",
         largura=6,
         titulo="Tempo de casa",
@@ -1313,6 +1443,11 @@ def cartao_produtividade(folha: Folha, p: Periodo, setores: list[str]) -> Cartao
         return None
     return CartaoListaDetalhe(
         id="produtividade-por-setor",
+        cabecalho="vgx",
+        explicacao=(
+            f"Selecione uma linha para acompanhar os {len(p.janela)} meses. Cada setor tem seu "
+            "próprio indicador e unidade. O tracejado representa a média."
+        ),
         tipo="lista-detalhe",
         largura=12,
         titulo="Produtividade por setor",

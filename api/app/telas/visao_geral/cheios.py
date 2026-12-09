@@ -13,9 +13,11 @@ from app.telas.visao_geral.contrato import (
     CartaoInadimplencia,
     CartaoProximosDias,
     CartaoSecao,
+    CartaoVgxJanelas,
     Indicador,
     IndicadorPeriodo,
     Kpi,
+    KpiVg,
     Secao,
     Valor,
 )
@@ -28,7 +30,9 @@ def cheio(v: Valor) -> Valor:
     return v.model_copy(update={"compacto": False, "casas_mil": None})
 
 
-def _kpi(k: Kpi) -> Kpi:
+def _kpi(k: KpiVg | Kpi) -> KpiVg | Kpi:
+    if isinstance(k.valor, str):
+        return k
     return k.model_copy(update={"valor": cheio(k.valor)})
 
 
@@ -51,7 +55,7 @@ def _cartao(c: CartaoSecao) -> CartaoSecao:
                 "carteira": [i.model_copy(update={"valor": cheio(i.valor)}) for i in c.carteira]
             }
         )
-    if isinstance(c, CartaoProximosDias):
+    if isinstance(c, CartaoProximosDias | CartaoVgxJanelas):
         # o saldo de hoje e onde o caixa termina em cada janela; as barras ficam abreviadas
         janelas = [
             j.model_copy(

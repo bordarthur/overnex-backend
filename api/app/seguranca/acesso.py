@@ -119,6 +119,18 @@ class ContextoConsolidado:
     ve_dado_nominal: bool
     # painel de um setor (SETORES_DA_TELA): os setores dele; None = painel de todos
     escopo: frozenset[str] | None = None
+    # unidade que a tela soma → setor dela (None = sem setor). Decide os módulos de setor
+    # dentro de uma tela (o módulo Distribuidora de Receber e pagar, a seção Estoque da Visão
+    # geral)
+    setor_das_empresas: tuple[tuple[UUID, str | None], ...] = ()
+
+    @property
+    def setores_somados(self) -> frozenset[str]:
+        """Setores das unidades que a tela soma; vazio = nenhuma com setor."""
+        return frozenset(s for _, s in self.setor_das_empresas if s is not None)
+
+    def empresas_do_setor(self, setor: str) -> tuple[UUID, ...]:
+        return tuple(e for e, s in self.setor_das_empresas if s == setor)
 
 
 @dataclass(frozen=True)
@@ -515,6 +527,7 @@ def verificar_acesso_consolidado(
         codigo_tela=codigo_tela,
         ve_dado_nominal=ve_dado_nominal,
         escopo=escopo,
+        setor_das_empresas=tuple((e, checagem.fatos.setor_da_unidade.get(e)) for e in empresas),
     )
 
 

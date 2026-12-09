@@ -354,29 +354,57 @@ def test_mes_fechado_contra_o_orcado(leituras: dict[str, Any]) -> None:
 
     rl, ebitda, ll = c.destaques
     assert (rl.rotulo, rl.valor.valor) == ("Receita líquida", 980)  # type: ignore[union-attr]
-    assert rl.contexto == "6,7% abaixo do orçado"
+    assert rl.curto == "6,7% abaixo do orçado"
     assert rl.status == "critico"
-    assert ebitda.contexto == "17,0% da receita bruta; orçado 25,7%"
+    assert rl.explicacao == (
+        "6,7% abaixo do orçado. Na DRE, o realizado é R$ 980. O gráfico compara os últimos "
+        "seis meses com o orçado em reais."
+    )
+    assert rl.regra is not None
+    # a tendência é a da linha da DRE: em reais (colunas) com o orçado
+    assert rl.tendencia is not None
+    assert (rl.tendencia.unidade, rl.tendencia.estilo) == ("brl", "colunas")
+    assert rl.tendencia.rotulos[-1] == "set-26"
+    assert rl.tendencia.real[-1] == 980
+    assert rl.tendencia.nomes is not None
+    assert rl.tendencia.nomes.referencia == "Orçado"
+    assert ebitda.curto == "17,0% da receita bruta; orçado 25,7%"
     assert ebitda.status == "critico"
+    # o EBITDA em % da receita bruta (linha)
+    assert ebitda.tendencia is not None
+    assert (ebitda.tendencia.unidade, ebitda.tendencia.estilo) == ("pct", "linha")
+    assert ebitda.tendencia.real[-1] == D("17.0")
     assert ll.valor.valor == 160  # type: ignore[union-attr]
+    assert all(d.padrao == "vgx" for d in c.destaques)
     assert "aviso" not in corpo
 
+    # os 4 apoios, neutros, com a referência pronta; sem o maior ofensor e o favorável
     apoios = {a.rotulo: a for a in c.apoios}
+    assert list(apoios) == [
+        "Margem bruta",
+        "Margem de contribuição",
+        "Ponto de equilíbrio",
+        "Margem de segurança",
+    ]
+    assert all(a.status is None for a in apoios.values())
     assert apoios["Margem bruta"].valor.valor == D("38.78")  # type: ignore[union-attr]
     assert apoios["Ponto de equilíbrio"].valor.valor == 504  # type: ignore[union-attr]
-    # outras fixas 80 contra 50 orçado; receita 1.000 contra 1.050
-    assert apoios["Maior ofensor"].valor == "Venda de Produtos -R$ 50"
-    assert apoios["Maior ofensor"].status == "critico"
-    assert "Maior favorável" in apoios
+    assert apoios["Ponto de equilíbrio"].curto == (
+        "51% da receita líquida cobre os custos e as despesas"
+    )
+    assert apoios["Margem de segurança"].curto == "R$ 476 de receita acima do equilíbrio"
 
     assert [x.id for x in c.cartoes] == [
         "resultado-12-meses",
+        "dre-gerencial",
         "dre-cascata",
         "ponto-equilibrio",
-        "dre-gerencial",
         # aprovada em 30/10/2026: sai sem PAINEIS_A_DECIDIR
         "tabela-financeira",
     ]
+    assert all(x.cabecalho == "vgx" for x in c.cartoes)
+    larguras = {x.id: x.largura for x in c.cartoes}
+    assert (larguras["dre-cascata"], larguras["ponto-equilibrio"]) == (6, 6)
     # filtros: visão (com a projeção: sem `mes`, o mês em aberto existe) e sem cenário
     assert [f["id"] for f in corpo["filtros"]] == ["visao"]
     assert [o["id"] for o in corpo["filtros"][0]["opcoes"]] == ["mes", "ano", "projecao"]
@@ -471,6 +499,10 @@ def test_ponto_de_equilibrio(leituras: dict[str, Any]) -> None:
     assert isinstance(cartao, CartaoBarraPartes)
 
     assert [p.rotulo for p in cartao.partes] == ["Equilíbrio R$ 504", "Folga 49%"]
+    assert [p.dica for p in cartao.partes] == [
+        "Ponto de equilíbrio · R$ 504 · 51% da receita líquida",
+        "Margem de segurança · R$ 476 · 49% da receita líquida",
+    ]
     assert sum(p.proporcao for p in cartao.partes) == 1
     assert cartao.partes[1].estilo == "saudavel"
     assert cartao.escala.fim == "Receita líquida de setembro: R$ 980"
@@ -489,6 +521,15 @@ def test_doze_meses_contra_o_orcado(leituras: dict[str, Any]) -> None:
         "EBITDA",
         "Lucro líquido",
     ]
+    # a legenda, a chave de cores e o texto da caixa vêm prontos
+    assert cartao.legenda is not None
+    assert [x.marca for x in cartao.legenda] == ["quadrado-azul", "quadrado-laranja", "pontilhada"]
+    assert cartao.paletas is not None
+    assert [x.id for x in cartao.paletas] == ["azul-laranja", "cinza-vermelho"]
+    assert cartao.rotulo_paletas == "Cores do gráfico mensal"
+    assert cartao.explicacao is not None
+    assert cartao.subtitulo is not None
+    assert cartao.subtitulo.startswith("Últimos 12 meses · valores em reais.")
     receita, custos, _, fixas, *_ = cartao.graficos
     pontos = receita.grafico.pontos  # type: ignore[union-attr]
 
@@ -533,7 +574,9 @@ def test_sem_orcado_compara_com_o_mes_anterior_e_avisa(leituras: dict[str, Any])
     assert c.aviso is not None
     assert c.aviso.texto[0].texto == "Sem orçado para setembro: a comparação é com agosto."
     assert _cartao(c, "dre-gerencial").rotulo_comparacao == "Agosto"
-    assert c.destaques[0].contexto == "0,0% acima de agosto"
+    assert c.destaques[0].curto == "0,0% acima de agosto"
+    assert c.destaques[0].explicacao is not None
+    assert c.destaques[0].explicacao.endswith("com o mês anterior de cada um em reais.")
 
 
 def test_comparar_com_o_mes_anterior(leituras: dict[str, Any]) -> None:
@@ -585,7 +628,7 @@ def test_cenario_so_com_mais_de_um(leituras: dict[str, Any]) -> None:
     assert [o.rotulo for o in cenario.opcoes] == ["Base", "Meta"]
 
     meta = _montar({"cenario": "meta"})
-    assert meta.destaques[0].contexto == "15,2% abaixo do orçado"
+    assert meta.destaques[0].curto == "15,2% abaixo do orçado"
     with pytest.raises(HTTPException):
         _montar({"cenario": "pessimista"})
 
@@ -640,13 +683,16 @@ def test_a_decidir(leituras: dict[str, Any]) -> None:
 
     assert [x.id for x in c.cartoes] == [
         "resultado-12-meses",
+        "dre-gerencial",
         "dre-cascata",
         "ponto-equilibrio",
         "ponte-ebitda",
         "maiores-desvios",
-        "dre-gerencial",
         "tabela-financeira",
     ]
+    desvios = _cartao(c, "maiores-desvios")
+    assert desvios.explicacao is not None
+    assert desvios.explicacao.startswith("As contas de nível 3 que mais se afastaram do orçado")
     dre = _cartao(c, "dre-gerencial")
     assert dre.niveis == [1, 2, 3]
     nomes = {x.id: x.nome for x in dre.linhas if x.nivel == 3}
@@ -664,7 +710,7 @@ def test_a_decidir(leituras: dict[str, Any]) -> None:
     assert desvios.grupos[0].itens[0].nome == "Bovinos"
     assert desvios.grupos[1].itens[0].nome == "Faturado das vendas"
 
-    assert corpo["cartoes"][3]["graficos"][0]["grafico"]["tipo"] == "cascata"
+    assert corpo["cartoes"][4]["graficos"][0]["grafico"]["tipo"] == "cascata"
 
 
 def test_ponte_so_contra_o_orcado(leituras: dict[str, Any]) -> None:

@@ -58,67 +58,181 @@
   },
   "destaques": [
     {
+      "padrao": "vgx",
+      "rotulo": "Saldo inicial",
+      "valor": {
+        "valor": 1618000,
+        "unidade": "brl"
+      },
+      "curto": "Abertura de setembro",
+      "explicacao": "O caixa com que setembro começou: o saldo final de agosto, pela data de compensação.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [2530000, 2412000, 2149000, 2004000, 1799000, 1618000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Saldo inicial"
+        }
+      }
+    },
+    {
+      "padrao": "vgx",
       "rotulo": "Saldo final de setembro",
       "valor": {
         "valor": 1474000,
         "unidade": "brl"
       },
-      "contexto": "começou o mês em R$ 1,62 mi"
+      "curto": "começou o mês em R$ 1,62 mi",
+      "explicacao": "O caixa no último dia de setembro, pela data de compensação. Começou o mês em R$ 1,62 mi.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [2412000, 2149000, 2004000, 1799000, 1618000, 1474000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Saldo final"
+        }
+      }
     },
     {
-      "rotulo": "Geração operacional (FCO)",
-      "valor": {
-        "valor": 30000,
-        "unidade": "brl"
-      },
-      "contexto": "−R$ 20 mil em agosto; lucro de R$ 421 mil no mês",
-      "status": "atencao"
-    },
-    {
+      "padrao": "vgx",
       "rotulo": "Variação do caixa",
       "valor": {
         "valor": -144000,
         "unidade": "brl"
       },
-      "contexto": "−R$ 181 mil em agosto",
-      "status": "critico"
+      "status": "critico",
+      "curto": "−R$ 181 mil em agosto",
+      "explicacao": "Quanto o caixa mudou no mês: a geração operacional mais os financiamentos e os investimentos. Em agosto, a variação foi de −R$ 181 mil.",
+      "regra": "Crítico quando o caixa cai no mês; saudável quando sobe.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [-118000, -263000, -145000, -205000, -181000, -144000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Variação do caixa (FCO + FCF + FCI)"
+        }
+      }
+    },
+    {
+      "padrao": "vgx",
+      "rotulo": "Geração operacional (FCO)",
+      "valor": {
+        "valor": 30000,
+        "unidade": "brl"
+      },
+      "status": "atencao",
+      "curto": "−R$ 20 mil em agosto; lucro de R$ 421 mil no mês",
+      "explicacao": "Quanto a operação gerou de caixa no mês: o que entrou de clientes menos o que saiu para fornecedores, folha, impostos e despesas. Em setembro, R$ 30 mil com lucro de R$ 421 mil.",
+      "regra": "Atenção quando a geração fica bem abaixo do lucro do mês; crítico quando é negativa.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [80000, -60000, 110000, -40000, -20000, 30000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Geração operacional (FCO)"
+        }
+      }
     }
   ],
   "kpis": [],
   "apoios": [
     {
+      "padrao": "vgx",
       "rotulo": "Entradas operacionais",
       "valor": {
         "valor": 6412000,
         "unidade": "brl"
+      },
+      "curto": "Setembro",
+      "explicacao": "Entradas operacionais de setembro, pela data de compensação.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [6431000, 6322000, 6590000, 6301000, 6671000, 6412000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Entradas operacionais"
+        }
       }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Saídas operacionais",
       "valor": {
         "valor": -6382000,
         "unidade": "brl"
+      },
+      "curto": "Setembro",
+      "explicacao": "Saídas operacionais de setembro, pela data de compensação.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [-6351000, -6382000, -6480000, -6341000, -6691000, -6382000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Saídas operacionais"
+        }
       }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Financiamentos (FCF)",
       "valor": {
         "valor": -120000,
         "unidade": "brl"
+      },
+      "curto": "Setembro",
+      "explicacao": "Financiamentos (FCF) de setembro, pela data de compensação.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [-150000, -160000, -140000, -130000, -125000, -120000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Financiamentos (FCF)"
+        }
       }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Investimentos (FCI)",
       "valor": {
         "valor": -48000,
         "unidade": "brl"
+      },
+      "curto": "Setembro",
+      "explicacao": "Investimentos (FCI) de setembro, pela data de compensação.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [-60000, -35000, -120000, -20000, -45000, -48000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Investimentos (FCI)"
+        }
       }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Sem classificação",
       "valor": {
         "valor": -6000,
         "unidade": "brl"
+      },
+      "curto": "Setembro",
+      "explicacao": "Sem classificação de setembro, pela data de compensação.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [12000, -8000, 5000, -15000, 9000, -6000],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Sem classificação"
+        }
       }
     }
   ],
@@ -283,8 +397,7 @@
                   3170000, 3170000, 3170000, 3170000, 3170000, 3170000, 3170000, 3170000, 3170000, 3170000,
                   3170000, 3170000, 3170000, 3170000, 3170000, 3170000, 3170000, 3170000, 3170000, 3170000
                 ],
-                "estilo": "principal",
-                "area": true
+                "estilo": "projecao"
               }
             ],
             "referencia": {
@@ -302,12 +415,135 @@
             "piso": 0
           }
         }
-      ]
+      ],
+      "cabecalho": "vgx"
+    },
+    {
+      "id": "provisoes",
+      "tipo": "provisoes",
+      "largura": 12,
+      "titulo": "Provisões pelo histórico",
+      "subtitulo": "Completa o que ainda não está lançado com a média do período escolhido. Vale na visão “Lançados + provisões”.",
+      "explicacao": "O que a empresa costuma receber e pagar por mês, menos o que já está lançado. É o que completa a visão “Lançados + provisões”. Quem vê este painel pode mudar, e a mudança vale para todos.",
+      "nota": "Mesma lógica da planilha de provisões do comitê de caixa: provisão = média do período − o que já está lançado. Nos dias 31 a 60, vale a mesma conta com o lançado daquela janela. Investimentos começam desligados porque não se repetem. Digite um valor para personalizar; apague para voltar ao sugerido.",
+      "periodos": [
+        {
+          "id": "ultimo-mes",
+          "rotulo": "Último mês"
+        },
+        {
+          "id": "3-meses",
+          "rotulo": "3 meses"
+        },
+        {
+          "id": "6-meses",
+          "rotulo": "6 meses"
+        },
+        {
+          "id": "12-meses",
+          "rotulo": "12 meses"
+        }
+      ],
+      "periodo": "6-meses",
+      "colunas": {
+        "usar": "Usar",
+        "grupo": "Grupo",
+        "media": "Média por mês",
+        "lancado": "Lançado em 30 dias",
+        "sugerida": "Provisão sugerida",
+        "usado": "Valor usado"
+      },
+      "editavel": true,
+      "grupos": [
+        {
+          "id": "recebimentos",
+          "nome": "Recebimentos de vendas ainda não faturadas",
+          "detalhe": "média recebida menos o que já está a receber",
+          "ligado": true,
+          "media": 6400000,
+          "lancado": 5256000,
+          "sugerida": 1144000,
+          "usado": 1144000,
+          "personalizado": null
+        },
+        {
+          "id": "fornecedores",
+          "nome": "Fornecedores",
+          "ligado": true,
+          "media": 4160000,
+          "lancado": 3530000,
+          "sugerida": 630000,
+          "usado": 630000,
+          "personalizado": null
+        },
+        {
+          "id": "folha",
+          "nome": "Folha e encargos",
+          "ligado": true,
+          "media": 820000,
+          "lancado": null,
+          "sugerida": 820000,
+          "usado": 820000,
+          "personalizado": null
+        },
+        {
+          "id": "impostos",
+          "nome": "Impostos",
+          "ligado": true,
+          "media": 500000,
+          "lancado": null,
+          "sugerida": 500000,
+          "usado": 500000,
+          "personalizado": null
+        },
+        {
+          "id": "despesas-fixas",
+          "nome": "Despesas fixas",
+          "ligado": true,
+          "media": 500000,
+          "lancado": null,
+          "sugerida": 500000,
+          "usado": 500000,
+          "personalizado": null
+        },
+        {
+          "id": "despesas-variaveis",
+          "nome": "Despesas variáveis",
+          "ligado": true,
+          "media": 330000,
+          "lancado": null,
+          "sugerida": 330000,
+          "usado": 330000,
+          "personalizado": null
+        },
+        {
+          "id": "investimentos",
+          "nome": "Investimentos",
+          "detalhe": "não recorrente: desligado",
+          "ligado": false,
+          "media": 210000,
+          "lancado": null,
+          "sugerida": 210000,
+          "usado": 210000,
+          "personalizado": null
+        },
+        {
+          "id": "emprestimos",
+          "nome": "Empréstimos e juros",
+          "ligado": true,
+          "media": 190000,
+          "lancado": 130000,
+          "sugerida": 60000,
+          "usado": 60000,
+          "personalizado": null
+        }
+      ],
+      "cabecalho": "vgx"
     },
     {
       "id": "origem-projecao",
       "tipo": "origem-projecao",
-      "largura": 5,
+      "largura": 6,
       "titulo": "De onde vem a projeção",
       "subtitulo": "Próximos 60 dias. Só lançados: o que ainda não foi lançado aparece riscado.",
       "explicacao": "De onde vem cada real da projeção: o que já está lançado no sistema e o que é estimado pela média. Riscado é o que não entra no saldo da visão escolhida.",
@@ -315,12 +551,14 @@
         {
           "rotulo": "Lançado",
           "proporcao": 0.361,
-          "estilo": "lancado"
+          "estilo": "lancado",
+          "dica": "Lançado · R$ 9,33 mi · 36,1% do movimento em 60 dias"
         },
         {
           "rotulo": "Ainda não lançado",
           "proporcao": 0.639,
-          "estilo": "nao-lancado"
+          "estilo": "nao-lancado",
+          "dica": "Ainda não lançado · R$ 16,47 mi · 63,9% do movimento em 60 dias"
         }
       ],
       "texto": [
@@ -475,13 +713,13 @@
             }
           ]
         }
-      ]
+      ],
+      "cabecalho": "vgx"
     },
     {
       "id": "semana-a-semana",
       "tipo": "tabela",
-      "ordenar": false,
-      "largura": 7,
+      "largura": 6,
       "variante": "listrada",
       "titulo": "Semana a semana",
       "subtitulo": "Entradas e saídas previstas e o saldo no fim de cada semana",
@@ -818,128 +1056,9 @@
             }
           ]
         }
-      ]
-    },
-    {
-      "id": "provisoes",
-      "tipo": "provisoes",
-      "largura": 12,
-      "titulo": "Provisões pelo histórico",
-      "subtitulo": "Completa o que ainda não está lançado com a média do período escolhido. Vale na visão “Lançados + provisões”.",
-      "explicacao": "O que a empresa costuma receber e pagar por mês, menos o que já está lançado. É o que completa a visão “Lançados + provisões”. Quem vê este painel pode mudar, e a mudança vale para todos.",
-      "nota": "Mesma lógica da planilha de provisões do comitê de caixa: provisão = média do período − o que já está lançado. Nos dias 31 a 60, vale a mesma conta com o lançado daquela janela. Investimentos começam desligados porque não se repetem. Digite um valor para personalizar; apague para voltar ao sugerido.",
-      "periodos": [
-        {
-          "id": "ultimo-mes",
-          "rotulo": "Último mês"
-        },
-        {
-          "id": "3-meses",
-          "rotulo": "3 meses"
-        },
-        {
-          "id": "6-meses",
-          "rotulo": "6 meses"
-        },
-        {
-          "id": "12-meses",
-          "rotulo": "12 meses"
-        }
       ],
-      "periodo": "6-meses",
-      "colunas": {
-        "usar": "Usar",
-        "grupo": "Grupo",
-        "media": "Média por mês",
-        "lancado": "Lançado em 30 dias",
-        "sugerida": "Provisão sugerida",
-        "usado": "Valor usado"
-      },
-      "editavel": true,
-      "grupos": [
-        {
-          "id": "recebimentos",
-          "nome": "Recebimentos de vendas ainda não faturadas",
-          "detalhe": "média recebida menos o que já está a receber",
-          "ligado": true,
-          "media": 6400000,
-          "lancado": 5256000,
-          "sugerida": 1144000,
-          "usado": 1144000,
-          "personalizado": null
-        },
-        {
-          "id": "fornecedores",
-          "nome": "Fornecedores",
-          "ligado": true,
-          "media": 4160000,
-          "lancado": 3530000,
-          "sugerida": 630000,
-          "usado": 630000,
-          "personalizado": null
-        },
-        {
-          "id": "folha",
-          "nome": "Folha e encargos",
-          "ligado": true,
-          "media": 820000,
-          "lancado": null,
-          "sugerida": 820000,
-          "usado": 820000,
-          "personalizado": null
-        },
-        {
-          "id": "impostos",
-          "nome": "Impostos",
-          "ligado": true,
-          "media": 500000,
-          "lancado": null,
-          "sugerida": 500000,
-          "usado": 500000,
-          "personalizado": null
-        },
-        {
-          "id": "despesas-fixas",
-          "nome": "Despesas fixas",
-          "ligado": true,
-          "media": 500000,
-          "lancado": null,
-          "sugerida": 500000,
-          "usado": 500000,
-          "personalizado": null
-        },
-        {
-          "id": "despesas-variaveis",
-          "nome": "Despesas variáveis",
-          "ligado": true,
-          "media": 330000,
-          "lancado": null,
-          "sugerida": 330000,
-          "usado": 330000,
-          "personalizado": null
-        },
-        {
-          "id": "investimentos",
-          "nome": "Investimentos",
-          "detalhe": "não recorrente: desligado",
-          "ligado": false,
-          "media": 210000,
-          "lancado": null,
-          "sugerida": 210000,
-          "usado": 210000,
-          "personalizado": null
-        },
-        {
-          "id": "emprestimos",
-          "nome": "Empréstimos e juros",
-          "ligado": true,
-          "media": 190000,
-          "lancado": 130000,
-          "sugerida": 60000,
-          "usado": 60000,
-          "personalizado": null
-        }
-      ]
+      "ordenar": false,
+      "cabecalho": "vgx"
     },
     {
       "id": "pago-lancado",
@@ -1099,109 +1218,142 @@
         {
           "texto": ", 2%. É normal o mês seguinte estar menos lançado; abaixo de 80% nos próximos 30 dias, o painel avisa."
         }
-      ]
+      ],
+      "cabecalho": "vgx"
     },
     {
       "id": "para-onde-vai",
-      "tipo": "barras-horizontais",
+      "tipo": "fc-destinos",
       "largura": 6,
       "titulo": "Para onde vai o caixa em 30 dias",
       "subtitulo": "Saídas previstas de 13/10 a 11/11, lançadas e provisionadas",
-      "escala": {
-        "unidade": "brl"
-      },
       "itens": [
         {
           "rotulo": "Fornecedores",
-          "valor": 4160000
+          "valor": {
+            "valor": 4160000,
+            "unidade": "brl"
+          },
+          "proporcao": 0.64,
+          "dica": "R$ 4.160.000 · 64% das saídas previstas"
         },
         {
           "rotulo": "Folha e encargos",
-          "valor": 820000
+          "valor": {
+            "valor": 820000,
+            "unidade": "brl"
+          },
+          "proporcao": 0.1262,
+          "dica": "R$ 820.000 · 12,6% das saídas previstas"
         },
         {
           "rotulo": "Impostos",
-          "valor": 500000
+          "valor": {
+            "valor": 500000,
+            "unidade": "brl"
+          },
+          "proporcao": 0.0769,
+          "dica": "R$ 500.000 · 7,7% das saídas previstas"
         },
         {
           "rotulo": "Despesas fixas",
-          "valor": 500000
+          "valor": {
+            "valor": 500000,
+            "unidade": "brl"
+          },
+          "proporcao": 0.0769,
+          "dica": "R$ 500.000 · 7,7% das saídas previstas"
         },
         {
           "rotulo": "Despesas variáveis",
-          "valor": 330000
+          "valor": {
+            "valor": 330000,
+            "unidade": "brl"
+          },
+          "proporcao": 0.0508,
+          "dica": "R$ 330.000 · 5,1% das saídas previstas"
         },
         {
           "rotulo": "Empréstimos e juros",
-          "valor": 190000
+          "valor": {
+            "valor": 190000,
+            "unidade": "brl"
+          },
+          "proporcao": 0.0292,
+          "dica": "R$ 190.000 · 2,9% das saídas previstas"
         }
-      ]
+      ],
+      "cabecalho": "vgx",
+      "explicacao": "As saídas previstas para os próximos 30 dias, por grupo: o que já está lançado no sistema mais as provisões pela média. A barra mostra quanto cada grupo pesa no total previsto.",
+      "total": {
+        "rotulo": "Total previsto",
+        "valor": {
+          "valor": 6500000,
+          "unidade": "brl",
+          "compacto": false
+        }
+      }
     },
     {
       "id": "saldo-cascata",
-      "tipo": "graficos",
-      "largura": 7,
+      "tipo": "fc-ponte",
+      "largura": 6,
       "titulo": "Do saldo inicial ao saldo final",
       "subtitulo": "Setembro. O que a operação, os financiamentos e os investimentos fizeram com o caixa",
       "nota": "Escala a partir de R$ 1,3 mi para mostrar as diferenças.",
-      "graficos": [
+      "cabecalho": "vgx",
+      "explicacao": "Do saldo com que o mês começou ao saldo com que terminou: quanto a operação gerou, quanto os financiamentos e os investimentos consumiram e o que ficou sem classificação. A escala começa acima do zero para as diferenças aparecerem.",
+      "unidade": "brl",
+      "piso": 1300000,
+      "passos": [
         {
-          "grafico": {
-            "tipo": "cascata",
-            "unidade": "brl",
-            "piso": 1300000,
-            "passos": [
-              {
-                "rotulo": "Saldo inicial",
-                "de": 0,
-                "ate": 1618000,
-                "valor": 1618000,
-                "estilo": "total"
-              },
-              {
-                "rotulo": "Operação",
-                "de": 1618000,
-                "ate": 1648000,
-                "valor": 30000,
-                "estilo": "positivo"
-              },
-              {
-                "rotulo": "Financiamentos",
-                "de": 1648000,
-                "ate": 1528000,
-                "valor": -120000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Investimentos",
-                "de": 1528000,
-                "ate": 1480000,
-                "valor": -48000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Sem classificação",
-                "de": 1480000,
-                "ate": 1474000,
-                "valor": -6000,
-                "estilo": "negativo"
-              },
-              {
-                "rotulo": "Saldo final",
-                "de": 0,
-                "ate": 1474000,
-                "valor": 1474000,
-                "estilo": "total"
-              }
-            ]
-          }
+          "rotulo": "Saldo inicial",
+          "de": 0,
+          "ate": 1618000,
+          "valor": 1618000,
+          "estilo": "total"
+        },
+        {
+          "rotulo": "Operação",
+          "de": 1618000,
+          "ate": 1648000,
+          "valor": 30000,
+          "estilo": "positivo"
+        },
+        {
+          "rotulo": "Financiamentos",
+          "de": 1648000,
+          "ate": 1528000,
+          "valor": -120000,
+          "estilo": "negativo"
+        },
+        {
+          "rotulo": "Investimentos",
+          "de": 1528000,
+          "ate": 1480000,
+          "valor": -48000,
+          "estilo": "negativo"
+        },
+        {
+          "rotulo": "Sem classificação",
+          "de": 1480000,
+          "ate": 1474000,
+          "valor": -6000,
+          "estilo": "negativo"
+        },
+        {
+          "rotulo": "Saldo final",
+          "de": 0,
+          "ate": 1474000,
+          "valor": 1474000,
+          "estilo": "total"
         }
       ]
     },
     {
       "id": "geracao-caixa",
       "tipo": "graficos",
-      "largura": 5,
+      "largura": 6,
       "titulo": "Geração de caixa realizada",
       "subtitulo": "Operação, financiamentos e investimentos nos últimos 6 meses",
       "explicacao": "Quanto a operação, os investimentos e os financiamentos geraram ou consumiram de caixa em cada mês que já passou.",
@@ -1354,7 +1506,8 @@
             ]
           }
         }
-      ]
+      ],
+      "cabecalho": "vgx"
     },
     {
       "id": "fluxo-realizado",
@@ -1622,7 +1775,8 @@
       "rodape": [
         "Sem classificação: caixa de contas sem de-para no plano (2300 Adiantamentos diversos, 2415 Acertos de caixa).",
         "Fora do fluxo de caixa, por não mexerem no caixa: depreciação, PDD e transferências entre contas."
-      ]
+      ],
+      "cabecalho": "vgx"
     }
   ]
 }

@@ -28,7 +28,7 @@ conexão própria do mesmo usuário (_em_paralelo): o tempo da tela é o do ramo
 
 import json
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import cache
 from pathlib import Path as Caminho
@@ -44,12 +44,14 @@ from app.core.db import confirmar_agora
 from app.seguranca.acesso import ContextoConsolidado, exigir_tela_consolidada
 from app.telas.calendario import ultimo_dia_do_mes
 from app.telas.moldura import MesComDados, ModeloCamel
+from app.telas.paineis.vendas import calculo_do_mes
 from app.telas.paralelo import em_paralelo
 from app.telas.preleitura import Inicio, exigir_tela_com_inicio, preler
-from app.telas.visao_geral import preferencias
+from app.telas.visao_geral import padrao, preferencias
 from app.telas.visao_geral.cheios import secoes_cheias
 from app.telas.visao_geral.contrato import Periodo, Secao, VisaoGeralPayload
 from app.telas.visao_geral.custos import consultas_de_custos, secao_custos
+from app.telas.visao_geral.estoque import secao_estoque
 from app.telas.visao_geral.financeiro import secao_financeiro
 from app.telas.visao_geral.resultado import secao_resultado
 from app.telas.visao_geral.vendas import SecaoDoMes, mes_menos, secao_vendas
@@ -122,13 +124,18 @@ def _em_paralelo(ctx: ContextoConsolidado, ramos: Sequence[Ramo]) -> list[list[S
     return em_paralelo(ctx, ramos)
 
 
+def _no_padrao(s: SecaoDoMes) -> SecaoDoMes:
+    """A seção no padrão visual M3.8 (app/telas/visao_geral/padrao.py)."""
+    return replace(s, secao=padrao.no_padrao(s.secao))
+
+
 def _secoes(ctx: ContextoConsolidado, r: Recorte) -> list[Secao]:
     """Seções montadas.
 
-    Três ramos independentes, em paralelo: Vendas e Custos (Custos usa a base de Vendas),
-    Resultado e Financeiro.
+    Cinco ramos independentes, em paralelo: Vendas e Custos (Custos usa a base de Vendas),
+    Resultado, Financeiro, Estoque e Compras (os dois só com unidade da Distribuidora).
     """
-    # TODO(regra): Compras e Estoque, e a lista de seções do cliente em cfg.painel. Ver TODO.md.
+    # TODO(regra): a lista de seções do cliente em cfg.painel. Ver TODO.md.
 
     def vendas_e_custos(c: ContextoConsolidado) -> list[SecaoDoMes]:
         # as consultas de Custos vão na mesma ida do histórico de Vendas
@@ -143,20 +150,48 @@ def _secoes(ctx: ContextoConsolidado, r: Recorte) -> list[Secao]:
         if vendas is None:
             return []
         secao, base = vendas
+        # o topo e o andamento são os do painel de Vendas (mais uma ida ao banco), com a mesma
+        # regra de mês fechado da seção
+        calculo = calculo_do_mes(c, secao.mes, r.fechado)
+        secao = replace(secao, secao=padrao.secao_vendas(secao.secao, calculo))
         custos = secao_custos(c, base)
-        return [secao] if custos is None else [secao, custos]
+        return [secao] if custos is None else [secao, _no_padrao(custos)]
 
     def resultado(c: ContextoConsolidado) -> list[SecaoDoMes]:
         s = secao_resultado(c, r.ultimo_fechado)
-        return [] if s is None else [s]
+        return [] if s is None else [_no_padrao(s)]
 
     def financeiro(c: ContextoConsolidado) -> list[SecaoDoMes]:
-        s = secao_financeiro(c, r.posicao)
+        # o saldo em conta é o do fluxo de caixa (importado aqui: o painel importa este
+        # módulo, pelo Receber e pagar)
+        from app.telas.paineis.fluxo_caixa import saldo_ate
+
+        caixa = saldo_ate(c, r.posicao)
+        s = secao_financeiro(
+            c,
+            r.posicao,
+            caixa.valor if caixa else None,
+            caixa.dia if caixa else None,
+            caixa.minimo if caixa else None,
+        )
+        return [] if s is None else [_no_padrao(s)]
+
+    def estoque(c: ContextoConsolidado) -> list[SecaoDoMes]:
+        # módulo Distribuidora: só com unidade do setor somada
+        s = secao_estoque(c, r.posicao)
+        return [] if s is None else [s]
+
+    def compras(c: ContextoConsolidado) -> list[SecaoDoMes]:
+        # módulo Distribuidora: o resumo do painel Compras, logo depois do Estoque (importado
+        # aqui: o painel importa este módulo, pelo Fluxo de caixa)
+        from app.telas.visao_geral.compras import secao_compras
+
+        s = secao_compras(c, r.posicao)
         return [] if s is None else [s]
 
     return [
         s.secao
-        for ramo in _em_paralelo(ctx, [vendas_e_custos, resultado, financeiro])
+        for ramo in _em_paralelo(ctx, [vendas_e_custos, resultado, financeiro, estoque, compras])
         for s in ramo
     ]
 
@@ -230,7 +265,8 @@ def _montar(
         dados_ate=carga.data_snapshot if carga else None,
         atualizado_em=carga.fim if carga else None,
         periodos=PERIODOS,
-        nota=NOTA,
+        # padrão M3.8: a chave Mês/Acumulado fica na caixa de cada indicador; sem a nota
+        nota=None,
         # KPIs e números grandes em reais sem abreviar (app/telas/visao_geral/cheios.py)
         secoes=secoes_cheias(secoes),
     )
