@@ -1,13 +1,22 @@
 # Cadastre os segredos e variáveis em Settings > Secrets and variables > Actions.
 name: snapshot-dataflow
 
+# Quem dispara às 09:00 de Fortaleza é o pg_cron do Supabase, por workflow_dispatch
+# (supabase/producao/agendar_diario.sql): desde 14/11/2026 o agendador do GitHub atrasa o
+# schedule em até 17 h e descarta rodadas. O schedule abaixo fica como reserva, 2 h depois; o
+# job `verificar` o faz parar se a carga já deu certo nas últimas 20 h.
 on:
   schedule:
-    - cron: "0 12 * * *"   # 09:00 em Fortaleza (UTC-3) — o cron do GitHub é sempre em UTC
-  workflow_dispatch:        # permite rodar manualmente
+    - cron: "17 14 * * *"  # reserva: 11:17 em Fortaleza (UTC-3) — o cron do GitHub é sempre em UTC
+  workflow_dispatch:        # o pg_cron do Supabase (09:00) e o botão "Run workflow"
     inputs:
       data_esperada:
         description: "Opcional: data que todo arquivo precisa ter em _data_snapshot (AAAA-MM-DD)"
+        required: false
+        type: string
+        default: ""
+      origem:
+        description: "Deixe em branco. O pg_cron manda 'agendado': a carga trata a rodada como agendada"
         required: false
         type: string
         default: ""
@@ -18,7 +27,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Trava da reserva: na rodada do schedule, procura no Actions uma rodada das últimas 20 h com
+  # o job `carga` em sucesso; achando, `seguir` sai false e nada mais roda. Disparo manual (e o
+  # do pg_cron) sempre segue. Erro ao consultar o GitHub também segue.
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read     # listar as rodadas e os jobs deste workflow
+      contents: read    # checkout
+    outputs:
+      seguir: ${{ steps.trava.outputs.seguir }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - id: trava
+        run: python3 .github/scripts/diario_ja_rodou.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          JANELA_HORAS: "20"
+
   snapshot:
+    needs: verificar
+    if: ${{ needs.verificar.outputs.seguir == 'true' }}
     runs-on: ubuntu-24.04   # fixo: o driver ODBC da Microsoft depende da versão do Ubuntu
     # sem ele, o padrão do GitHub é 6 h: um banco travado seguraria a carga do dia esse tempo
     timeout-minutes: 60
@@ -56,6 +88,8 @@ jobs:
   # Dados fictícios da Distribuidora Overnex (empresa de demonstração): gera os Parquet com a
   # data de hoje e envia ao Storage, em paralelo com o snapshot (jobs/demo).
   demo:
+    needs: verificar
+    if: ${{ needs.verificar.outputs.seguir == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -110,6 +144,7 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_BUCKET: ${{ vars.SUPABASE_BUCKET }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          # cron: o arquivo precisa ser mais novo que a última carga ok; manual: não.
-          EXIGIR_SNAPSHOT_NOVO: ${{ github.event_name == 'schedule' }}
+          # agendada (pg_cron, com origem=agendado, ou o schedule de reserva): o arquivo precisa
+          # ser mais novo que a última carga ok; manual: não.
+          EXIGIR_SNAPSHOT_NOVO: ${{ github.event_name == 'schedule' || inputs.origem == 'agendado' }}
           DATA_ESPERADA: ${{ inputs.data_esperada }}
