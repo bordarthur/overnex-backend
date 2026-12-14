@@ -13,6 +13,13 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 14/12/2026 — Lançamentos agrupados da PJ com a coluna `Id_Descritivo`
+
+- **O que mudou:** script novo [pj_cortes_agrupados_id_descritivo.sql](../supabase/producao/pj_cortes_agrupados_id_descritivo.sql), para o SQL Editor: tira a chave `Id_Descritivo` do `de_para_colunas` da fonte `f_lancamentos_agrupados` da PJ, que passa a ler a coluna `Id_Descritivo` do arquivo direto (o nome do mart). A carga, o mart e a API não mudam.
+- **Por quê:** na carga 78 (14/12/2026), a fonte 26 falhou com "colunas faltando: ID Descritivo": o `dbo_f_lancamentos_agrupados.parquet` do DW voltou a trazer `Id_Descritivo`, e o de-para do [pj_cortes_dw_compartilhado.sql](../supabase/producao/pj_cortes_dw_compartilhado.sql) ainda pedia `ID Descritivo`. Até rodar o script, a DRE da PJ fica com os dados da última carga boa.
+- **Produção:** rodar o script no SQL Editor e depois a carga (ou esperar a do dia); a consulta do fim mostra a fonte `ok`.
+- **Testado / não testado:** o script passou no pglast. Não rodou contra um banco nem a carga.
+
 ## 14/12/2026 — `diario.yml` disparado pelo `pg_cron` do Supabase, com o `schedule` do GitHub de reserva
 
 - **O que mudou:** script novo [agendar_diario.sql](../supabase/producao/agendar_diario.sql), para o SQL Editor: liga o `pg_cron` e o `pg_net` e agenda o job `overnex-diario` às 12:00 UTC (09:00 em Fortaleza), que lê o token do GitHub no Vault (`github_actions_token`) e chama o `workflow_dispatch` do `diario.yml` na `main`, com o input `origem=agendado`. Não é migration: no `db reset`, cada banco local dispararia o workflow de produção. No [diario.yml](../.github/workflows/diario.yml): o `schedule` passa de 12:00 para 14:17 UTC (11:17 em Fortaleza) e vira reserva; job novo `verificar` ([diario_ja_rodou.py](../.github/scripts/diario_ja_rodou.py), só biblioteca padrão, `actions: read`) que, na rodada do `schedule`, procura uma rodada das últimas 20 h com o job `carga` em sucesso e, achando, deixa `snapshot`, `demo` e `carga` em `skipped` (aviso "Rodada pulada"); erro ao consultar o GitHub segue. Input novo `origem`: com `agendado`, a carga recebe `EXIGIR_SNAPSHOT_NOVO=true`, como no `schedule`. Documentação: [DOCUMENTACAO.md](DOCUMENTACAO.md) (quem dispara, diagrama, falhas, tabela dos workflows), READMEs do snapshot, da carga e do `supabase/`.
