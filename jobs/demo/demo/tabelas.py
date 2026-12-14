@@ -1,9 +1,11 @@
 """As tabelas do mart que a demonstração preenche, com as colunas de cada uma.
 
-São tabelas da PJ Cortes (migrations 12, 13, 18 e 23): a carga troca só as linhas do
-cliente da demonstração, e o RLS separa os dois. As colunas e os tipos precisam ser os do
-mart (o teste tests/test_esquema.py confere contra as migrations): texto → string, numeric →
-double, date → date32. Todo arquivo leva _data_snapshot, como os do snapshot.
+São as tabelas do DW compartilhado (migrations 12, 13, 18, 23 e 42; sem o sufixo da PJ desde
+a 43), que a PJ Cortes também usa: a carga troca só as linhas do cliente da demonstração, e
+o RLS separa os dois. O nome de cada uma é também o do arquivo no bucket. As colunas e os
+tipos precisam ser os do mart (o teste tests/test_esquema.py confere contra as migrations):
+texto → string, numeric → double, date → date32. Todo arquivo leva _data_snapshot, como os
+do snapshot.
 """
 
 from collections.abc import Iterable, Mapping
@@ -15,7 +17,7 @@ import pyarrow as pa
 Tipo = Literal["text", "numeric", "date"]
 
 ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
-    "d_bitem_pj": (
+    "d_bitem": (
         ("en_codigoproduto", "text"),
         ("en_nome", "text"),
         ("en_grupo", "text"),
@@ -25,8 +27,11 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("EMPRESA", "text"),
         ("id_secao", "text"),
         ("id_secao_cmv", "text"),
+        # do DW de 11/12/2026 (migration 42): o gerador não preenche
+        ("en_UND", "text"),
+        ("en_peso", "numeric"),
     ),
-    "d_cliente_pj": (
+    "d_cliente": (
         ("en_codigocliente", "text"),
         ("en_razaosocial", "text"),
         ("en_fantasia", "text"),
@@ -42,7 +47,7 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("en_canal", "text"),
         ("EMPRESA", "text"),
     ),
-    "f_compras_pj": (
+    "f_compras": (
         ("en_numrecebimento", "text"),
         ("en_numpedido", "text"),
         ("en_codigoplanocliente", "text"),
@@ -55,8 +60,11 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("nf_quantidade", "numeric"),
         ("nf_custounitario", "numeric"),
         ("EMPRESA", "text"),
+        # do DW de 11/12/2026 (migration 42): o gerador não preenche
+        ("en_datarecebimento", "date"),
+        ("en_situacaopedido", "text"),
     ),
-    "d_fornecedor_pj": (
+    "d_fornecedor": (
         ("en_codigofornecedor", "text"),
         ("en_razaosocial", "text"),
         ("en_fantasia", "text"),
@@ -66,7 +74,7 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("en_canal", "text"),
         ("EMPRESA", "text"),
     ),
-    "d_vendedor_pj": (
+    "d_vendedor": (
         ("en_codigovendedor", "text"),
         ("en_nome", "text"),
         ("en_cpf", "text"),
@@ -76,13 +84,13 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("sp_supervisor", "text"),
         ("EMPRESA", "text"),
     ),
-    "f_estoque_pj": (
+    "f_estoque": (
         ("en_filial", "text"),
         ("en_codigoproduto", "text"),
         ("en_saldoestoque", "numeric"),
         ("EMPRESA", "text"),
     ),
-    "f_despesas_pj": (
+    "f_despesas": (
         ("en_numdoc", "text"),
         ("en_numlancamento", "text"),
         ("en_datemi", "date"),
@@ -97,7 +105,7 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("en_valorjuro", "numeric"),
         ("EMPRESA", "text"),
     ),
-    "f_folha_pj_cortes": (
+    "f_folha": (
         ("NOME", "text"),
         ("CARGO", "text"),
         ("SETOR", "text"),
@@ -111,7 +119,7 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("Descritivo", "text"),
         ("Id_Descritivo", "text"),
     ),
-    "f_fluxo_pj": (
+    "f_fluxo": (
         ("Empresas", "text"),
         ("Transacao", "text"),
         ("Banco", "text"),
@@ -132,14 +140,16 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("ColunaVerificacao", "text"),
         ("Id_LANN", "text"),
         ("Id_Descritivo", "text"),
+        # do DW de 11/12/2026 (migration 42): o gerador não preenche
+        ("Descritivo", "text"),
     ),
-    "f_lancamentos_agrupados_pj": (
+    "f_lancamentos_agrupados": (
         ("Empresa", "text"),
         ("Data", "date"),
         ("Id_Descritivo", "text"),
         ("Valor", "numeric"),
     ),
-    "f_metas_comercial_pj": (
+    "f_metas_comercial": (
         ("Data", "date"),
         ("Volume", "numeric"),
         ("Valor", "numeric"),
@@ -148,14 +158,14 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("en_vendedor", "text"),
         ("EMPRESA", "text"),
     ),
-    "f_orcamento_pj": (
+    "f_orcamento": (
         ("Data", "date"),
         ("Valor", "numeric"),
         ("Id_Descritivo", "text"),
         ("Cenario", "text"),
         ("EMPRESA", "text"),
     ),
-    "f_receitas_pj": (
+    "f_receitas": (
         ("en_numdoc", "text"),
         ("en_dataemissao", "date"),
         ("en_datavencimento", "date"),
@@ -169,7 +179,7 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("en_valorjuro", "numeric"),
         ("EMPRESA", "text"),
     ),
-    "f_vendas_pj": (
+    "f_vendas": (
         ("en_dataemissao", "date"),
         ("en_numpedido", "text"),
         ("en_codigoproduto", "text"),
@@ -179,6 +189,41 @@ ESQUEMAS: Mapping[str, tuple[tuple[str, Tipo], ...]] = {
         ("en_custototal", "numeric"),
         ("en_codigovendedor", "text"),
         ("it_grupo", "text"),
+        ("EMPRESA", "text"),
+    ),
+    # logística (migration 44)
+    "f_entregas": (
+        ("en_numcarga", "text"),
+        ("en_numpedido", "text"),
+        ("en_datapedido", "date"),
+        ("en_datasaida", "date"),
+        ("en_datachegada", "date"),
+        ("en_capacidade", "numeric"),
+        ("en_codigoveiculo", "text"),
+        ("en_codigomotorista", "text"),
+        ("en_nomerota", "text"),
+        ("en_codigocliente", "text"),
+        ("en_codigovendedor", "text"),
+        ("en_valorcarga", "numeric"),
+        ("en_pesocarga", "numeric"),
+        ("en_valorpedido", "numeric"),
+        ("en_pesopedido", "numeric"),
+        ("EMPRESA", "text"),
+    ),
+    "d_rotas": (
+        ("en_nomerota", "text"),
+        ("en_cidades", "text"),
+        ("EMPRESA", "text"),
+    ),
+    "d_veiculos": (
+        ("en_codigoveiculo", "text"),
+        ("en_tipo", "text"),
+        ("en_placa", "text"),
+        ("EMPRESA", "text"),
+    ),
+    "d_motorista": (
+        ("en_codigomotorista", "text"),
+        ("en_nome", "text"),
         ("EMPRESA", "text"),
     ),
 }

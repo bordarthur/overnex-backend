@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 from fastapi import HTTPException
 
+from app.telas.paineis import estoque
 from app.telas.paineis.contrato import CartaoRealIdeal, CartaoSaudeEstoque, CartaoTabela
 from app.telas.paineis.estoque import (
     ABACAXI,
@@ -20,8 +21,8 @@ from app.telas.paineis.estoque import (
     cartao_real_ideal,
     cartao_saude,
     comparar,
+    destaques,
     faixa,
-    kpis,
     montar_conteudo,
     quantidade_kg,
     tabela_criticos,
@@ -94,14 +95,17 @@ def test_faixas_na_prioridade(produto: Produto, esperada: str) -> None:
 @pytest.mark.parametrize(
     ("real", "ideal", "status", "texto"),
     [
-        (0, 3000, "critico", "zerado"),
-        (1400, 3000, "critico", "abaixo do mínimo"),
+        # padrão M3.8: barra contra o ideal só em azul ou laranja (sem vermelho)
+        (0, 3000, "atencao", "zerado"),
+        (1400, 3000, "atencao", "abaixo do mínimo"),
         (2000, 3000, "saudavel", "−R$ 1 mil · 0,7×"),
         (3000, 3000, "saudavel", "+R$ 0 · 1,0×"),
-        (4000, 3000, "atencao", "+R$ 1 mil · 1,3×"),
-        (4500, 3000, "atencao", "+R$ 2 mil · 1,5×"),
-        (300000, 120000, "critico", "+R$ 180 mil · 2,5×"),
-        (5000, 0, "critico", "+R$ 5 mil · sem venda"),
+        (4000, 3000, "saudavel", "+R$ 1 mil · 1,3×"),
+        (4500, 3000, "saudavel", "+R$ 2 mil · 1,5×"),
+        (4600, 3000, "atencao", "+R$ 2 mil · 1,5×"),
+        (300000, 120000, "atencao", "+R$ 180 mil · 2,5×"),
+        (5000, 0, "atencao", "+R$ 5 mil · sem venda"),
+        (0, 0, "saudavel", "sem estoque nem venda"),
     ],
 )
 def test_comparar(real: int, ideal: int, status: str, texto: str) -> None:
@@ -135,39 +139,68 @@ def test_quantidade_kg_so_com_tudo_a_peso() -> None:
     assert quantidade_kg([]) is None
 
 
-# ---------- KPIs ----------
+# ---------- topo ----------
 
 
-def test_kpis() -> None:
+def test_destaques() -> None:
     produtos = [
         _p("a", 3000),
         _p("b", 9000),  # excesso: 6.000 acima
         _p("c", 0),  # zerado
         _p("d", 1000),  # abaixo
     ]
-    valor, acima, abaixo, cobertura = kpis(produtos, DATA, secao_escolhida=False)
-    assert (valor.valor.valor, valor.contexto) == (D(13000), "a custo · ideal: R$ 12 mil")
-    assert acima.valor.valor == D(6000)
-    assert acima.contexto == "46% do estoque, em 1 produto"
-    assert acima.status == "critico"
-    assert (abaixo.valor.valor, abaixo.valor.sufixo) == (D(2), "produtos")
-    assert (abaixo.contexto, abaixo.status) == ("1 deles zerado", "atencao")
+    valor, acima, abaixo, cobertura = destaques(produtos, DATA, secao_escolhida=False)
+    assert all(d.padrao == "vgx" and d.explicacao for d in (valor, acima, abaixo, cobertura))
+    # 13.000 contra o ideal de 12.000: +8%, acima do ideal (vermelho); neutro, sem regra
+    assert valor.valor.valor == D(13000)  # type: ignore[union-attr]
+    assert (valor.delta, valor.delta_ruim, valor.curto) == ("+8%", True, "ideal R$ 12 mil")
+    assert (valor.status, valor.regra, valor.tendencia) == (None, None, None)
+    assert acima.valor.valor == D(6000)  # type: ignore[union-attr]
+    assert (acima.curto, acima.delta) == ("46% do estoque · 1 produto", None)
+    assert (acima.status, acima.regra) == ("critico", estoque.REGRA_ACIMA)
+    assert (abaixo.valor.valor, abaixo.valor.sufixo) == (D(2), "produtos")  # type: ignore[union-attr]
+    assert (abaixo.curto, abaixo.status, abaixo.regra) == (
+        "1 deles zerado",
+        "atencao",
+        estoque.REGRA_ABAIXO,
+    )
     # 13.000 ÷ 400 por dia = 32,5 dias; ideal 30: até 1,25× é saudável
-    assert (cobertura.valor.valor, cobertura.valor.unidade) == (D("32.5"), "dias")
-    assert (cobertura.contexto, cobertura.status) == ("ideal da empresa: 30 dias", "saudavel")
+    assert (cobertura.valor.valor, cobertura.valor.unidade) == (D("32.5"), "dias")  # type: ignore[union-attr]
+    assert (cobertura.curto, cobertura.status) == ("ideal da empresa: 30 dias", "saudavel")
+    assert (cobertura.delta, cobertura.delta_ruim) == ("+3 dias", True)
+    assert cobertura.regra == estoque.REGRA_COBERTURA
+    # rótulo numa linha (≤ 24) e desvio + referência numa linha (≤ 34)
+    for d in (valor, acima, abaixo, cobertura):
+        assert len(d.rotulo) <= 24
+        assert len(f"{d.delta or ''} {d.curto}".strip()) <= 34
+        assert "-" not in (d.delta or "")
 
 
-def test_kpis_sem_excesso_nem_falta_e_na_secao() -> None:
-    _, acima, abaixo, cobertura = kpis([_p("a", 3000)], DATA, secao_escolhida=True)
-    assert (acima.contexto, acima.status) == ("nenhum produto acima de 1,5× o ideal", "saudavel")
-    assert (abaixo.contexto, abaixo.status) == ("nenhum zerado", "saudavel")
-    assert cobertura.contexto == "ideal da seção: 30 dias"
+def test_destaques_sem_excesso_nem_falta_e_na_secao() -> None:
+    valor, acima, abaixo, cobertura = destaques([_p("a", 2400)], DATA, secao_escolhida=True)
+    # abaixo do ideal, mas acima do mínimo: o desvio é azul
+    assert (valor.delta, valor.delta_ruim) == ("−20%", False)
+    assert (acima.curto, acima.status) == ("nenhum acima de 1,5× o ideal", "saudavel")
+    assert (abaixo.curto, abaixo.status) == ("nenhum zerado", "saudavel")
+    assert cobertura.curto == "ideal da seção: 30 dias"
+    assert (cobertura.delta, cobertura.delta_ruim) == ("−6 dias", False)
+    # no ideal
+    valor, *_, cobertura = destaques([_p("a", 3000)], DATA, secao_escolhida=False)
+    assert (valor.delta, cobertura.delta) == ("no ideal", "no ideal")
+
+
+def test_destaques_sem_venda() -> None:
+    # sem venda: sem a cobertura (3 destaques) e o valor sem desvio
+    valor, _, _ = destaques(
+        [_p("v", 2000, custo_ano=0, faturado=0, sem_venda=None)], DATA, secao_escolhida=False
+    )
+    assert (valor.delta, valor.curto) == (None, "a custo, sem venda em 12 meses")
 
 
 def test_acima_do_ideal_atencao_entre_10_e_20_por_cento() -> None:
-    # 1.600 acima de um estoque de 4.600 + 9.000 = 13.600 → 11,8%
+    # 1.600 acima de um estoque de 4.600 + 9.000 = 13.600 → 11,8%, aparece 12%
     produtos = [_p("a", 4600, custo_ano=36500 * 1.0), _p("b", 9000, custo_ano=36500 * 2.4)]
-    acima = kpis(produtos, DATA, secao_escolhida=False)[1]
+    acima = destaques(produtos, DATA, secao_escolhida=False)[1]
     assert acima.status == "atencao"
 
 
@@ -190,7 +223,7 @@ def test_real_ideal_secao_familia_e_outros() -> None:
     bovinos, frango = cartao.itens
     assert (bovinos.id, bovinos.nome, bovinos.sub) == ("bovinos", "Bovinos", "ideal de 30 dias")
     assert (bovinos.real, bovinos.ideal) == (D(19000), D(12000))
-    assert (bovinos.diferenca, bovinos.status) == ("+R$ 7 mil · 1,6×", "critico")
+    assert (bovinos.diferenca, bovinos.status) == ("+R$ 7 mil · 1,6×", "atencao")
     assert bovinos.subtitulo_aberto == (
         "Famílias da seção Bovinos, do maior desvio para o menor. Clique para abrir os produtos."
     )
@@ -204,7 +237,7 @@ def test_real_ideal_secao_familia_e_outros() -> None:
     assert (moidas.sub, moidas.diferenca, moidas.status) == (
         "1 produto",
         "abaixo do mínimo",
-        "critico",
+        "atencao",
     )
     assert (outros.nome, outros.sub, outros.outros, outros.itens) == (
         "Outros produtos da seção",
@@ -219,6 +252,17 @@ def test_real_ideal_secao_familia_e_outros() -> None:
     # sem fora dos principais: sem a linha "Outros"
     assert frango.itens is not None
     assert [f.nome for f in frango.itens] == ["Frango"]
+    # padrão M3.8: cabeçalho, explicação e a legenda só com o desenhado (nomes ≤ 22)
+    assert (cartao.cabecalho, bool(cartao.explicacao)) == ("vgx", True)
+    assert [(i.nome, i.marca) for i in cartao.legenda or []] == [
+        ("Na faixa ideal", "quadrado-saudavel"),
+        ("Excesso ou falta", "quadrado-atencao"),
+        ("Ideal", "traco"),
+    ]
+    assert all(len(i.nome) <= 22 for i in cartao.legenda or [])
+    # tudo na faixa: sem o laranja na legenda
+    so_azul = cartao_real_ideal([_p("1", 3000)], [_p("1", 3000)], None)
+    assert [i.nome for i in so_azul.legenda or []] == ["Na faixa ideal", "Ideal"]
 
 
 def test_real_ideal_quilos_em_todos_os_niveis() -> None:
@@ -280,6 +324,7 @@ def test_saude_faixas_e_barras() -> None:
     assert (zerado.estilo, zerado.valor) == ("critico", None)
     assert (abaixo.estilo, abaixo.produtos.sufixo) == ("critico-claro", "produto")  # type: ignore[union-attr]
     assert [f.estilo for f in cartao.grupos[2].faixas] == ["atencao", "atencao-escura"]
+    assert (cartao.cabecalho, bool(cartao.explicacao)) == ("vgx", True)
 
 
 # ---------- as listas ----------
@@ -304,15 +349,28 @@ def test_criticos_zerados_primeiro_e_o_rodape() -> None:
     assert zerado[6].link is not None
     assert zerado[6].link.tela == "compras"
     assert (zerado[5].valor, zerado[5].tom) == ("—", "apagado")
-    assert [t.texto for t in tabela.rodape or []] == [
-        "Mais 2 produtos abaixo do mínimo fora dos principais ",
-        "(1 zerado).",
+    # o motivo embaixo do nome; a cobertura em tinta (o status está na situação)
+    assert zerado[0].sub == "zerado · Cortes"
+    assert tabela.linhas[1].celulas[0].sub == "abaixo do mínimo · Cortes"
+    assert (zerado[4].tom, zerado[4].negrito) == (None, True)
+    assert [(t.texto, t.destaque) for t in tabela.rodape or []] == [
+        ("3 principais produtos para comprar já", True),
+        (", 1 zerado. ", False),
+        ("Mais 2 produtos abaixo do mínimo fora dos principais ", False),
+        ("(1 zerado).", False),
     ]
+    assert (tabela.cabecalho, bool(tabela.explicacao), tabela.chamada) == ("vgx", True, None)
+    assert all(len(c.rotulo) <= 16 for c in tabela.colunas)
+    assert sum(not c.ocultar_no_celular for c in tabela.colunas) <= 4
     assert all(c.ordenavel for c in tabela.colunas)
     # filtro de classe: os de fora dos principais contam como Abacaxi, inclusive no rodapé
     so_estrela = tabela_criticos([a, b, c, *fora], codigos, ESTRELA, DATA)
     assert len(so_estrela.linhas) == 2
-    assert so_estrela.rodape is None
+    assert [t.texto for t in so_estrela.rodape or []] == [
+        "2 principais produtos para comprar já",
+        ". ",
+    ]
+    assert tabela_criticos([_p("ok", 3000)], {"ok": ESTRELA}, None, DATA).rodape is None
     so_abacaxi = tabela_criticos([a, b, c, *fora], codigos, ABACAXI, DATA)
     assert [linha.celulas[0].valor for linha in so_abacaxi.linhas] == ["Produto b"]
     assert so_abacaxi.rodape is not None
@@ -350,7 +408,8 @@ def test_dinheiro_preso_excesso_e_parados() -> None:
     ]
     # o parado fora dos principais é Abacaxi, com a ação de liquidar
     assert linhas[1][1].quadrante.id == ABACAXI  # type: ignore[union-attr]
-    assert linhas[1][0].sub == "fora dos principais · Bovinos"
+    assert linhas[1][0].sub == "parado · fora dos principais"
+    assert linhas[0][0].sub == "excesso · Cortes"
     assert linhas[1][5].valor == "Liquidar: promoção com os vendedores"
     assert linhas[0][5].valor == "Segurar a compra"
     # cobertura e sem venda
@@ -359,17 +418,17 @@ def test_dinheiro_preso_excesso_e_parados() -> None:
     assert (linhas[0][4].valor, linhas[0][4].tom) == ("vende", "apagado")
     assert linhas[1][4].valor.valor == D(100)  # type: ignore[union-attr]
     assert (linhas[2][4].valor, linhas[2][4].ordem) == ("mais de 1 ano", 9999)
-    assert [t.texto for t in tabela.rodape or []] == [
-        "3 produtos somam ",
-        "R$ 12 mil",
-        " presos. Mais 1 produto com excesso fora dos principais: R$ 3 mil.",
+    assert [(t.texto, t.destaque) for t in tabela.rodape or []] == [
+        ("R$ 12 mil presos em 3 produtos", True),
+        (". Mais 1 produto com excesso fora dos principais: R$ 3 mil.", False),
     ]
-    assert tabela.rodape is not None
-    assert tabela.rodape[1].destaque
+    assert (tabela.cabecalho, bool(tabela.explicacao), tabela.chamada) == ("vgx", True, None)
+    assert all(len(c.rotulo) <= 16 for c in tabela.colunas)
+    assert sum(not c.ocultar_no_celular for c in tabela.colunas) <= 4
 
     so_parados = tabela_preso(recorte, codigos, None, "parados", DATA)
     assert len(so_parados.linhas) == 2
-    assert [t.texto for t in so_parados.rodape or []][-1] == " presos."
+    assert [t.texto for t in so_parados.rodape or []][-1] == "."
     so_excesso = tabela_preso(recorte, codigos, None, "excesso", DATA)
     assert len(so_excesso.linhas) == 1
     # classe: o parado fora dos principais só aparece com Abacaxi
@@ -386,7 +445,8 @@ def test_montar_conteudo_filtra_pela_secao() -> None:
     secoes = [p.secao for p in carteira if p.secao]
     tudo = montar_conteudo(carteira, secoes, {}, DATA, DATA)
     aves = montar_conteudo(carteira, secoes, {"secao": "aves"}, DATA, DATA)
-    assert tudo.kpis[0].valor.valor > aves.kpis[0].valor.valor
+    assert (tudo.kpis, aves.kpis) == ([], [])
+    assert tudo.destaques[0].valor.valor > aves.destaques[0].valor.valor  # type: ignore[union-attr]
     real_ideal = aves.cartoes[2]
     assert isinstance(real_ideal, CartaoRealIdeal)
     # o real contra ideal lista todas as seções, aberto na escolhida
@@ -401,8 +461,8 @@ def test_montar_conteudo_com_a_classe() -> None:
     secoes = [p.secao for p in carteira if p.secao]
     tudo = montar_conteudo(carteira, secoes, {}, DATA, DATA)
     estrela = montar_conteudo(carteira, secoes, {"classe": ESTRELA}, DATA, DATA)
-    # os KPIs não mudam com a classe; a saúde fica só com ela
-    assert estrela.kpis == tudo.kpis
+    # os destaques não mudam com a classe; a saúde fica só com ela
+    assert estrela.destaques == tudo.destaques
     saude, saude_tudo = estrela.cartoes[3], tudo.cartoes[3]
     assert isinstance(saude, CartaoSaudeEstoque)
     assert isinstance(saude_tudo, CartaoSaudeEstoque)
@@ -413,7 +473,7 @@ def test_montar_conteudo_com_a_classe() -> None:
     assert all(linha.celulas[1].quadrante.id == ESTRELA for linha in preso.linhas)  # type: ignore[union-attr]
     criticos = estrela.cartoes[4]
     assert isinstance(criticos, CartaoTabela)
-    assert criticos.rodape is None
+    assert not any("fora dos principais" in t.texto for t in criticos.rodape or [])
     # a seção e a classe juntas
     junto = montar_conteudo(carteira, secoes, {"secao": "aves", "classe": ESTRELA}, DATA, DATA)
     bcg = junto.cartoes[0]
@@ -429,7 +489,12 @@ def test_montar_conteudo_filtro_invalido(pedidos: dict[str, str]) -> None:
 
 def test_montar_conteudo_sem_produto() -> None:
     conteudo = montar_conteudo([_p("x", 0, custo_ano=0, faturado=0)], [], {}, DATA, DATA)
-    assert (conteudo.cartoes, conteudo.kpis, conteudo.aviso) == ([], [], None)
+    assert (conteudo.cartoes, conteudo.destaques, conteudo.kpis, conteudo.aviso) == (
+        [],
+        [],
+        [],
+        None,
+    )
     assert [f.id for f in conteudo.filtros] == ["classe", "lista"]
 
 
@@ -443,7 +508,15 @@ def test_demo_tem_todas_as_partes() -> None:
         "criticos",
         "excesso-parados",
     ]
-    assert all(c.explicacao for c in p.cartoes)
+    # padrão M3.8: o topo em destaques, sem kpis; todo cartão com o cabeçalho e a explicação,
+    # sem chamada, títulos e subtítulos curtos
+    assert (len(p.destaques), p.kpis, p.apoios) == (4, [], [])
+    assert all(c.explicacao and c.cabecalho == "vgx" and c.chamada is None for c in p.cartoes)
+    assert all(
+        len(c.titulo) <= (34 if c.largura <= 5 else 48 if c.largura <= 8 else 72) for c in p.cartoes
+    )
+    assert all(len(c.subtitulo or "") <= 90 for c in p.cartoes)
+    assert all(len(i.nome) <= 22 for c in p.cartoes for i in c.legenda or [])
     parados = estoque_demo.payload(lista="parados").cartoes[5]
     assert isinstance(parados, CartaoTabela)
     assert len(parados.linhas) == len(estoque_demo.PARADOS)

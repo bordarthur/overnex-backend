@@ -1,7 +1,7 @@
 """Painel Compra × preço (CMP-02, "Módulo Distribuidora"; só com unidade do setor
-Distribuidora, app/seguranca/setores.py): 4 KPIs, preço e custo mês a mês (com o seletor de
-seção ou item), onde a margem caiu item a item, os fornecedores, o preço contra a margem-alvo
-e as devoluções por motivo e por produto.
+Distribuidora, app/seguranca/setores.py): 4 destaques no padrão M3.8, preço e custo mês a
+mês (com o seletor de seção ou item), onde a margem caiu item a item, os fornecedores, o preço
+contra a margem-alvo e as devoluções por motivo e por produto.
 
 É o retrato até a carga, como o Compras: sem `mes`. A montagem é a função pura
 `montar_conteudo`, sobre os dados de `ler_dados`. Filtro: `recorte` (todas, uma seção ou um
@@ -32,15 +32,20 @@ regras D-09, D-10 e D-18; confirmar com a LANN, ver TODO.md):
   âmbar; mais, azul.
 - **Margem-alvo** (D-09): a margem média dos 12 meses fechados da seção. Preço para o alvo =
   custo ÷ (1 − alvo); o custo para o alvo, o caminho inverso com o preço de hoje.
-- **KPIs:** margem do mês contra a média de 12 meses (até 2 p.p. abaixo, atenção; mais,
-  crítico); altas do custo e do preço na mesma cesta; o repasse pinta o preço; itens que
-  perderam margem (crítico com algum).
+- **Topo** (padrão M3.8, `ItemVgx` em `destaques`, `kpis` vazio): margem do mês contra a
+  média de 12 meses (até 2 p.p. abaixo, atenção; mais, crítico); altas do custo (neutra) e
+  do preço na mesma cesta, o repasse pinta o preço; itens que perderam margem (crítico com
+  algum). Os textos de "Como o status é dado:" ficam em `REGRA_*`, aqui.
+- **Cartões** no cabeçalho do padrão (`cabecalho="vgx"`), com a explicação de cada um
+  (`EXPLICACAO_*`, aqui) e a leitura no `rodape` (sem `chamada`). PENDENTE: enquanto
+  app/telas/paineis/explicacoes.py tiver textos para "compra-preco", o router troca a
+  explicação destes cartões pelos de lá (o "compra-preco" de lá tem de ficar vazio).
 - **Devoluções** (f_devolucao_* com produto, D-18): 3 meses, pelo motivo e por produto, contra
   a venda do produto nos mesmos 3 meses (âmbar a partir de 2%, vermelho a partir de 5%).
 """
 
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -53,6 +58,7 @@ from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import menos_meses, ultimo_dia_do_mes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
+from app.telas.padrao import ItemVgx, NomesTendencia, TendenciaVgx
 from app.telas.paineis.base import (
     CAMPOS_VENDAS,
     COLUNAS_VENDAS_PAINEL,
@@ -93,7 +99,6 @@ from app.telas.paineis.contrato import (
     CartaoLista,
     CartaoTabela,
     Celula,
-    Chamada,
     ColunaLista,
     ColunaTabela,
     CurvaASeletor,
@@ -119,8 +124,9 @@ from app.telas.paineis.contrato import (
 )
 from app.telas.paineis.estoque import CAMPOS_ITEM, COLUNAS_ITEM
 from app.telas.paineis.formato import CEM, brl, cru, pct, pct_texto, q, qtd
+from app.telas.regras_m38 import arredondado
 from app.telas.visao_geral.contra_referencia import rotulo_eixo
-from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
+from app.telas.visao_geral.contrato import Trecho, Valor
 from app.telas.visao_geral.texto import moeda, numero
 from app.telas.visao_geral.vendas import filtro_empresa, mes_menos, tabelas_do_cliente
 
@@ -149,6 +155,88 @@ COLUNAS_DEVOLUCAO_PRODUTO: Mapping[str, str] = {
     "quantidade": "en_quantidade",
 }
 NOMES = NomesPrecoCusto(preco="Preço médio", custo="Custo médio", margem="Margem bruta")
+# meses do minigráfico do topo
+MESES_TENDENCIA = 6
+# limites do padrão M3.8 (regras-m38): linha curta do topo e nome de item de legenda
+CURTO_MAX = 34
+
+# ---------- regras e explicações (provisórias, do mockup; ajustáveis por empresa) ----------
+
+REGRA_MARGEM_MES = (
+    "Margem do mês contra a média dos 12 meses fechados: saudável na média ou acima; atenção "
+    "até 2 p.p. abaixo; crítico mais de 2 p.p. abaixo. Regra provisória do mockup: os limites "
+    "vão ser ajustáveis por empresa."
+)
+REGRA_REPASSE = (
+    "Quanto da alta do custo foi para o preço, na mesma cesta: saudável se o preço subiu "
+    "tanto quanto o custo ou mais; atenção com repasse de 55% a 100%; crítico abaixo de 55%. "
+    "Regra provisória do mockup: os limites vão ser ajustáveis por empresa."
+)
+REGRA_ITENS = (
+    "Crítico quando algum item tem margem menor que a do mesmo mês de um ano antes; saudável "
+    "quando nenhum tem. Regra provisória do mockup: ajustável por empresa."
+)
+EXPLICACAO_ITENS = (
+    "Pense numa feira em que cada barraca vende um produto: aqui está, item a item, quanto o "
+    "custo e o preço subiram em 12 meses e o que isso fez com a margem. O custo fica em "
+    "vermelho quando subiu mais que o preço; a margem, em vermelho quando caiu 2 p.p. ou mais "
+    "e em laranja quando caiu menos. O efeito na margem é quanto a margem de hoje rende por "
+    "mês a mais (azul) ou a menos (vermelho) que a de um ano antes, sobre a venda média dos "
+    "últimos 3 meses. Comece pelo topo: a lista vem do item que mais perdeu em reais, com o "
+    "motivo embaixo do nome; clique para ver o histórico e os fornecedores."
+)
+EXPLICACAO_FORNECEDORES = (
+    "Pense nos fornecedores como as bancas onde você faz a feira: quanto mais à direita, mais "
+    "você compra ali; quanto mais alto, mais o custo dos itens que vêm dela subiu em 12 meses. "
+    "O tamanho da bolha é o volume comprado e a cor diz quanto dessa alta foi para o seu preço "
+    "de venda: azul, 90% ou mais; laranja, de 55% a 90%; vermelho, menos de 55%. As linhas "
+    "cruzadas são a mediana do volume e a alta do custo da empresa. Preocupe-se com as bolhas "
+    "vermelhas grandes no alto à direita: é com elas que se negocia primeiro."
+)
+EXPLICACAO_MARGEM_ALVO = (
+    "Pense no alvo como o nível de sempre: a margem-alvo de cada seção é a média dos seus "
+    "últimos 12 meses, e a tabela diz o caminho para voltar a ela. Preço sobe é quanto o preço "
+    "médio teria de subir com o custo de hoje; ou custo cai, quanto o custo de compra teria de "
+    "cair com o preço de hoje. A margem fica em vermelho com 2 p.p. ou mais abaixo do alvo, em "
+    "laranja abaixo por menos e em azul no alvo ou acima. A tabela começa pela seção mais "
+    "longe do alvo, e o sinal no canto é o dela."
+)
+EXPLICACAO_MOTIVOS = (
+    "Pense na troca de um produto na loja: cada nota de devolução dos últimos 3 meses entra "
+    "aqui pelo motivo registrado nela. As barras são cinza e só comparam os motivos entre si; "
+    "a maior ocupa a largura toda. Preocupe-se quando crescem os motivos que são do "
+    "fornecedor, como temperatura ou peso: eles entram na conversa de preço."
+)
+EXPLICACAO_DEVOLUCOES = (
+    "Pense num cliente que devolve parte do que comprou: aqui está, produto a produto, quanto "
+    "voltou nos últimos 3 meses e quanto isso é do que ele vendeu. O percentual fica em "
+    "laranja a partir de 2% das vendas e em vermelho a partir de 5%; o sinal no canto é o do "
+    "pior produto. Embaixo do nome vem o motivo que mais pesou em valor, e a última coluna é o "
+    "fornecedor principal. Preocupe-se com o produto que volta muito pelo mesmo motivo: leve o "
+    "caso ao fornecedor junto com o preço."
+)
+
+
+def explicacao_preco_custo(base: str, item: bool) -> str:
+    """O "i" do cartão de preço e custo: na mesma cesta (seção ou todas) ou de um item."""
+    if item:
+        return (
+            "Pense na etiqueta de preço do item e na nota do fornecedor, mês a mês: a linha "
+            "azul é o preço médio de venda por kg e a laranja, o custo médio por kg, em reais. "
+            "O espaço entre as duas é a margem por kg, e a linha de baixo é a margem bruta do "
+            "item, com o tracejado da média de 12 meses. O sinal no canto segue o repasse: "
+            "azul se o preço subiu tanto quanto o custo, laranja se repassou de 55% a 100% da "
+            "alta, vermelho abaixo de 55%. Preocupe-se quando as linhas se aproximam."
+        )
+    return (
+        "Pense no carrinho do mês: os mesmos itens, nas mesmas quantidades, comprados todo "
+        f"mês. As linhas mostram quanto o preço de venda (azul) e o custo (laranja) desse "
+        f"carrinho subiram desde {base}; item novo ou que saiu fica fora, para a troca de mix "
+        "não parecer reajuste. A área entre as duas é a alta do custo que não foi para o preço, "
+        "e a linha de baixo é a margem bruta, com o tracejado da média de 12 meses. O sinal no "
+        "canto segue o repasse: azul se o preço subiu tanto quanto o custo, laranja de 55% a "
+        "100%, vermelho abaixo de 55%. Escolha uma seção ou um item no seletor para ver de perto."
+    )
 
 
 # ---------- os dados ----------
@@ -475,8 +563,11 @@ def _sinal(v: Decimal, casas: int = 1) -> str:
     return f"+{texto}" if v > 0 else f"−{texto}" if v < 0 else texto
 
 
-def _pp(v: Decimal) -> str:
-    return f"{numero(v, 1)} p.p."
+def _pp(v: Decimal, sinal: bool = False) -> str:
+    """ "3,4 p.p."; com `sinal`, "+0,2 p.p." ou "−1,4 p.p." (U+2212)."""
+    v = arredondado(v, 1)
+    frente = ("+" if v > 0 else "−" if v < 0 else "") if sinal else ("−" if v < 0 else "")
+    return f"{frente}{numero(abs(v), 1)} p.p."
 
 
 def _parcial(d: DadosPreco) -> str | None:
@@ -494,7 +585,7 @@ def _legenda(d: DadosPreco, modo: str) -> list[ItemLegenda]:
     legenda = [
         ItemLegenda(nome="Preço médio", marca="linha-azul"),
         ItemLegenda(nome="Custo médio", marca="linha-laranja"),
-        ItemLegenda(nome="Alta do custo não repassada", marca="area-alta")
+        ItemLegenda(nome="Custo não repassado", marca="area-alta")
         if modo == "variacao"
         else ItemLegenda(nome="Margem por kg", marca="area-margem"),
         ItemLegenda(nome="Margem bruta", marca="linha"),
@@ -619,19 +710,21 @@ def filtro_recorte(d: DadosPreco, lista: Sequence[Item]) -> Opcoes:
     )
 
 
-def _altas_texto(preco: Decimal, custo: Decimal) -> list[Trecho]:
-    return [
-        Trecho(texto=" custo "),
-        Trecho(texto=_sinal(custo), destaque=True),
-        Trecho(texto=" e preço "),
-        Trecho(texto=_sinal(preco), destaque=True),
-    ]
+def _pct(v: Decimal, casas: int = 1) -> str:
+    """ "33,3%", com o sinal de menos (U+2212) no negativo."""
+    return ("−" if arredondado(v, casas) < 0 else "") + pct_texto(abs(v), casas)
 
 
 def _status_altas(preco: Decimal, custo: Decimal) -> Status:
+    """O repasse (REGRA_REPASSE), sobre as altas como aparecem (uma casa)."""
+    preco, custo = arredondado(preco, 1), arredondado(custo, 1)
     if custo <= 0 or preco >= custo:
         return "saudavel"
     return "critico" if preco / custo * CEM < REPASSE_CRITICO else "atencao"
+
+
+def _nome_fornecedor(d: DadosPreco, codigo: str) -> str:
+    return d.nomes.get(codigo) or f"Fornecedor {codigo}"
 
 
 def cartao_preco_custo(
@@ -644,62 +737,56 @@ def cartao_preco_custo(
     por_slug = {slug(s): s for s in secoes}
     base = rotulo_eixo(d.meses[0])
     item = next((i for i in lista if i.codigo == recorte), None)
-    chamada: Chamada | None = None
+    status: Status | None = None
+    rodape: list[Trecho] | None = None
     if item is not None:
         grafico = grafico_reais(d, item.codigo)
         modo = "reais"
-        subtitulo = (
-            f"{item.nome} · {rotulo(item.secao)} · preço médio e custo médio por kg, em reais"
-        )
-        texto = [
-            Trecho(texto=f"{item.nome}:"),
-            *_altas_texto(item.alta_preco, item.alta_custo),
+        subtitulo = f"{item.nome} · {rotulo(item.secao)} · em reais por kg"
+        rodape = [
             Trecho(
                 texto=(
-                    f" em 12 meses; margem de {pct_texto(item.margem_antes)} para "
-                    f"{pct_texto(item.margem_hoje)}."
-                )
+                    f"{item.nome}: custo {_sinal(item.alta_custo)} e preço "
+                    f"{_sinal(item.alta_preco)} em 12 meses."
+                ),
+                destaque=True,
             ),
+            Trecho(texto=f" Margem de {_pct(item.margem_antes)} para {_pct(item.margem_hoje)}."),
         ]
         principais = sorted(
             (c for c in compras if c.produto == item.codigo), key=lambda c: -c.valor
         )
         if principais:
             p = principais[0]
-            texto.append(
+            rodape.append(
                 Trecho(
                     texto=(
-                        f" O principal fornecedor é o {d.nomes.get(p.fornecedor) or p.fornecedor}: "
-                        f"{moeda(p.valor)} comprados em 12 meses."
+                        f" Principal fornecedor: {_nome_fornecedor(d, p.fornecedor)}, "
+                        f"{moeda(p.valor)} em 12 meses."
                     )
                 )
             )
-        chamada = Chamada(status=_status_altas(item.alta_preco, item.alta_custo), texto=texto)
+        status = _status_altas(item.alta_preco, item.alta_custo)
     else:
         nome = por_slug.get(recorte) if recorte != TODAS else None
         produtos = secoes[nome] if nome else [p for ps in secoes.values() for p in ps]
         grafico = grafico_variacao(d, produtos)
         modo = "variacao"
         subtitulo = (
-            f"{rotulo(nome) if nome else 'Todas as seções'} · quanto o preço médio e o custo "
-            f"médio subiram desde {base}, na mesma cesta de itens"
+            f"{rotulo(nome) if nome else 'Todas as seções'} · alta desde {base}, na mesma cesta"
         )
         if grafico is not None:
             primeiro, ultimo = grafico.pontos[0], grafico.pontos[-1]
             preco, custo = Decimal(str(ultimo.preco)), Decimal(str(ultimo.custo))
-            texto = [
+            rodape = [
                 Trecho(
-                    texto="Em 12 meses o custo subiu "
-                    if custo >= 0
-                    else "Em 12 meses o custo caiu "
+                    texto=f"Em 12 meses, custo {_sinal(custo)} e preço {_sinal(preco)}.",
+                    destaque=True,
                 ),
-                Trecho(texto=pct_texto(abs(custo)), destaque=True),
-                Trecho(texto=" e o preço, "),
-                Trecho(texto=pct_texto(preco) if preco >= 0 else _sinal(preco), destaque=True),
                 Trecho(
                     texto=(
-                        f": a margem bruta foi de {pct_texto(Decimal(str(primeiro.margem)))} para "
-                        f"{pct_texto(Decimal(str(ultimo.margem)))}."
+                        f" A margem bruta foi de {_pct(Decimal(str(primeiro.margem)))} para "
+                        f"{_pct(Decimal(str(ultimo.margem)))}."
                     )
                 ),
             ]
@@ -707,23 +794,29 @@ def cartao_preco_custo(
                 pior = _secao_que_mais_perdeu(d, secoes)
                 if pior is not None:
                     s, (sp, sc) = pior
-                    texto += [
-                        Trecho(texto=f" {rotulo(s)} é onde o custo mais passou do preço:"),
-                        *_altas_texto(sp, sc),
-                        Trecho(texto="."),
-                    ]
-            chamada = Chamada(status=_status_altas(preco, custo), texto=texto)
+                    rodape.append(
+                        Trecho(
+                            texto=(
+                                f" {rotulo(s)} é onde o custo mais passou do preço: custo "
+                                f"{_sinal(sc)}, preço {_sinal(sp)}."
+                            )
+                        )
+                    )
+            status = _status_altas(preco, custo)
     if grafico is None:
         return None
     return CartaoGraficos(
         id="preco-custo",
         tipo="graficos",
         largura=12,
+        cabecalho="vgx",
         titulo="Preço e custo, mês a mês",
         subtitulo=subtitulo,
+        status=status,
+        explicacao=explicacao_preco_custo(base, item is not None),
         legenda=_legenda(d, modo),
         graficos=[GraficoCartao(alto=True, grafico=grafico)],
-        chamada=chamada,
+        rodape=rodape,
     )
 
 
@@ -745,13 +838,11 @@ def _secao_que_mais_perdeu(
 
 COLUNAS_ITENS = [
     ColunaLista(rotulo="Item", alinhar="esquerda", ordenavel=True),
-    ColunaLista(rotulo="Custo em 12 meses", sub_no_celular=False, ordenavel=True),
-    ColunaLista(rotulo="Preço em 12 meses", sub_no_celular=False, ordenavel=True),
+    ColunaLista(rotulo="Custo, 12 meses", sub_no_celular=False, ordenavel=True),
+    ColunaLista(rotulo="Preço, 12 meses", sub_no_celular=False, ordenavel=True),
     ColunaLista(rotulo="Margem", ordenavel=True),
     ColunaLista(rotulo="Efeito na margem", ocultar_no_celular=True, ordenavel=True),
-    ColunaLista(
-        rotulo="Fornecedor principal", alinhar="esquerda", ocultar_no_celular=True, ordenavel=True
-    ),
+    ColunaLista(rotulo="Fornecedor", alinhar="esquerda", ocultar_no_celular=True, ordenavel=True),
 ]
 
 
@@ -760,6 +851,17 @@ def _tom_margem(i: Item) -> Status | None:
     if queda >= TOLERANCIA_MARGEM:
         return "critico"
     return "atencao" if queda > 0 else None
+
+
+def motivo_item(i: Item) -> str | None:
+    """O motivo do alerta, embaixo do nome do item: o custo que passou o preço ou a margem
+    que caiu; None sem alerta."""
+    if i.alta_custo > i.alta_preco:
+        return "custo subiu mais que o preço"
+    queda = arredondado(i.margem_antes, 1) - arredondado(i.margem_hoje, 1)
+    if queda > 0:
+        return f"margem caiu {_pp(queda)}"
+    return None
 
 
 def _sub_unitario(valor: Decimal | None, tres: Decimal | None) -> str | None:
@@ -866,7 +968,8 @@ def lista_itens(
                 celulas=[
                     Celula(
                         valor=i.nome,
-                        sub=f"{rotulo(i.secao)} · curva {'A' if i.curva_a else 'B ou C'}",
+                        sub=f"{rotulo(i.secao)} · "
+                        + (motivo_item(i) or f"curva {'A' if i.curva_a else 'B ou C'}"),
                         ordem=i.nome,
                     ),
                     Celula(
@@ -914,11 +1017,10 @@ def lista_itens(
         id="itens",
         tipo="lista",
         largura=12,
+        cabecalho="vgx",
         titulo="Onde a margem caiu, item a item",
-        subtitulo=(
-            "Alta do custo e do preço em 12 meses, a margem de hoje e o efeito em reais. Clique "
-            "no item para ver o histórico e os fornecedores"
-        ),
+        subtitulo="Custo e preço em 12 meses, a margem de hoje e o efeito por mês. Clique no item",
+        explicacao=EXPLICACAO_ITENS,
         colunas=COLUNAS_ITENS,
         linhas=linhas,
         limite=LIMITE_LISTA,
@@ -971,29 +1073,45 @@ def cartao_fornecedores(
             )
         )
     criticos = [f for f in com_alta[:ROTULADOS] if f.status == "critico"][:2]
-    chamada = None
+    rodape = None
     if criticos:
-        nomes: list[Trecho] = []
-        for k, f in enumerate(criticos):
-            if k:
-                nomes.append(Trecho(texto=" e "))
-            nomes.append(Trecho(texto=f.nome, destaque=True))
+        nomes = " e ".join(f.nome for f in criticos)
         altas = " e ".join(_sinal(f.alta_custo or ZERO) for f in criticos)
-        chamada = Chamada(
-            status="critico",
-            texto=[
-                *nomes,
-                Trecho(texto=": "),
-                Trecho(texto=moeda(sum((f.valor for f in criticos), ZERO)), destaque=True),
-                Trecho(
-                    texto=(
-                        f" comprados em 12 meses, custo {altas} e menos de "
-                        f"{numero(REPASSE_CRITICO)}% da alta repassada ao preço. É com "
-                        f"{'ele' if len(criticos) == 1 else 'eles'} que se negocia primeiro."
-                    )
+        rodape = [
+            Trecho(texto=f"{nomes}: negociar primeiro.", destaque=True),
+            Trecho(
+                texto=(
+                    f" {moeda(sum((f.valor for f in criticos), ZERO))} comprados em 12 meses, "
+                    f"custo {altas} e menos de {numero(REPASSE_CRITICO)}% da alta repassada "
+                    "ao preço."
+                )
+            ),
+        ]
+    # a legenda só com as cores desenhadas, na ordem azul, laranja, vermelho
+    presentes = {f.status for f in com_alta}
+    legenda = [
+        legenda_
+        for status_, legenda_ in (
+            (
+                "saudavel",
+                ItemLegenda(nome=f"{numero(REPASSE_ATENCAO)}% ou mais", marca="ponto-saudavel"),
+            ),
+            (
+                "atencao",
+                ItemLegenda(
+                    nome=f"De {numero(REPASSE_CRITICO)}% a {numero(REPASSE_ATENCAO)}%",
+                    marca="ponto-atencao",
                 ),
-            ],
+            ),
+            (
+                "critico",
+                ItemLegenda(
+                    nome=f"Repassou menos de {numero(REPASSE_CRITICO)}%", marca="ponto-critico"
+                ),
+            ),
         )
+        if status_ in presentes
+    ]
     corte_y = (
         alta_empresa
         if alta_empresa is not None
@@ -1003,20 +1121,11 @@ def cartao_fornecedores(
         id="fornecedores",
         tipo="graficos",
         largura=7,
-        titulo="Fornecedores: quanto comprei e quanto o custo subiu",
-        subtitulo=(
-            "12 meses. O tamanho é o volume comprado; a cor, quanto da alta foi repassado ao preço"
-        ),
-        legenda=[
-            ItemLegenda(
-                nome=f"Repassou menos de {numero(REPASSE_CRITICO)}%", marca="ponto-critico"
-            ),
-            ItemLegenda(
-                nome=f"De {numero(REPASSE_CRITICO)}% a {numero(REPASSE_ATENCAO)}%",
-                marca="ponto-atencao",
-            ),
-            ItemLegenda(nome=f"{numero(REPASSE_ATENCAO)}% ou mais", marca="ponto-saudavel"),
-        ],
+        cabecalho="vgx",
+        titulo="Fornecedores: compra e alta do custo",
+        subtitulo="12 meses. Tamanho: o volume comprado; cor: quanto da alta foi ao preço",
+        explicacao=EXPLICACAO_FORNECEDORES,
+        legenda=legenda,
         graficos=[
             GraficoCartao(
                 grafico=GraficoDispersao(
@@ -1039,7 +1148,7 @@ def cartao_fornecedores(
                 )
             )
         ],
-        chamada=chamada,
+        rodape=rodape,
     )
 
 
@@ -1060,7 +1169,8 @@ def tabela_margem_alvo(d: DadosPreco, lista: Sequence[Item]) -> CartaoTabela | N
         m, alvo = margem(hoje.valor, hoje.custo), margem_media(d, produtos)
         if m is None or alvo is None or alvo >= CEM or m >= CEM:
             continue
-        linhas_brutas.append((alvo - m, s, m, alvo, hoje))
+        # a distância como aparece (uma casa), para a cor não discordar do número
+        linhas_brutas.append((arredondado(alvo - m, 1), s, m, alvo, hoje))
     if not linhas_brutas:
         return None
     linhas_brutas.sort(key=lambda x: (-x[0], x[1]))
@@ -1091,33 +1201,29 @@ def tabela_margem_alvo(d: DadosPreco, lista: Sequence[Item]) -> CartaoTabela | N
                 Celula(valor="acima do alvo", tom="apagado"),
                 Celula(valor="—", tom="apagado"),
             ]
-        linhas.append(LinhaTabela(celulas=celulas, status="critico" if tom == "critico" else None))
+        # sem fundo na linha (padrão M3.8): a cor fica só na margem
+        linhas.append(LinhaTabela(celulas=celulas))
     gap, s, m, alvo, _ = linhas_brutas[0]
-    chamada = None
+    rodape = None
+    status: Status = "saudavel"
     if gap > 0:
         sobe = ((1 - m / CEM) / (1 - alvo / CEM) - 1) * CEM
         cai = ((1 - alvo / CEM) / (1 - m / CEM) - 1) * CEM
-        chamada = Chamada(
-            status="critico" if gap >= TOLERANCIA_MARGEM else "atencao",
-            texto=[
-                Trecho(texto=rotulo(s), destaque=True),
-                Trecho(texto=f": {_pp(gap)} abaixo do alvo, "),
-                Trecho(texto=f"{_sinal(sobe)} no preço", destaque=True),
-                Trecho(texto=" ou "),
-                Trecho(texto=f"{_sinal(cai)} no custo", destaque=True),
-                Trecho(texto=" de compra."),
-            ],
-        )
+        status = "critico" if gap >= TOLERANCIA_MARGEM else "atencao"
+        rodape = [
+            Trecho(texto=f"{rotulo(s)}: {_pp(gap)} abaixo do alvo.", destaque=True),
+            Trecho(texto=f" Dá {_sinal(sobe)} no preço ou {_sinal(cai)} no custo de compra."),
+        ]
     return CartaoTabela(
         id="margem-alvo",
         tipo="tabela",
         variante="compacta",
         largura=5,
+        cabecalho="vgx",
         titulo="Preço contra a margem-alvo",
-        subtitulo=(
-            "Quanto o preço médio precisa subir, ou o custo cair, para cada seção chegar à "
-            "margem-alvo"
-        ),
+        subtitulo="Quanto o preço sobe, ou o custo cai, para cada seção voltar ao alvo",
+        status=status,
+        explicacao=EXPLICACAO_MARGEM_ALVO,
         colunas=[
             ColunaTabela(rotulo="Seção", alinhar="esquerda"),
             ColunaTabela(rotulo="Margem"),
@@ -1125,7 +1231,7 @@ def tabela_margem_alvo(d: DadosPreco, lista: Sequence[Item]) -> CartaoTabela | N
             ColunaTabela(rotulo="ou custo cai", ocultar_no_celular=True),
         ],
         linhas=linhas,
-        chamada=chamada,
+        rodape=rodape,
     )
 
 
@@ -1152,8 +1258,10 @@ def cartao_motivos(d: DadosPreco, devolucoes: Sequence[Devolucao]) -> CartaoBarr
         id="devolucoes-motivo",
         tipo="barras-horizontais",
         largura=5,
+        cabecalho="vgx",
         titulo="Devoluções por motivo",
         subtitulo=subtitulo,
+        explicacao=EXPLICACAO_MOTIVOS,
         escala=Escala(unidade="brl"),
         itens=itens,
     )
@@ -1174,7 +1282,8 @@ def tabela_devolucoes(
     soma = {p: sum((x.valor for x in xs), ZERO) for p, xs in por.items()}
     ordem = sorted(soma, key=lambda p: (-soma[p], p))[:NA_TABELA_DEVOLUCOES]
     linhas = []
-    chamada = None
+    rodape: list[Trecho] | None = None
+    piores: list[Status] = []
     for p in ordem:
         xs = por[p]
         motivos: dict[str, Decimal] = {}
@@ -1184,112 +1293,206 @@ def tabela_devolucoes(
         venda = d.venda3.get(p, ZERO)
         parte = soma[p] / venda * CEM if venda > 0 else None
         quilos = sum((x.quantidade for x in xs), ZERO)
+        tom = status_devolucao(parte) if parte is not None else None
+        if tom is not None:
+            piores.append(tom)
         linhas.append(
             LinhaTabela(
                 celulas=[
-                    Celula(valor=d.nome(p), sub=rotulo(d.secao(p))),
+                    # o motivo embaixo do nome: no celular, a coluna do fornecedor some
+                    Celula(valor=d.nome(p), sub=f"{rotulo(d.secao(p))} · {motivo.lower()}"),
                     Celula(
                         valor=Valor(valor=q(soma[p]), unidade="brl", casas_mil=1),
                         sub=f"{numero(quilos)} kg" if quilos > 0 else None,
                     ),
-                    Celula(valor=pct(parte), fundo=status_devolucao(parte))
+                    # sem fundo colorido (padrão M3.8): a cor no número
+                    Celula(valor=pct(parte), tom=tom)
                     if parte is not None
                     else Celula(valor="—", tom="apagado"),
-                    Celula(valor=motivo, sub=principal.get(p)),
+                    Celula(valor=principal[p])
+                    if p in principal
+                    else Celula(valor="—", tom="apagado"),
                 ]
             )
         )
-        if chamada is None and parte is not None and parte >= DEVOLUCAO_ATENCAO:
-            texto = [
-                Trecho(texto=d.nome(p), destaque=True),
-                Trecho(
-                    texto=(
-                        f" volta {pct_texto(parte)} do que vende, principalmente por "
-                        f"{motivo.lower()}: "
-                    )
-                ),
-                Trecho(texto=f"{moeda(soma[p])}", destaque=True),
-                Trecho(texto=" em 3 meses."),
+        if rodape is None and parte is not None and parte >= DEVOLUCAO_ATENCAO:
+            rodape = [
+                Trecho(texto=f"{d.nome(p)} volta {pct_texto(parte)} do que vende.", destaque=True),
+                Trecho(texto=f" Principalmente por {motivo.lower()}: {moeda(soma[p])} em 3 meses."),
             ]
             if p in principal:
-                texto.append(Trecho(texto=f" Leve ao {principal[p]} junto com o preço."))
-            chamada = Chamada(status=status_devolucao(parte) or "atencao", texto=texto)
+                rodape.append(Trecho(texto=f" Leve ao {principal[p]} junto com o preço."))
     return CartaoTabela(
         id="devolucoes-produto",
         tipo="tabela",
         variante="compacta",
         largura=7,
+        cabecalho="vgx",
         titulo="Os produtos que mais voltam",
-        subtitulo=(
-            "Últimos 3 meses, do maior valor devolvido para o menor, com o motivo principal e o "
-            "fornecedor"
-        ),
+        subtitulo="Últimos 3 meses, do maior valor devolvido ao menor; embaixo, o motivo",
+        status="critico" if "critico" in piores else "atencao" if piores else "saudavel",
+        explicacao=EXPLICACAO_DEVOLUCOES,
         colunas=[
             ColunaTabela(rotulo="Produto", alinhar="esquerda"),
             ColunaTabela(rotulo="Devolvido"),
             ColunaTabela(rotulo="% das vendas"),
-            ColunaTabela(
-                rotulo="Motivo principal e fornecedor", alinhar="esquerda", ocultar_no_celular=True
-            ),
+            ColunaTabela(rotulo="Fornecedor", alinhar="esquerda", ocultar_no_celular=True),
         ],
         linhas=linhas,
-        chamada=chamada,
+        rodape=rodape,
     )
 
 
-def kpis(d: DadosPreco, lista: Sequence[Item]) -> list[Kpi]:
+def _tendencia(
+    d: DadosPreco,
+    serie: Callable[[date], Decimal | None],
+    nome: str,
+    referencia: Callable[[date], Decimal | None] | None = None,
+    nome_referencia: str | None = None,
+) -> TendenciaVgx | None:
+    """Os últimos 6 meses (o último pode estar aberto), em %; só os meses com valor. Sai dos
+    dados já lidos, sem ida nova ao banco."""
+    pontos = [(m, serie(m)) for m in d.meses[-MESES_TENDENCIA:]]
+    meses = [(m, v) for m, v in pontos if v is not None]
+    if len(meses) < 2:
+        return None
+    ref = [referencia(m) for m, _ in meses] if referencia else None
+    return TendenciaVgx(
+        rotulos=[rotulo_eixo(m) for m, _ in meses],
+        real=[q(v, 1) for _, v in meses if v is not None],
+        referencia=[None if r is None else q(r, 1) for r in ref] if ref else None,
+        unidade="pct",
+        casas=1,
+        nomes=NomesTendencia(real=nome, referencia=nome_referencia if ref else None),
+        estilo="linha",
+    )
+
+
+def destaques(d: DadosPreco, lista: Sequence[Item]) -> list[ItemVgx]:
+    """Os 4 cartões pequenos do topo (padrão M3.8): margem, altas do custo e do preço na
+    mesma cesta e os itens que perderam margem."""
     todos = list(d.vendas)
     atual = d.meses[-1]
+    base = rotulo_eixo(d.meses[0])
+    saida: list[ItemVgx] = []
     hoje = soma_mes(d, todos, atual)
-    saida: list[Kpi] = []
     m = margem(hoje.valor, hoje.custo)
     media = margem_media(d, todos)
+    aberto = f"Até {d.ref:%d/%m}, o mês ainda está aberto. " if d.parcial else ""
     if m is not None:
-        contexto = f"até {d.ref:%d/%m}" if d.parcial else "no mês"
         status: Status | None = None
+        delta: str | None = None
+        curto = f"até {d.ref:%d/%m}" if d.parcial else "no mês"
         if media is not None:
-            contexto += f"; média de 12 meses: {pct_texto(media)}"
+            diff = arredondado(m, 1) - arredondado(media, 1)
             status = (
-                "saudavel"
-                if m >= media
-                else "atencao"
-                if m >= media - TOLERANCIA_MARGEM
-                else "critico"
+                "saudavel" if diff >= 0 else "atencao" if diff >= -TOLERANCIA_MARGEM else "critico"
             )
-        saida.append(Kpi(rotulo="Margem bruta", valor=pct(m), contexto=contexto, status=status))
+            delta = "na média" if diff == 0 else _pp(diff, sinal=True)
+            curto = f"média 12m {_pct(media)}"
+        saida.append(
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Margem bruta",
+                valor=pct(m),
+                delta=delta,
+                delta_ruim=None if media is None else arredondado(m, 1) < arredondado(media, 1),
+                curto=curto,
+                status=status,
+                explicacao=(
+                    "De cada R$ 100 vendidos no mês, quanto sobra depois do custo da mercadoria. "
+                    f"{aberto}O tracejado do gráfico é a média dos 12 meses fechados"
+                    + (f" ({_pct(media)})." if media is not None else ".")
+                ),
+                regra=REGRA_MARGEM_MES if status else None,
+                tendencia=_tendencia(
+                    d,
+                    lambda x: margem(soma_mes(d, todos, x).valor, soma_mes(d, todos, x).custo),
+                    "Margem bruta",
+                    (lambda _: media) if media is not None else None,
+                    "Média de 12 meses",
+                ),
+            )
+        )
     altas = cesta(d, todos, atual)
     if altas is not None:
         preco, custo = altas
-        contexto = "mesma cesta de itens"
+
+        def alta(i: int) -> Callable[[date], Decimal | None]:
+            def f(x: date) -> Decimal | None:
+                a = cesta(d, todos, x)
+                return a[i] if a else None
+
+            return f
+
+        curto = "mesma cesta de itens"
         pior = _secao_que_mais_perdeu(d, _secoes(d, lista))
+        texto_pior = ""
         if pior is not None:
-            contexto += f"; {rotulo(pior[0]).lower()} {_sinal(pior[1][1])}"
-        saida.append(Kpi(rotulo="Alta do custo em 12 meses", valor=pct(custo), contexto=contexto))
-        repasse = preco / custo * CEM if custo > 0 else None
+            com_secao = f"mesma cesta; {rotulo(pior[0]).lower()} {_sinal(pior[1][1])}"
+            if len(com_secao) <= CURTO_MAX:
+                curto = com_secao
+            texto_pior = (
+                f" {rotulo(pior[0])} é a seção em que o custo mais passou do preço: "
+                f"{_sinal(pior[1][1])}."
+            )
         saida.append(
-            Kpi(
-                rotulo="Alta do preço em 12 meses",
-                valor=pct(preco),
-                contexto=(
-                    f"repassou {pct_texto(repasse, 0)} da alta do custo"
-                    if repasse is not None
-                    else "o custo não subiu"
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Custo em 12 meses",
+                valor=pct(custo),
+                curto=curto,
+                explicacao=(
+                    f"Quanto o custo médio por kg subiu desde {base}, na mesma cesta de itens: "
+                    "item novo ou que saiu fica fora, para a troca de mix não parecer reajuste."
+                    f"{texto_pior} O gráfico mostra a alta acumulada nos últimos seis meses."
                 ),
+                tendencia=_tendencia(d, alta(1), "Alta do custo"),
+            )
+        )
+        sem_alta = arredondado(custo, 1) <= 0
+        repasse = None if sem_alta else preco / custo * CEM
+        diff = arredondado(preco, 1) - arredondado(custo, 1)
+        saida.append(
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Preço em 12 meses",
+                valor=pct(preco),
+                delta=None if sem_alta else _pp(diff, sinal=True) if diff else "igual ao custo",
+                delta_ruim=None if sem_alta else diff < 0,
+                curto="o custo não subiu"
+                if repasse is None
+                else f"repassou {pct_texto(repasse, 0)} da alta",
                 status=None if repasse is None else _status_altas(preco, custo),
+                explicacao=(
+                    f"Quanto o preço médio por kg subiu desde {base}, na mesma cesta de itens. "
+                    "O desvio é a diferença para a alta do custo, e o repasse, a alta do preço "
+                    "sobre a do custo. No gráfico, o tracejado é a alta do custo."
+                ),
+                regra=None if repasse is None else REGRA_REPASSE,
+                tendencia=_tendencia(d, alta(0), "Alta do preço", alta(1), "Alta do custo"),
             )
         )
     perderam = [i for i in lista if i.margem_hoje < i.margem_antes]
     perda = sum((i.efeito for i in perderam if i.efeito < 0), ZERO)
-    contexto = f"{moeda(-perda)} a menos por mês"
+    secao_texto = ""
     if perderam:
         secao, n = Counter(i.secao for i in perderam).most_common(1)[0]
-        contexto += f"; {n} {'é' if n == 1 else 'são'} de {rotulo(secao).lower()}"
+        secao_texto = f" {n} {'é' if n == 1 else 'são'} de {rotulo(secao).lower()}."
     saida.append(
-        Kpi(
-            rotulo="Itens que perderam margem",
+        ItemVgx(
+            padrao="vgx",
+            rotulo="Itens perdendo margem",
             valor=qtd(Decimal(len(perderam))),
-            contexto=contexto,
+            curto=f"{moeda(-perda)} a menos por mês" if perderam else "nenhum perdeu margem",
             status="critico" if perderam else "saudavel",
+            explicacao=(
+                f"Itens vendidos em {base} e no mês da carga cuja margem hoje é menor que a de "
+                "um ano antes. Juntos, rendem "
+                f"{moeda(-perda)} a menos por mês, sobre a venda média dos últimos 3 meses."
+                f"{secao_texto} A lista Onde a margem caiu mostra cada um."
+            ),
+            regra=REGRA_ITENS,
         )
     )
     return saida
@@ -1316,7 +1519,7 @@ def montar_conteudo(d: DadosPreco, pedidos: Mapping[str, str | None]) -> Conteud
         cartoes += [cartao_motivos(d, d.devolucoes), tabela_devolucoes(d, d.devolucoes, compras)]
     return Conteudo(
         filtros=[filtro.filtro],
-        kpis=kpis(d, lista),
+        destaques=destaques(d, lista),
         cartoes=em_fileiras([c for c in cartoes if c is not None]),
     )
 

@@ -20,7 +20,7 @@ pytestmark = pytest.mark.db
 
 CARTEIRA = "/api/telas/carteira"
 PERFIL_ANA = "f1000000-0000-4000-8000-00000000000a"
-TABELAS = ("f_vendas_pj", "d_cliente_pj", "d_vendedor_pj", "f_devolucao_pj")
+TABELAS = ("f_vendas", "d_cliente", "d_vendedor", "f_devolucao")
 CAMINHOS = [f"dataflow/dbo_{t}_teste_carteira/dbo_{t}_teste_carteira.parquet" for t in TABELAS]
 COLUNAS_VENDAS = (
     '{"data": "en_dataemissao", "valor": "en_valortotal", "custo": "en_custototal",'
@@ -38,11 +38,11 @@ def carteira_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator
                  colunas_modelo)
             values (%s, 'tabela', %s, false, %s, false, %s)
             """,
-            (CLIENTE_A, caminho, tabela, COLUNAS_VENDAS if tabela == "f_vendas_pj" else "{}"),
+            (CLIENTE_A, caminho, tabela, COLUNAS_VENDAS if tabela == "f_vendas" else "{}"),
         )
     admin_conn.execute(
         """
-        insert into mart.f_vendas_pj
+        insert into mart.f_vendas
             (_linha, _cliente_id, "en_dataemissao", "en_numpedido", "en_codigoproduto",
              "en_codigocliente", "en_valortotal", "en_custototal", "en_codigovendedor",
              "it_grupo")
@@ -59,7 +59,7 @@ def carteira_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator
     )
     admin_conn.execute(
         """
-        insert into mart.d_cliente_pj
+        insert into mart.d_cliente
             (_linha, _cliente_id, "en_codigocliente", "en_fantasia", "en_cidade", "ven_codigo")
         values (1, %s, 'C1', 'MERCANTIL AURORA', 'FORTALEZA', 'V1')
         """,
@@ -67,14 +67,14 @@ def carteira_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator
     )
     admin_conn.execute(
         """
-        insert into mart.d_vendedor_pj (_linha, _cliente_id, "en_codigovendedor", "en_nome")
+        insert into mart.d_vendedor (_linha, _cliente_id, "en_codigovendedor", "en_nome")
         values (1, %(c)s, 'V1', 'ANA PAULA'), (2, %(c)s, 'V2', 'BRUNO')
         """,
         {"c": CLIENTE_A},
     )
     admin_conn.execute(
         """
-        insert into mart.f_devolucao_pj
+        insert into mart.f_devolucao
             (_linha, _cliente_id, "en_dataemissao", "en_codigocliente", "en_valortotal",
              "en_motivo", "en_numdocumento")
         values (1, %(c)s, '2026-09-20', 'C1', 150, 'AVARIA', 'D1'),
@@ -118,7 +118,7 @@ def test_carteira_monta_com_os_dados_do_banco(client: TestClient) -> None:
     corpo = r.json()
     cartoes = {c["id"]: c for c in corpo["cartoes"]}
     # os dois clientes compraram nos últimos 90 dias
-    assert corpo["kpis"][0]["valor"]["valor"] == 2
+    assert corpo["destaques"][0]["valor"]["valor"] == 2
     segmento = cartoes["clientes-segmento"]
     assert segmento["total"] == 2
     c1, c2 = segmento["linhas"]

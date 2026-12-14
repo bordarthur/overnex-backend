@@ -528,15 +528,22 @@ COLUNAS_PJ = (
 @pytest.fixture
 def vendas_pj_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[None]:
     # Os números de vendas_do_bruno no formato da PJ Cortes: outras colunas (colunas_modelo)
-    # e duas tabelas de vendas, a atual (setembro) e a do sistema antigo (agosto).
+    # e duas tabelas de vendas, a atual (setembro) e a de um sistema antigo (agosto). A
+    # segunda tabela nasce aqui: a do sistema antigo da PJ saiu do mart na migration 42.
+    admin_conn.execute(
+        """
+        create table mart.f_vendas_antigo_teste (like mart.f_vendas including defaults);
+        select mart.preparar_tabela_dados('f_vendas_antigo_teste');
+        """
+    )
     admin_conn.execute(
         """
         insert into cfg.fonte_carga
             (cliente_id, tipo, caminho_bucket, ativo, tabela_destino, contem_dado_nominal,
              colunas_modelo)
-        values (%(c)s, 'tabela', %(v)s, false, 'f_vendas_pj', true, %(cols)s),
-               (%(c)s, 'tabela', %(a)s, false, 'f_vendas_agile_pj_cortes', true, %(cols)s),
-               (%(c)s, 'tabela', %(m)s, false, 'f_metas_comercial_pj', false, '{"data": "Data"}')
+        values (%(c)s, 'tabela', %(v)s, false, 'f_vendas', true, %(cols)s),
+               (%(c)s, 'tabela', %(a)s, false, 'f_vendas_antigo_teste', true, %(cols)s),
+               (%(c)s, 'tabela', %(m)s, false, 'f_metas_comercial', false, '{"data": "Data"}')
         """,
         {
             "c": CLIENTE_B,
@@ -548,7 +555,7 @@ def vendas_pj_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Itera
     )
     admin_conn.execute(
         """
-        insert into mart.f_vendas_pj
+        insert into mart.f_vendas
             (_linha, _cliente_id, "en_dataemissao", "en_codigocliente", "en_numpedido",
              "en_codigoproduto", "en_valortotal", "en_custototal", "it_grupo")
         values (1, %(c)s, '2026-09-01', 'C1', 'P1', 'X', 600, 500, 'BOVINOS'),
@@ -559,7 +566,7 @@ def vendas_pj_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Itera
     )
     admin_conn.execute(
         """
-        insert into mart.f_vendas_agile_pj_cortes
+        insert into mart.f_vendas_antigo_teste
             (_linha, _cliente_id, "en_dataemissao", "en_codigocliente", "en_numpedido",
              "en_valortotal", "en_custototal", "it_grupo")
         values (1, %(c)s, '2026-08-28', 'C9', 'P0', 999, 800, 'BOVINOS')
@@ -568,7 +575,7 @@ def vendas_pj_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Itera
     )
     admin_conn.execute(
         """
-        insert into mart.f_metas_comercial_pj (_linha, _cliente_id, "Data", "Valor")
+        insert into mart.f_metas_comercial (_linha, _cliente_id, "Data", "Valor")
         values (1, %(c)s, '2026-08-01', 1000),
                (2, %(c)s, '2026-09-01', 4000)
         """,
@@ -579,9 +586,9 @@ def vendas_pj_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Itera
         """
         insert into mart.resumo_mensal
             (cliente_id, empresa_id, tabela, medida, mes, valor, data_snapshot)
-        values (%(c)s, null, 'f_vendas_agile_pj_cortes', 'faturado', '2026-08-01', 999,
+        values (%(c)s, null, 'f_vendas_antigo_teste', 'faturado', '2026-08-01', 999,
                 '2026-10-11'),
-               (%(c)s, null, 'f_vendas_pj', 'faturado', '2026-09-01', 2000, '2026-10-11')
+               (%(c)s, null, 'f_vendas', 'faturado', '2026-09-01', 2000, '2026-10-11')
         """,
         {"c": CLIENTE_B},
     )
@@ -597,7 +604,7 @@ def vendas_pj_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Itera
     yield
     admin_conn.execute("delete from mart.resumo_mensal where cliente_id = %s", (CLIENTE_B,))
     admin_conn.execute("delete from cfg.parametro_cliente where cliente_id = %s", (CLIENTE_B,))
-    for tabela in ("f_vendas_pj", "f_vendas_agile_pj_cortes", "f_metas_comercial_pj"):
+    for tabela in ("f_vendas", "f_metas_comercial"):
         admin_conn.execute(
             f"delete from mart.{tabela} where _cliente_id = %s",  # noqa: S608
             (CLIENTE_B,),
@@ -606,6 +613,7 @@ def vendas_pj_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Itera
         "delete from cfg.fonte_carga where cliente_id = %s and caminho_bucket = any(%s)",
         (CLIENTE_B, CAMINHOS_PJ),
     )
+    admin_conn.execute("drop table mart.f_vendas_antigo_teste")
 
 
 @pytest.mark.usefixtures("vendas_pj_do_bruno")
@@ -644,15 +652,15 @@ def titulos_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
         """
         insert into cfg.fonte_carga
             (cliente_id, tipo, caminho_bucket, ativo, tabela_destino, contem_dado_nominal)
-        values (%(c)s, 'tabela', %(r)s, false, 'f_receitas_pj', true),
-               (%(c)s, 'tabela', %(p)s, false, 'f_despesas_pj', true)
+        values (%(c)s, 'tabela', %(r)s, false, 'f_receitas', true),
+               (%(c)s, 'tabela', %(p)s, false, 'f_despesas', true)
         """,
         {"c": CLIENTE_B, "r": CAMINHOS_TITULOS[0], "p": CAMINHOS_TITULOS[1]},
     )
     # a receber: 1.000 vence em 15/10 (7 dias) e 2.000 em 05/11 (30 dias)
     admin_conn.execute(
         """
-        insert into mart.f_receitas_pj
+        insert into mart.f_receitas
             (_linha, _cliente_id, "en_dataemissao", "en_datavencimento", "en_datapagamento",
              "en_valor")
         values (1, %(c)s, '2026-10-01', '2026-10-15', null, 1000),
@@ -663,7 +671,7 @@ def titulos_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
     # a pagar: 300 vence em 20/10 (15 dias); pago em setembro: 600 (a mediana paga)
     admin_conn.execute(
         """
-        insert into mart.f_despesas_pj
+        insert into mart.f_despesas
             (_linha, _cliente_id, "en_datemi", "en_datven", "en_datpag", "en_valor")
         values (1, %(c)s, '2026-10-01', '2026-10-20', null, 300),
                (2, %(c)s, '2026-09-01', '2026-09-10', '2026-09-10', 600)
@@ -671,7 +679,7 @@ def titulos_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
         {"c": CLIENTE_B},
     )
     yield
-    for tabela in ("f_receitas_pj", "f_despesas_pj"):
+    for tabela in ("f_receitas", "f_despesas"):
         admin_conn.execute(
             f"delete from mart.{tabela} where _cliente_id = %s",  # noqa: S608
             (CLIENTE_B,),
@@ -748,13 +756,13 @@ def grupos_do_bruno(
     )
     # os 300 a vencer e os 600 pagos de titulos_do_bruno são compra de mercadoria
     admin_conn.execute(
-        "update mart.f_despesas_pj set en_codigoplanocliente = '100001' where _cliente_id = %s",
+        "update mart.f_despesas set en_codigoplanocliente = '100001' where _cliente_id = %s",
         (CLIENTE_B,),
     )
     # capex: 200 pagos em setembro e 50 a vencer em 25/10; retirada: 1.000 pagos em setembro
     admin_conn.execute(
         """
-        insert into mart.f_despesas_pj
+        insert into mart.f_despesas
             (_linha, _cliente_id, "en_datemi", "en_datven", "en_datpag", "en_valor",
              "en_codigoplanocliente")
         values (3, %(c)s, '2026-09-01', '2026-09-15', '2026-09-15', 200, '4043'),

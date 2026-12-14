@@ -2,7 +2,7 @@
 /clientes (COM-03), /carteira (COM-04, só Distribuidora), /resultado (FIN-02),
 /receber-pagar (FIN-03), /fluxo-caixa (FIN-04), /pessoas (PES-01), /estoque (EST-01, só
 Distribuidora; sem `mes`: é o retrato do dia), /compras (CMP-01, idem), /compra-preco
-(CMP-02, idem) e /logistica (LOG-01, idem; por enquanto só no demo, ver logistica.py).
+(CMP-02, idem) e /logistica (LOG-01, idem).
 
 Mesmo padrão da Visão geral (app/telas/visao_geral/router.py): acesso pela tela, `cliente`
 (slug do cliente escolhido; opcional para quem tem um só), `unidades` opcional (ids
@@ -427,7 +427,8 @@ def tela_logistica(
     ] = None,
 ) -> PainelPayload:
     """Só Distribuidora. Sem `mes`: os 30 dias até a carga e o último mês fechado dos custos
-    (o `aviso` diz os dois). Por enquanto, com dado só no demo (ver logistica.py)."""
+    (o `aviso` diz os dois). Sem os cartões de devolução, que esperam o dado (ver
+    logistica.py)."""
     filtros = {
         "rota": rota,
         "veiculo": veiculo,

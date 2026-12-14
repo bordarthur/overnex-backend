@@ -2,7 +2,7 @@
 TODO.md, "Fluxo de caixa pelo plano"). Antes do realizado vem a projeção de 60 dias, que
 parte do saldo final daqui no último dia com caixa (projecao.py, com o filtro `projecao`).
 
-Fonte: as tabelas f_fluxo_* do cliente (PJ: mart.f_fluxo_pj, a view f_Fluxo_PJ do Azure: a
+Fonte: as tabelas f_fluxo_* do cliente (PJ: mart.f_fluxo, a view f_Fluxo_PJ do Azure: a
 645 do Winthor mais o borderô aberto por título). Por linha: Data (compensação), Valor (com
 o sinal do caixa: entrada positiva, saída negativa), Id_Descritivo (conta do plano da LANN,
 pelo de-para do cliente) e CodConta (conta do ERP). Linha sem empresa vale para o cliente
@@ -612,7 +612,7 @@ def destaques(k: Calculo) -> list[ItemVgx]:
         ),
         ItemVgx(
             padrao="vgx",
-            rotulo=SECOES[0].nome,
+            rotulo="Geração operacional",
             valor=brl(fco),
             curto=ant_fco,
             status=status_caixa(fco),

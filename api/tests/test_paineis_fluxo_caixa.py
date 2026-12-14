@@ -259,7 +259,7 @@ def test_geracao_por_mes() -> None:
 def test_sem_saldo_cadastrado_so_o_movimento() -> None:
     c = conteudo(_fluxo(saldos=[]), PLANO, None, {})
     assert "saldo-cascata" not in _cartoes(c)
-    assert [d.rotulo for d in c.destaques] == ["Variação do caixa", "Geração operacional (FCO)"]
+    assert [d.rotulo for d in c.destaques] == ["Variação do caixa", "Geração operacional"]
     assert c.aviso is not None
     assert c.aviso.tom == "atencao"
     assert _arvore(c)["saldo-final"] == [None, None, None, None]

@@ -60,34 +60,79 @@
     ],
     "rotulo": "Este painel soma só a Distribuidora"
   },
-  "destaques": [],
-  "kpis": [
+  "destaques": [
     {
       "rotulo": "Comprado até 12/10",
       "valor": {
         "valor": 2530000,
         "unidade": "brl"
       },
-      "contexto": "26,5% acima do orçamento do mês, de R$ 2,00 mi",
-      "status": "critico"
+      "curto": "orçado R$ 2,00 mi",
+      "delta": "+27%",
+      "deltaRuim": true,
+      "status": "critico",
+      "explicacao": "Compras de 1º a 12/10, contra o orçamento de compras de outubro (R$ 2,00 mi): em 12 dias, a empresa já comprou 26,5% acima do orçamento do mês inteiro. O minigráfico mostra os últimos seis meses; o último é o mês em andamento.",
+      "regra": "Contra o orçamento de compras do mês (sem ele, a mediana dos últimos 12 meses fechados): até ele, sem sinal; acima dele, atenção; mais de 10% acima, crítico. Regra provisória: vai ser ajustável por empresa.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          2500000,
+          2410000,
+          2610000,
+          2670000,
+          2560000,
+          2530000
+        ],
+        "referencia": [
+          2430000,
+          2330000,
+          2430000,
+          2430000,
+          2330000,
+          2000000
+        ],
+        "unidade": "brl",
+        "casas": 2,
+        "nomes": {
+          "real": "Comprado",
+          "referencia": "Orçado"
+        }
+      },
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Sugestão de compra, 15 dias",
+      "rotulo": "Sugestão de compra",
       "valor": {
         "valor": 611000,
         "unidade": "brl"
       },
-      "contexto": "71 produtos; pagamentos de 27/10 a 27/11",
-      "status": "atencao"
+      "curto": "71 produtos, 15 dias",
+      "status": "atencao",
+      "explicacao": "O que comprar para repor o mínimo dos próximos 15 dias, em 71 produtos. O status é o do caixa: o menor saldo dos próximos 60 dias com os pagamentos desses pedidos, contra o caixa mínimo. Os pagamentos vencem de 27/10 a 27/11.",
+      "regra": "O menor saldo de caixa projetado dos próximos 60 dias, já com os pagamentos destes pedidos, contra o caixa mínimo: saudável mais de 20% acima dele; atenção até 20% acima; crítico abaixo. Sem caixa mínimo cadastrado, a régua é o zero. Regra provisória: vai ser ajustável por empresa.",
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Prazo médio de pagamento",
+      "rotulo": "Prazo de pagamento",
       "valor": {
         "valor": 24,
-        "unidade": "dias"
+        "unidade": "dias",
+        "casas": 0
       },
-      "contexto": "igual a setembro; os clientes pagam em 31 dias",
-      "status": "atencao"
+      "curto": "recebe em 31 dias",
+      "delta": "−7 dias",
+      "deltaRuim": true,
+      "status": "atencao",
+      "explicacao": "Em quantos dias, em média, a empresa paga os fornecedores, contra o prazo em que os clientes pagam: a diferença sai do caixa. Nos 3 meses anteriores, era o mesmo.",
+      "regra": "Contra o prazo em que os clientes pagam a empresa (títulos pagos nos últimos 3 meses): saudável se a empresa paga os fornecedores no mesmo prazo ou depois; atenção se paga antes de receber. Regra provisória: vai ser ajustável por empresa.",
+      "padrao": "vgx"
     },
     {
       "rotulo": "Em trânsito",
@@ -95,9 +140,12 @@
         "valor": 640000,
         "unidade": "brl"
       },
-      "contexto": "pedidos feitos e ainda não recebidos"
+      "curto": "pedidos não recebidos",
+      "explicacao": "Pedidos de compra feitos nos últimos 60 dias e ainda não recebidos.",
+      "padrao": "vgx"
     }
   ],
+  "kpis": [],
   "apoios": [
     {
       "rotulo": "Fornecedores ativos",
@@ -105,7 +153,10 @@
         "valor": 131,
         "unidade": "qtd",
         "casas": 0
-      }
+      },
+      "curto": "com compra em 12 meses",
+      "explicacao": "Quantos fornecedores venderam para a empresa nos últimos 12 meses.",
+      "padrao": "vgx"
     },
     {
       "rotulo": "3 maiores fornecedores",
@@ -113,22 +164,31 @@
         "valor": 52,
         "unidade": "pct",
         "casas": 0
-      }
+      },
+      "curto": "das compras de 12 meses",
+      "explicacao": "Quanto das compras dos últimos 12 meses foi para os 3 maiores fornecedores. Quanto maior, mais a empresa depende deles.",
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Pedidos de compra até 12/10",
+      "rotulo": "Pedidos de compra",
       "valor": {
         "valor": 46,
         "unidade": "qtd",
         "casas": 0
-      }
+      },
+      "curto": "de 1º a 12/10",
+      "explicacao": "Quantos pedidos de compra foram emitidos em outubro, até 12/10.",
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Mediana mensal, 12 meses",
+      "rotulo": "Mediana mensal",
       "valor": {
         "valor": 2510000,
         "unidade": "brl"
-      }
+      },
+      "curto": "dos 12 meses fechados",
+      "explicacao": "O valor do meio do que a empresa comprou por mês nos últimos 12 meses fechados: a régua das compras do mês quando não há orçamento de compras.",
+      "padrao": "vgx"
     }
   ],
   "cartoes": [
@@ -136,9 +196,10 @@
       "id": "sugestao",
       "tipo": "lista",
       "largura": 12,
-      "titulo": "Sugestão de compras",
-      "subtitulo": "O que comprar para cobrir a entrega do fornecedor e os próximos 15 dias, descontando estoque e trânsito",
-      "explicacao": "Sugestão de cada produto: venda média por dia dos últimos 3 meses, a preço de custo, vezes os dias a cobrir (a entrega do fornecedor mais o horizonte escolhido), menos o estoque e o que já foi pedido e não chegou. Dias de venda: quantos dias o estoque dura no ritmo atual. Mínimo: metade dos dias de estoque ideal da seção. Simular faturamento aumenta ou reduz a venda média. O aviso de caixa põe os pagamentos dos pedidos no saldo projetado do Fluxo de caixa (lançados e provisões) e compara com o caixa mínimo de R$ 500 mil.",
+      "cabecalho": "vgx",
+      "titulo": "Sugestão de compra",
+      "subtitulo": "Para cobrir a entrega e os próximos 15 dias, já sem o estoque e o trânsito",
+      "explicacao": "Pense na lista do mercado de casa: você anota o que precisa para durar até a próxima compra, sem contar o que ainda tem na despensa. Para cada produto, a conta é a venda média por dia dos últimos 3 meses, a preço de custo, vezes os dias até o pedido chegar mais os 15 dias do horizonte, menos o estoque e o que já está a caminho. Embaixo do nome vem o motivo: abaixo do mínimo é o estoque que dura menos que metade dos dias ideais da seção; zerado, com o fundo vermelho, é para comprar já. O sinal no canto e o aviso em cima dizem se os pagamentos desses pedidos cabem no caixa (azul), apertam (laranja) ou furam o caixa mínimo (vermelho).",
       "resumo": {
         "valor": {
           "valor": 611000,
@@ -291,7 +352,7 @@
           "ordenavel": true
         },
         {
-          "rotulo": "Dias para compra",
+          "rotulo": "Entrega",
           "ocultarNoCelular": true,
           "ordenavel": true
         },
@@ -316,7 +377,7 @@
           "celulas": [
             {
               "valor": "Contrafilé",
-              "sub": "Bovinos · Vaca leiteira",
+              "sub": "Abaixo do mínimo · Bovinos · Vaca leiteira",
               "negrito": true,
               "ordem": "Contrafilé"
             },
@@ -346,9 +407,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 2,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 2
             },
             {
               "valor": {
@@ -478,7 +537,7 @@
           "celulas": [
             {
               "valor": "Peito de frango",
-              "sub": "Aves · Vaca leiteira",
+              "sub": "Abaixo do mínimo · Aves · Vaca leiteira",
               "negrito": true,
               "ordem": "Peito de frango"
             },
@@ -510,9 +569,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 4.8,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 4.8
             },
             {
               "valor": {
@@ -642,7 +699,7 @@
           "celulas": [
             {
               "valor": "Picanha",
-              "sub": "Bovinos · Estrela",
+              "sub": "Zerado · Bovinos · Estrela",
               "negrito": true,
               "ordem": "Picanha"
             },
@@ -675,8 +732,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -806,7 +862,7 @@
           "celulas": [
             {
               "valor": "Filé de peito",
-              "sub": "Aves · Estrela",
+              "sub": "Abaixo do mínimo · Aves · Estrela",
               "negrito": true,
               "ordem": "Filé de peito"
             },
@@ -836,9 +892,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 5.5,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 5.5
             },
             {
               "valor": {
@@ -1131,7 +1185,7 @@
           "celulas": [
             {
               "valor": "Muçarela",
-              "sub": "Laticínios · Vaca leiteira",
+              "sub": "Abaixo do mínimo · Laticínios · Vaca leiteira",
               "negrito": true,
               "ordem": "Muçarela"
             },
@@ -1163,9 +1217,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 5.4,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 5.4
             },
             {
               "valor": {
@@ -1461,7 +1513,7 @@
           "celulas": [
             {
               "valor": "Filé de tilápia",
-              "sub": "Peixes · Estrela",
+              "sub": "Abaixo do mínimo · Peixes · Estrela",
               "negrito": true,
               "ordem": "Filé de tilápia"
             },
@@ -1493,9 +1545,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 2.7,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 2.7
             },
             {
               "valor": {
@@ -1951,7 +2001,7 @@
           "celulas": [
             {
               "valor": "Salsicha",
-              "sub": "Embutidos · Estrela",
+              "sub": "Abaixo do mínimo · Embutidos · Estrela",
               "negrito": true,
               "ordem": "Salsicha"
             },
@@ -1983,9 +2033,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 8.9,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 8.9
             },
             {
               "valor": {
@@ -2443,7 +2491,7 @@
           "celulas": [
             {
               "valor": "Paleta suína",
-              "sub": "Suínos · Interrogação",
+              "sub": "Zerado · Suínos · Interrogação",
               "negrito": true,
               "ordem": "Paleta suína"
             },
@@ -2474,8 +2522,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -2608,7 +2655,7 @@
           "celulas": [
             {
               "valor": "Queijo cottage",
-              "sub": "Laticínios · Interrogação",
+              "sub": "Zerado · Laticínios · Interrogação",
               "negrito": true,
               "ordem": "Queijo cottage"
             },
@@ -2639,8 +2686,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -2773,7 +2819,7 @@
           "celulas": [
             {
               "valor": "Sardinha",
-              "sub": "Peixes · Abacaxi",
+              "sub": "Abaixo do mínimo · Peixes · Abacaxi",
               "negrito": true,
               "ordem": "Sardinha"
             },
@@ -2803,9 +2849,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 2.1,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 2.1
             },
             {
               "valor": {
@@ -2938,7 +2982,7 @@
           "celulas": [
             {
               "valor": "Carne de sol",
-              "sub": "Bovinos · Interrogação",
+              "sub": "Zerado · Bovinos · Interrogação",
               "negrito": true,
               "ordem": "Carne de sol"
             },
@@ -2969,8 +3013,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -3103,7 +3146,7 @@
           "celulas": [
             {
               "valor": "Toucinho",
-              "sub": "Suínos · Estrela",
+              "sub": "Zerado · Suínos · Estrela",
               "negrito": true,
               "ordem": "Toucinho"
             },
@@ -3134,8 +3177,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -3268,7 +3310,7 @@
           "celulas": [
             {
               "valor": "Costelinha temperada",
-              "sub": "Suínos · Abacaxi",
+              "sub": "Abaixo do mínimo · Suínos · Abacaxi",
               "negrito": true,
               "ordem": "Costelinha temperada"
             },
@@ -3298,9 +3340,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 1.9,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 1.9
             },
             {
               "valor": {
@@ -3433,7 +3473,7 @@
           "celulas": [
             {
               "valor": "Mocotó",
-              "sub": "Bovinos · Abacaxi",
+              "sub": "Zerado · Bovinos · Abacaxi",
               "negrito": true,
               "ordem": "Mocotó"
             },
@@ -3464,8 +3504,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -3598,7 +3637,7 @@
           "celulas": [
             {
               "valor": "Paleta bovina",
-              "sub": "Bovinos · Abacaxi",
+              "sub": "Zerado · Bovinos · Abacaxi",
               "negrito": true,
               "ordem": "Paleta bovina"
             },
@@ -3629,8 +3668,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -3763,7 +3801,7 @@
           "celulas": [
             {
               "valor": "Posta de cação",
-              "sub": "Peixes · Abacaxi",
+              "sub": "Zerado · Peixes · Abacaxi",
               "negrito": true,
               "ordem": "Posta de cação"
             },
@@ -3796,8 +3834,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -3930,7 +3967,7 @@
           "celulas": [
             {
               "valor": "Merluza empanada",
-              "sub": "Peixes · Estrela",
+              "sub": "Abaixo do mínimo · Peixes · Estrela",
               "negrito": true,
               "ordem": "Merluza empanada"
             },
@@ -3960,9 +3997,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 2.3,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 2.3
             },
             {
               "valor": {
@@ -4095,7 +4130,7 @@
           "celulas": [
             {
               "valor": "Rabo suíno",
-              "sub": "Suínos · Interrogação",
+              "sub": "Zerado · Suínos · Interrogação",
               "negrito": true,
               "ordem": "Rabo suíno"
             },
@@ -4128,8 +4163,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -4262,7 +4296,7 @@
           "celulas": [
             {
               "valor": "Cupim temperado",
-              "sub": "Bovinos · Estrela",
+              "sub": "Zerado · Bovinos · Estrela",
               "negrito": true,
               "ordem": "Cupim temperado"
             },
@@ -4293,8 +4327,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -4427,7 +4460,7 @@
           "celulas": [
             {
               "valor": "Pescoço de frango",
-              "sub": "Aves · Interrogação",
+              "sub": "Zerado · Aves · Interrogação",
               "negrito": true,
               "ordem": "Pescoço de frango"
             },
@@ -4458,8 +4491,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -4589,7 +4621,7 @@
           "celulas": [
             {
               "valor": "Pernil desossado",
-              "sub": "Suínos · Interrogação",
+              "sub": "Zerado · Suínos · Interrogação",
               "negrito": true,
               "ordem": "Pernil desossado"
             },
@@ -4620,8 +4652,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -4754,7 +4785,7 @@
           "celulas": [
             {
               "valor": "Rabada",
-              "sub": "Bovinos · Interrogação",
+              "sub": "Zerado · Bovinos · Interrogação",
               "negrito": true,
               "ordem": "Rabada"
             },
@@ -4785,8 +4816,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -4916,7 +4946,7 @@
           "celulas": [
             {
               "valor": "Hambúrguer bovino",
-              "sub": "Embutidos · Vaca leiteira",
+              "sub": "Zerado · Embutidos · Vaca leiteira",
               "negrito": true,
               "ordem": "Hambúrguer bovino"
             },
@@ -4947,8 +4977,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -5080,7 +5109,7 @@
           "celulas": [
             {
               "valor": "Frango a passarinho",
-              "sub": "Aves · Interrogação",
+              "sub": "Zerado · Aves · Interrogação",
               "negrito": true,
               "ordem": "Frango a passarinho"
             },
@@ -5111,8 +5140,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -5245,7 +5273,7 @@
           "celulas": [
             {
               "valor": "Queijo de manteiga",
-              "sub": "Laticínios · Vaca leiteira",
+              "sub": "Zerado · Laticínios · Vaca leiteira",
               "negrito": true,
               "ordem": "Queijo de manteiga"
             },
@@ -5276,8 +5304,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -5410,7 +5437,7 @@
           "celulas": [
             {
               "valor": "Parmesão",
-              "sub": "Laticínios · Abacaxi",
+              "sub": "Abaixo do mínimo · Laticínios · Abacaxi",
               "negrito": true,
               "ordem": "Parmesão"
             },
@@ -5440,9 +5467,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 2.5,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 2.5
             },
             {
               "valor": {
@@ -5575,7 +5600,7 @@
           "celulas": [
             {
               "valor": "Peru inteiro",
-              "sub": "Aves · Abacaxi",
+              "sub": "Abaixo do mínimo · Aves · Abacaxi",
               "negrito": true,
               "ordem": "Peru inteiro"
             },
@@ -5605,9 +5630,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 5,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 5
             },
             {
               "valor": {
@@ -5740,7 +5763,7 @@
           "celulas": [
             {
               "valor": "Margarina",
-              "sub": "Laticínios · Estrela",
+              "sub": "Zerado · Laticínios · Estrela",
               "negrito": true,
               "ordem": "Margarina"
             },
@@ -5771,8 +5794,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -5904,7 +5926,7 @@
           "celulas": [
             {
               "valor": "Pescada amarela",
-              "sub": "Peixes · Interrogação",
+              "sub": "Abaixo do mínimo · Peixes · Interrogação",
               "negrito": true,
               "ordem": "Pescada amarela"
             },
@@ -5936,9 +5958,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 2.3,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 2.3
             },
             {
               "valor": {
@@ -6071,7 +6091,7 @@
           "celulas": [
             {
               "valor": "Coxinha da asa",
-              "sub": "Aves · Interrogação",
+              "sub": "Zerado · Aves · Interrogação",
               "negrito": true,
               "ordem": "Coxinha da asa"
             },
@@ -6102,8 +6122,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -6233,7 +6252,7 @@
           "celulas": [
             {
               "valor": "Miolo da alcatra",
-              "sub": "Bovinos · Abacaxi",
+              "sub": "Zerado · Bovinos · Abacaxi",
               "negrito": true,
               "ordem": "Miolo da alcatra"
             },
@@ -6266,8 +6285,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -6400,7 +6418,7 @@
           "celulas": [
             {
               "valor": "Atum em posta",
-              "sub": "Peixes · Estrela",
+              "sub": "Zerado · Peixes · Estrela",
               "negrito": true,
               "ordem": "Atum em posta"
             },
@@ -6433,8 +6451,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -6567,7 +6584,7 @@
           "celulas": [
             {
               "valor": "Coxão mole",
-              "sub": "Bovinos · Interrogação",
+              "sub": "Zerado · Bovinos · Interrogação",
               "negrito": true,
               "ordem": "Coxão mole"
             },
@@ -6598,8 +6615,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -6729,7 +6745,7 @@
           "celulas": [
             {
               "valor": "Chã de dentro",
-              "sub": "Bovinos · Interrogação",
+              "sub": "Zerado · Bovinos · Interrogação",
               "negrito": true,
               "ordem": "Chã de dentro"
             },
@@ -6762,8 +6778,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -6893,7 +6908,7 @@
           "celulas": [
             {
               "valor": "Salsichão",
-              "sub": "Embutidos · Abacaxi",
+              "sub": "Zerado · Embutidos · Abacaxi",
               "negrito": true,
               "ordem": "Salsichão"
             },
@@ -6924,8 +6939,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -7058,7 +7072,7 @@
           "celulas": [
             {
               "valor": "Tilápia inteira",
-              "sub": "Peixes · Vaca leiteira",
+              "sub": "Abaixo do mínimo · Peixes · Vaca leiteira",
               "negrito": true,
               "ordem": "Tilápia inteira"
             },
@@ -7088,9 +7102,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 4,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 4
             },
             {
               "valor": {
@@ -7223,7 +7235,7 @@
           "celulas": [
             {
               "valor": "Linguiça mista",
-              "sub": "Embutidos · Abacaxi",
+              "sub": "Zerado · Embutidos · Abacaxi",
               "negrito": true,
               "ordem": "Linguiça mista"
             },
@@ -7254,8 +7266,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -7388,7 +7399,7 @@
           "celulas": [
             {
               "valor": "Lula",
-              "sub": "Peixes · Abacaxi",
+              "sub": "Zerado · Peixes · Abacaxi",
               "negrito": true,
               "ordem": "Lula"
             },
@@ -7421,8 +7432,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -7555,7 +7565,7 @@
           "celulas": [
             {
               "valor": "Chester",
-              "sub": "Aves · Abacaxi",
+              "sub": "Zerado · Aves · Abacaxi",
               "negrito": true,
               "ordem": "Chester"
             },
@@ -7588,8 +7598,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -7722,7 +7731,7 @@
           "celulas": [
             {
               "valor": "Fígado bovino",
-              "sub": "Bovinos · Interrogação",
+              "sub": "Zerado · Bovinos · Interrogação",
               "negrito": true,
               "ordem": "Fígado bovino"
             },
@@ -7753,8 +7762,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -7884,7 +7892,7 @@
           "celulas": [
             {
               "valor": "Ricota",
-              "sub": "Laticínios · Abacaxi",
+              "sub": "Abaixo do mínimo · Laticínios · Abacaxi",
               "negrito": true,
               "ordem": "Ricota"
             },
@@ -7914,9 +7922,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 2.9,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 2.9
             },
             {
               "valor": {
@@ -8049,7 +8055,7 @@
           "celulas": [
             {
               "valor": "Provolone",
-              "sub": "Laticínios · Interrogação",
+              "sub": "Zerado · Laticínios · Interrogação",
               "negrito": true,
               "ordem": "Provolone"
             },
@@ -8080,8 +8086,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -8214,7 +8219,7 @@
           "celulas": [
             {
               "valor": "Bebida láctea",
-              "sub": "Laticínios · Interrogação",
+              "sub": "Zerado · Laticínios · Interrogação",
               "negrito": true,
               "ordem": "Bebida láctea"
             },
@@ -8247,8 +8252,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -8380,7 +8384,7 @@
           "celulas": [
             {
               "valor": "Pé suíno",
-              "sub": "Suínos · Interrogação",
+              "sub": "Zerado · Suínos · Interrogação",
               "negrito": true,
               "ordem": "Pé suíno"
             },
@@ -8411,8 +8415,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -8545,7 +8548,7 @@
           "celulas": [
             {
               "valor": "Galinha caipira",
-              "sub": "Aves · Estrela",
+              "sub": "Zerado · Aves · Estrela",
               "negrito": true,
               "ordem": "Galinha caipira"
             },
@@ -8576,8 +8579,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -8710,7 +8712,7 @@
           "celulas": [
             {
               "valor": "Lombo temperado",
-              "sub": "Suínos · Estrela",
+              "sub": "Abaixo do mínimo · Suínos · Estrela",
               "negrito": true,
               "ordem": "Lombo temperado"
             },
@@ -8740,9 +8742,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 5,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 5
             },
             {
               "valor": {
@@ -8875,7 +8875,7 @@
           "celulas": [
             {
               "valor": "Frango temperado",
-              "sub": "Aves · Interrogação",
+              "sub": "Zerado · Aves · Interrogação",
               "negrito": true,
               "ordem": "Frango temperado"
             },
@@ -8908,8 +8908,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -9042,7 +9041,7 @@
           "celulas": [
             {
               "valor": "Apresuntado",
-              "sub": "Embutidos · Interrogação",
+              "sub": "Zerado · Embutidos · Interrogação",
               "negrito": true,
               "ordem": "Apresuntado"
             },
@@ -9073,8 +9072,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -9207,7 +9205,7 @@
           "celulas": [
             {
               "valor": "Meio da asa",
-              "sub": "Aves · Abacaxi",
+              "sub": "Zerado · Aves · Abacaxi",
               "negrito": true,
               "ordem": "Meio da asa"
             },
@@ -9238,8 +9236,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -9372,7 +9369,7 @@
           "celulas": [
             {
               "valor": "Fígado de frango",
-              "sub": "Aves · Interrogação",
+              "sub": "Zerado · Aves · Interrogação",
               "negrito": true,
               "ordem": "Fígado de frango"
             },
@@ -9403,8 +9400,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -9537,7 +9533,7 @@
           "celulas": [
             {
               "valor": "Camarão descascado",
-              "sub": "Peixes · Interrogação",
+              "sub": "Abaixo do mínimo · Peixes · Interrogação",
               "negrito": true,
               "ordem": "Camarão descascado"
             },
@@ -9569,9 +9565,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 8.6,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 8.6
             },
             {
               "valor": {
@@ -9704,7 +9698,7 @@
           "celulas": [
             {
               "valor": "Joelho suíno",
-              "sub": "Suínos · Abacaxi",
+              "sub": "Abaixo do mínimo · Suínos · Abacaxi",
               "negrito": true,
               "ordem": "Joelho suíno"
             },
@@ -9734,9 +9728,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 0.7,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 0.7
             },
             {
               "valor": {
@@ -9869,7 +9861,7 @@
           "celulas": [
             {
               "valor": "Bucho",
-              "sub": "Bovinos · Abacaxi",
+              "sub": "Abaixo do mínimo · Bovinos · Abacaxi",
               "negrito": true,
               "ordem": "Bucho"
             },
@@ -9899,9 +9891,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 5.6,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 5.6
             },
             {
               "valor": {
@@ -10034,7 +10024,7 @@
           "celulas": [
             {
               "valor": "Mortadela defumada",
-              "sub": "Embutidos · Interrogação",
+              "sub": "Zerado · Embutidos · Interrogação",
               "negrito": true,
               "ordem": "Mortadela defumada"
             },
@@ -10065,8 +10055,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -10199,7 +10188,7 @@
           "celulas": [
             {
               "valor": "Copa lombo",
-              "sub": "Suínos · Estrela",
+              "sub": "Abaixo do mínimo · Suínos · Estrela",
               "negrito": true,
               "ordem": "Copa lombo"
             },
@@ -10229,9 +10218,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 3.1,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 3.1
             },
             {
               "valor": {
@@ -10364,7 +10351,7 @@
           "celulas": [
             {
               "valor": "Copa",
-              "sub": "Embutidos · Abacaxi",
+              "sub": "Zerado · Embutidos · Abacaxi",
               "negrito": true,
               "ordem": "Copa"
             },
@@ -10397,8 +10384,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -10531,7 +10517,7 @@
           "celulas": [
             {
               "valor": "Panceta",
-              "sub": "Suínos · Vaca leiteira",
+              "sub": "Abaixo do mínimo · Suínos · Vaca leiteira",
               "negrito": true,
               "ordem": "Panceta"
             },
@@ -10561,9 +10547,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 6.2,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 6.2
             },
             {
               "valor": {
@@ -10696,7 +10680,7 @@
           "celulas": [
             {
               "valor": "Linguiça de frango",
-              "sub": "Embutidos · Abacaxi",
+              "sub": "Abaixo do mínimo · Embutidos · Abacaxi",
               "negrito": true,
               "ordem": "Linguiça de frango"
             },
@@ -10726,9 +10710,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 7.9,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 7.9
             },
             {
               "valor": {
@@ -10861,7 +10843,7 @@
           "celulas": [
             {
               "valor": "Almôndega",
-              "sub": "Embutidos · Interrogação",
+              "sub": "Abaixo do mínimo · Embutidos · Interrogação",
               "negrito": true,
               "ordem": "Almôndega"
             },
@@ -10891,9 +10873,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 4.4,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 4.4
             },
             {
               "valor": {
@@ -11025,7 +11005,7 @@
           "celulas": [
             {
               "valor": "Peito bovino",
-              "sub": "Bovinos · Vaca leiteira",
+              "sub": "Zerado · Bovinos · Vaca leiteira",
               "negrito": true,
               "ordem": "Peito bovino"
             },
@@ -11058,8 +11038,7 @@
                 "casas": 1
               },
               "ordem": 0,
-              "sub": "Zerado",
-              "tom": "critico"
+              "fundo": "critico"
             },
             {
               "valor": {
@@ -11352,7 +11331,7 @@
           "celulas": [
             {
               "valor": "Bacalhau",
-              "sub": "Peixes · Vaca leiteira",
+              "sub": "Abaixo do mínimo · Peixes · Vaca leiteira",
               "negrito": true,
               "ordem": "Bacalhau"
             },
@@ -11382,9 +11361,7 @@
                 "unidade": "dias",
                 "casas": 1
               },
-              "ordem": 8.9,
-              "sub": "Abaixo do mínimo",
-              "tom": "atencao"
+              "ordem": 8.9
             },
             {
               "valor": {
@@ -12010,44 +11987,31 @@
         "rotulo": "Buscar produto"
       },
       "rotuloTotal": "produtos",
-      "vazio": "Nenhum produto com esse nome neste recorte."
+      "vazio": "Nenhum produto com esse nome neste recorte.",
+      "status": "atencao"
     },
     {
       "id": "compras-mes",
       "tipo": "graficos",
       "largura": 7,
-      "titulo": "Compras mês a mês contra o orçamento",
-      "subtitulo": "Linha de cima: % do orçamento. A última barra é outubro até 12/10.",
-      "explicacao": "Total dos pedidos de compra emitidos em cada mês, a preço de custo, contra o orçamento de compras do mês. Barra vermelha: mais de 10% acima do orçamento. Empresa sem orçamento de compras: o traço some e a comparação passa a ser com a mediana dos últimos 12 meses (R$ 2,51 mi).",
+      "cabecalho": "vgx",
+      "titulo": "Compras mês a mês",
+      "subtitulo": "Contra o orçamento; a última coluna é outubro até 12/10",
+      "explicacao": "Pense na conta do mercado de casa: um mês ou outro passa do normal, mas vários seguidos acima pedem atenção. Cada coluna é quanto a empresa comprou no mês (pedidos emitidos, a preço de custo) e o traço é o orçamento de compras do mês; sem orçamento, a régua é a mediana dos últimos 12 meses fechados (R$ 2,51 mi). A linha de cima é o mês em % da régua. Coluna laranja ficou dentro dela; azul passou. A última coluna é outubro, só até 12/10: se ela já passou da régua antes de o mês acabar, o mês vai fechar acima.",
       "legenda": [
         {
-          "nome": "Comprado",
-          "marca": "quadrado-medio"
+          "nome": "No orçamento ou abaixo",
+          "marca": "quadrado-laranja"
+        },
+        {
+          "nome": "Acima do orçamento",
+          "marca": "quadrado-azul"
         },
         {
           "nome": "Orçamento",
-          "marca": "linha"
-        },
-        {
-          "nome": "Mais de 10% acima",
-          "marca": "quadrado-critico"
+          "marca": "traco"
         }
       ],
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "Desde outubro de 2025, todo mês fechou acima do orçamento, e "
-          },
-          {
-            "texto": "outubro já passou do mês inteiro em 12 dias",
-            "destaque": true
-          },
-          {
-            "texto": ": R$ 2,53 mi contra R$ 2,00 mi. É daí que vem o estoque R$ 1,21 mi acima do ideal."
-          }
-        ]
-      },
       "quadros": [
         {
           "rotulo": "Comprado em 12 meses",
@@ -12087,77 +12051,99 @@
                 "titulo": "Novembro de 2025",
                 "valor": 2520000,
                 "referencia": 2430000,
-                "linha": 103.7
+                "linha": 103.7,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "dez-25",
                 "titulo": "Dezembro de 2025",
                 "valor": 2870000,
                 "referencia": 2760000,
-                "linha": 104
+                "linha": 104,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "jan-26",
                 "titulo": "Janeiro de 2026",
                 "valor": 2240000,
                 "referencia": 2220000,
-                "linha": 100.9
+                "linha": 100.9,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "fev-26",
                 "titulo": "Fevereiro de 2026",
                 "valor": 2170000,
                 "referencia": 2120000,
-                "linha": 102.4
+                "linha": 102.4,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "mar-26",
                 "titulo": "Março de 2026",
                 "valor": 2450000,
                 "referencia": 2330000,
-                "linha": 105.2
+                "linha": 105.2,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "abr-26",
                 "titulo": "Abril de 2026",
                 "valor": 2580000,
                 "referencia": 2430000,
-                "linha": 106.2
+                "linha": 106.2,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "mai-26",
                 "titulo": "Maio de 2026",
                 "valor": 2500000,
                 "referencia": 2430000,
-                "linha": 102.9
+                "linha": 102.9,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "jun-26",
                 "titulo": "Junho de 2026",
                 "valor": 2410000,
                 "referencia": 2330000,
-                "linha": 103.4
+                "linha": 103.4,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "jul-26",
                 "titulo": "Julho de 2026",
                 "valor": 2610000,
                 "referencia": 2430000,
-                "linha": 107.4
+                "linha": 107.4,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "ago-26",
                 "titulo": "Agosto de 2026",
                 "valor": 2670000,
                 "referencia": 2430000,
-                "linha": 109.9
+                "linha": 109.9,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "set-26",
                 "titulo": "Setembro de 2026",
                 "valor": 2560000,
                 "referencia": 2330000,
-                "linha": 109.9
+                "linha": 109.9,
+                "status": "atencao",
+                "cor": "azul"
               },
               {
                 "rotulo": "até 12/10",
@@ -12165,19 +12151,30 @@
                 "valor": 2530000,
                 "referencia": 2000000,
                 "linha": 126.5,
-                "status": "critico"
+                "status": "atencao",
+                "cor": "azul"
               }
             ]
           }
+        }
+      ],
+      "rodape": [
+        {
+          "texto": "Outubro já passou do orçamento do mês inteiro em 12 dias",
+          "destaque": true
+        },
+        {
+          "texto": ": R$ 2,53 mi contra R$ 2,00 mi. Desde outubro de 2025, todo mês fechou acima do orçamento; é daí que vem o estoque R$ 1,21 mi acima do ideal."
         }
       ]
     },
     {
       "id": "concentracao",
       "largura": 5,
+      "cabecalho": "vgx",
       "titulo": "Concentração de fornecedores",
       "subtitulo": "Compras de out-25 a set-26: R$ 30,00 mi em 131 fornecedores",
-      "explicacao": "Fornecedores do que mais vende para a empresa para o que menos vende, com a participação de cada um nas compras dos últimos 12 meses e a soma acumulada. Poucos fornecedores com muito peso dão poder de negociação, mas também risco se um deles falhar.",
+      "explicacao": "Pense numa feira em que quase tudo vem de poucas bancas: é cômodo, mas se uma faltar, falta mercadoria. Cada barra é um fornecedor, do que mais vendeu para a empresa nos últimos 12 meses ao que menos vendeu, com a parte dele nas compras e a soma acumulada. O tracejado marca onde a soma chega a 80% das compras. Preocupe-se quando poucos fornecedores fazem quase tudo: dão força para negociar, mas também risco se um deles falhar.",
       "escala": {
         "unidade": "brl"
       },
@@ -14458,9 +14455,10 @@
       "id": "volume-prazo",
       "tipo": "graficos",
       "largura": 7,
+      "cabecalho": "vgx",
       "titulo": "Fornecedores: volume contra prazo",
-      "subtitulo": "Os 10 maiores. Linha horizontal: os 31 dias que os clientes levam para pagar; vertical: 10% das compras (R$ 3 mi em 12 meses).",
-      "explicacao": "Cada bolha é um fornecedor: para a direita, mais compras nos últimos 12 meses; para cima, mais dias de prazo para pagar (vencimento menos emissão do pedido). Abaixo da linha de 31 dias, a empresa paga o fornecedor antes de receber do cliente.",
+      "subtitulo": "Os 10 maiores; a linha horizontal é o prazo dos clientes (31 dias)",
+      "explicacao": "Pense em quem te vende fiado: quanto mais você compra de alguém, mais força tem para pedir prazo. Cada bolha é um fornecedor: para a direita, mais compras em 12 meses; para cima, mais dias de prazo para pagar (vencimento menos emissão do pedido). A linha horizontal é o prazo dos clientes (31 dias); a vertical, 10% das compras (R$ 3,00 mi em 12 meses). Bolha laranja: o fornecedor dá menos prazo do que os clientes levam para pagar, e a empresa paga antes de receber; preocupe-se quando as maiores estão aí, embaixo à direita.",
       "legenda": [
         {
           "nome": "Negociar prazo",
@@ -14471,21 +14469,6 @@
           "marca": "ponto"
         }
       ],
-      "chamada": {
-        "status": "atencao",
-        "texto": [
-          {
-            "texto": "Os 3 maiores, com 52% das compras, dão de "
-          },
-          {
-            "texto": "14 a 21 dias",
-            "destaque": true
-          },
-          {
-            "texto": " de prazo, menos que os 31 dias que os clientes levam para pagar: a empresa paga a carne antes de receber por ela."
-          }
-        ]
-      },
       "graficos": [
         {
           "grafico": {
@@ -14835,6 +14818,15 @@
             ]
           }
         }
+      ],
+      "rodape": [
+        {
+          "texto": "Os 3 maiores, com 52% das compras, dão 14 a 21 dias de prazo",
+          "destaque": true
+        },
+        {
+          "texto": ": menos que os 31 dias dos clientes. A empresa paga a carne antes de receber por ela."
+        }
       ]
     },
     {
@@ -14842,9 +14834,10 @@
       "tipo": "tabela",
       "variante": "compacta",
       "largura": 5,
+      "cabecalho": "vgx",
       "titulo": "Onde negociar prazo",
       "subtitulo": "Maiores fornecedores que dão menos de 31 dias, do maior para o menor",
-      "explicacao": "Cada 10 dias a mais de prazo deixam no caixa o que a empresa compra do fornecedor em 10 dias, sem custo financeiro. Conta: compras por mês ÷ 30 × 10.",
+      "explicacao": "Pense em pagar a conta alguns dias depois sem juros: o dinheiro fica mais tempo com você. Aqui estão os maiores fornecedores que dão menos prazo do que os clientes levam para pagar a empresa (31 dias). A última coluna é quanto fica no caixa se cada um der 10 dias a mais: o que a empresa compra dele em 10 dias (compras por mês ÷ 30 × 10). Comece pelos de cima, que são os que mais liberam.",
       "colunas": [
         {
           "rotulo": "Fornecedor",
@@ -14869,8 +14862,7 @@
               "valor": {
                 "valor": 18,
                 "unidade": "dias"
-              },
-              "tom": "atencao"
+              }
             },
             {
               "valor": {
@@ -14892,8 +14884,7 @@
               "valor": {
                 "valor": 14,
                 "unidade": "dias"
-              },
-              "tom": "atencao"
+              }
             },
             {
               "valor": {
@@ -14915,8 +14906,7 @@
               "valor": {
                 "valor": 21,
                 "unidade": "dias"
-              },
-              "tom": "atencao"
+              }
             },
             {
               "valor": {
@@ -14977,8 +14967,7 @@
               "valor": {
                 "valor": 21,
                 "unidade": "dias"
-              },
-              "tom": "atencao"
+              }
             },
             {
               "valor": {
@@ -14989,21 +14978,18 @@
           ]
         }
       ],
-      "chamada": {
-        "status": "saudavel",
-        "texto": [
-          {
-            "texto": "+10 dias com os 3 maiores liberam "
-          },
-          {
-            "texto": "R$ 433 mil no caixa",
-            "destaque": true
-          },
-          {
-            "texto": ", sem custo financeiro: 71% da sugestão de compra de 15 dias."
-          }
-        ]
-      }
+      "rodape": [
+        {
+          "texto": "+10 dias com os 3 maiores liberam "
+        },
+        {
+          "texto": "R$ 433 mil no caixa",
+          "destaque": true
+        },
+        {
+          "texto": ", sem custo financeiro: 71% da sugestão de 15 dias."
+        }
+      ]
     }
   ]
 }

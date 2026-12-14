@@ -33,20 +33,22 @@ O passado não muda de um dia para o outro: cada dia, cliente, pessoa e mês tem
 
 ## As tabelas
 
-As mesmas da PJ Cortes (migrations 12, 13, 18 e 23): o gerador escreve as colunas do mart, e a carga troca só as linhas deste cliente. Não precisa de migration.
+As do DW compartilhado, as mesmas da PJ Cortes (migrations 12, 13, 18, 23, 42, 43 e, a logística, 44): o gerador escreve as colunas do mart, e a carga troca só as linhas deste cliente.
 
 | Tabela | O que é |
 |---|---|
-| `f_vendas_pj` | itens de pedido dos dias úteis até a véspera (o mart guarda 13 meses; o resumo mensal, tudo) |
-| `f_metas_comercial_pj` | meta por vendedor e mês |
-| `d_vendedor_pj`, `d_cliente_pj`, `d_bitem_pj`, `d_fornecedor_pj` | cadastros |
-| `f_receitas_pj`, `f_despesas_pj` | títulos a receber e a pagar, desde set/2024 |
-| `f_folha_pj_cortes` | folha por pessoa, mês e lançamento (meses fechados) |
-| `f_fluxo_pj` | caixa realizado por dia, desde 01/11/2024 (saldo inicial no cadastro) |
-| `f_lancamentos_agrupados_pj` | a DRE por conta do plano, filial e mês |
-| `f_orcamento_pj` | orçado, cenário "Base", até dezembro do ano corrente |
-| `f_compras_pj` | compras de mercadoria por produto ([demo/compras.py](demo/compras.py)), dos últimos 13 meses: as mesmas notas dos títulos a pagar (conta 201001), abertas nos produtos de cada indústria pelo peso nas vendas, com a quantidade pelo custo do mês e o vencimento no prazo médio do fornecedor. As notas dos últimos 5 dias ainda não foram recebidas (o em trânsito do painel Compras) |
-| `f_estoque_pj` | estoque de hoje por filial e produto, em quantidade ([demo/estoque.py](demo/estoque.py)): a média por dia das vendas de 90 dias vezes uma cobertura sorteada no dia (a maioria de 4 a 14 dias, ~12% em excesso, ~5% zerados e parados sem venda nos 90 dias). Só a posição do dia, como no DW: muda a cada carga |
+| `f_vendas` | itens de pedido dos dias úteis até a véspera (o mart guarda 13 meses; o resumo mensal, tudo) |
+| `f_metas_comercial` | meta por vendedor e mês |
+| `d_vendedor`, `d_cliente`, `d_bitem`, `d_fornecedor` | cadastros |
+| `f_receitas`, `f_despesas` | títulos a receber e a pagar, desde set/2024 |
+| `f_folha` | folha por pessoa, mês e lançamento (meses fechados) |
+| `f_fluxo` | caixa realizado por dia, desde 01/11/2024 (saldo inicial no cadastro) |
+| `f_lancamentos_agrupados` | a DRE por conta do plano, filial e mês |
+| `f_orcamento` | orçado, cenário "Base", até dezembro do ano corrente |
+| `f_compras` | compras de mercadoria por produto ([demo/compras.py](demo/compras.py)), dos últimos 13 meses: as mesmas notas dos títulos a pagar (conta 201001), abertas nos produtos de cada indústria pelo peso nas vendas, com a quantidade pelo custo do mês e o vencimento no prazo médio do fornecedor. As notas dos últimos 5 dias ainda não foram recebidas (o em trânsito do painel Compras) |
+| `f_estoque` | estoque de hoje por filial e produto, em quantidade ([demo/estoque.py](demo/estoque.py)): a média por dia das vendas de 90 dias vezes uma cobertura sorteada no dia (a maioria de 4 a 14 dias, ~12% em excesso, ~5% zerados e parados sem venda nos 90 dias). Só a posição do dia, como no DW: muda a cada carga |
+| `f_entregas` | uma linha por pedido entregue ([demo/logistica.py](demo/logistica.py)), com a carga (viagem), o caminhão, o motorista, a rota, o peso e as datas do pedido, da saída e da chegada. Rotas pela cidade do cliente (na capital, pelo bairro): as da capital e da região metropolitana saem todo dia útil, as do interior (Sobral, Cariri, Agreste) em dias fixos. O pedido sai em D+1 (~12% depois); o caminhão é o menor livre que comporta a carga (ocupação média ~77%, ~15% das viagens acima da capacidade); ~80% chegam até D+1. Só as entregas que já chegaram |
+| `d_rotas`, `d_veiculos`, `d_motorista` | 11 rotas, 11 caminhões (VUC, Toco e Truck, placas fictícias `OVX…`) e os motoristas da folha |
 
 O cadastro de produção (empresas, mapa, fontes, de-para das contas e saldo inicial) está em [supabase/producao/distribuidora_overnex_cadastro.sql](../../supabase/producao/distribuidora_overnex_cadastro.sql). O que está lá precisa bater com `demo/modelo.py` e `demo/tabelas.py`: `tests/test_cadastro_sql.py` confere, e `tests/test_esquema.py` confere as colunas contra as migrations.
 

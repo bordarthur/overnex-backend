@@ -55,7 +55,7 @@
   "destaques": [
     {
       "padrao": "vgx",
-      "rotulo": "Vendedores no ritmo da meta",
+      "rotulo": "No ritmo da meta",
       "valor": "2 de 6",
       "status": "atencao",
       "curto": "Carla e Ana projetam acima de 100%",
@@ -100,7 +100,7 @@
     },
     {
       "padrao": "vgx",
-      "rotulo": "Novos acima da curva de rampa",
+      "rotulo": "Novos acima da rampa",
       "valor": "2 de 2",
       "status": "saudavel",
       "curto": "Elisa no 5º mês e Fábio no 3º",
@@ -155,7 +155,7 @@
     },
     {
       "padrao": "vgx",
-      "rotulo": "Em queda há 3 meses ou mais",
+      "rotulo": "Em queda há 3+ meses",
       "valor": {
         "valor": 1,
         "unidade": "qtd",

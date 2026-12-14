@@ -316,7 +316,7 @@ def test_admin_le_tabela_registrada_sem_perfil() -> None:
     sessao, conn = _sessao(_admin())
     conn.outras = [{"contem_dado_nominal": True}]
 
-    ctx = verificar_acesso_tabela(sessao, "f_vendas_pj", None, cliente="padrao-lann-alfa")
+    ctx = verificar_acesso_tabela(sessao, "f_vendas", None, cliente="padrao-lann-alfa")
 
     assert (ctx.cliente_id, ctx.papel, ctx.ve_dado_nominal) == (CLIENTE, "admin", True)
     # fatos e o registro da tabela: o perfil de tabela não é consultado

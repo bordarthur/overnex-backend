@@ -21,6 +21,9 @@ def colunas_do_mart() -> dict[str, dict[str, str]]:
         for nome, corpo in re.findall(r"alter table mart\.(\w+)\s+(.*?);", texto, re.S):
             if nome not in tabelas:
                 continue
+            if renomeada := re.fullmatch(r"rename to (\w+)", corpo.strip()):
+                tabelas[renomeada.group(1)] = tabelas.pop(nome)
+                continue
             for col, tipo in re.findall(r'alter column "(\w+)"\s+type (\w+)', corpo):
                 tabelas[nome][col] = tipo
             for col, tipo in re.findall(r'add column "(\w+)"\s+(\w+)', corpo):

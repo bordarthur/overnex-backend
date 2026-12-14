@@ -1,6 +1,9 @@
 -- PJ Cortes — fontes nas tabelas novas do DW, que juntam as empresas de todos os clientes
 -- (produção).
 --
+-- HISTÓRICO: aplicado em 09/12/2026. Depois da migration 42 (11/12/2026), a parte 2 falha (as
+-- três tabelas do sistema antigo não existem mais): não rode de novo.
+--
 -- NÃO é migration: rode no SQL Editor do Supabase DEPOIS da migration 41 (`supabase db push`)
 -- e com a carga nova publicada (sem ela, a carga lê o arquivo inteiro para a PJ e falha nas
 -- empresas dos outros clientes). Pode rodar mais de uma vez.

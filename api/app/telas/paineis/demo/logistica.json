@@ -172,7 +172,7 @@
         },
         {
           "id": "são-gonçalo-do-amarante",
-          "rotulo": "São Gonçalo do Amarante"
+          "rotulo": "São Gonçalo"
         },
         {
           "id": "paracuru",
@@ -230,90 +230,137 @@
       }
     ]
   },
-  "destaques": [],
-  "kpis": [
+  "destaques": [
     {
+      "padrao": "vgx",
       "rotulo": "Entregas em 30 dias",
       "valor": {
         "valor": 1284,
         "unidade": "qtd",
         "casas": 0
       },
-      "contexto": "média de 3 meses: 1.236"
+      "delta": "+3,9%",
+      "deltaRuim": false,
+      "curto": "média 3 meses 1.236",
+      "explicacao": "Quantos pedidos chegaram ao cliente nos últimos 30 dias, de 13/09 a 12/10. Cada pedido conta uma vez. Nos 3 meses anteriores, a média foi de 1.236 entregas por mês: agora são 3,9% a mais."
     },
     {
+      "padrao": "vgx",
       "rotulo": "Entregues no prazo",
       "valor": {
         "valor": 87,
         "unidade": "pct",
         "casas": 0
       },
-      "contexto": "até D+1 útil · média de 3 meses: 91%",
-      "status": "atencao"
+      "delta": "−4 p.p.",
+      "deltaRuim": true,
+      "curto": "média 3 meses 91%",
+      "status": "atencao",
+      "explicacao": "De cada 100 pedidos dos últimos 30 dias, 87 chegaram ao cliente no mesmo dia ou no dia útil seguinte (D+1, o prazo desta empresa). Nos 3 meses anteriores eram 91. O prazo cai desde julho, e o atraso começa no depósito, antes de o caminhão sair.",
+      "regra": "Saudável a partir de 90% das entregas até D+1; atenção de 80% a 90%; crítico abaixo de 80%. Regra provisória, ajustável por empresa."
     },
     {
-      "rotulo": "Ocupação média da frota",
+      "padrao": "vgx",
+      "rotulo": "Ocupação da frota",
       "valor": {
         "valor": 69,
         "unidade": "pct",
         "casas": 0
       },
-      "contexto": "peso ÷ capacidade · saudável a partir de 80%",
-      "status": "atencao"
+      "delta": "−11 p.p.",
+      "deltaRuim": true,
+      "curto": "saudável a partir de 80%",
+      "status": "atencao",
+      "explicacao": "Quanto da carroceria foi usado: o peso carregado sobre a capacidade de cada veículo, na média das viagens dos últimos 30 dias. Com 69%, quase um terço do espaço sai vazio. Toco 02 e Truck 01 puxam a média para baixo.",
+      "regra": "Saudável de 80% a 100% da capacidade; atenção de 60% a 80%; crítico abaixo de 60% ou acima de 100% (sobrecarga). Regra provisória, ajustável por empresa."
     },
     {
-      "rotulo": "Custo logístico sobre a receita",
+      "padrao": "vgx",
+      "rotulo": "Custo logístico",
       "valor": {
         "valor": 4.1,
         "unidade": "pct",
         "casas": 1
       },
-      "contexto": "setembro · média de 12 meses: 3,7%",
-      "status": "atencao"
+      "delta": "+0,4 p.p.",
+      "deltaRuim": true,
+      "curto": "média 12m 3,7%",
+      "status": "atencao",
+      "explicacao": "Quanto da receita de setembro, o último mês fechado na contabilidade, foi para levar a mercadoria ao cliente: veículos, folha da logística, fretes, armazenagem e seguro de carga. Foram 4,1%, o maior em 12 meses; a média do período é 3,7% e o orçado, 3,6%.",
+      "regra": "Compara com a média dos últimos 12 meses da própria empresa: saudável até a média, atenção acima dela. Regra provisória, ajustável por empresa.",
+      "tendencia": {
+        "rotulos": ["abr-26", "mai-26", "jun-26", "jul-26", "ago-26", "set-26"],
+        "real": [3.7, 3.8, 3.8, 3.9, 4, 4.1],
+        "referencia": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6],
+        "unidade": "pct",
+        "casas": 1,
+        "nomes": {
+          "real": "Custo logístico",
+          "referencia": "Orçado"
+        },
+        "estilo": "linha"
+      }
     }
   ],
+  "kpis": [],
   "apoios": [
     {
+      "padrao": "vgx",
       "rotulo": "Viagens",
       "valor": {
         "valor": 214,
         "unidade": "qtd",
         "casas": 0
-      }
+      },
+      "curto": "últimos 30 dias",
+      "explicacao": "Quantas vezes um caminhão saiu carregado nos últimos 30 dias. Cada carga conta como uma viagem, com quantas entregas tiver."
     },
     {
+      "padrao": "vgx",
       "rotulo": "Peso entregue",
       "valor": {
         "valor": 440,
         "unidade": "qtd",
         "casas": 0,
         "sufixo": "t"
-      }
+      },
+      "curto": "últimos 30 dias",
+      "explicacao": "A soma do peso das mercadorias entregues nos últimos 30 dias."
     },
     {
+      "padrao": "vgx",
       "rotulo": "Entregas por viagem",
       "valor": {
         "valor": 6,
         "unidade": "qtd",
         "casas": 1
-      }
+      },
+      "curto": "1.284 entregas em 214 viagens",
+      "explicacao": "Quantos clientes cada caminhão atende, em média, numa saída. Quanto mais entregas por viagem, mais barata fica cada entrega."
     },
     {
-      "rotulo": "Custo por entrega em setembro",
+      "padrao": "vgx",
+      "rotulo": "Custo por entrega",
       "valor": {
         "valor": 224,
         "unidade": "brl",
         "compacto": false
-      }
+      },
+      "curto": "setembro",
+      "explicacao": "O custo logístico de setembro dividido pelas entregas do mês. É uma média da empresa inteira: o custo não é dividido por rota."
     },
     {
-      "rotulo": "Devolução sobre o entregue",
+      "padrao": "vgx",
+      "rotulo": "Devolução na entrega",
       "valor": {
         "valor": 1.2,
         "unidade": "pct",
         "casas": 1
       },
-      "status": "atencao"
+      "curto": "R$ 72,4 mil em 30 dias",
+      "status": "atencao",
+      "explicacao": "De cada R$ 100 entregues nos últimos 30 dias, R$ 1,20 voltaram como devolução. Avaria no transporte e temperatura fora do padrão somam 67% do que volta.",
+      "regra": "Saudável abaixo de 1% do faturamento entregue; atenção de 1% a 2%; crítico a partir de 2%. Regra provisória, ajustável por empresa."
     }
   ],
   "cartoes": [
@@ -321,9 +368,10 @@
       "id": "prazo-12-meses",
       "tipo": "graficos",
       "largura": 7,
+      "cabecalho": "vgx",
       "titulo": "Prazo de entrega, 12 meses",
-      "subtitulo": "Em quantos dias úteis o pedido chega ao cliente. Linha de cima: % no prazo (até D+1)",
-      "explicacao": "Conta os dias úteis do pedido até a chegada ao cliente. No prazo = no mesmo dia ou no dia útil seguinte (D+1), o parâmetro desta empresa. Ainda não é o OTIF: falta a data prometida ao cliente e a quantidade pedida contra a entregue.",
+      "subtitulo": "Dias úteis do pedido até a chegada. A linha é o % no prazo (até D+1)",
+      "explicacao": "Pense numa encomenda: quanto antes chega, melhor. Cada coluna é um mês, dividida pelo tempo que os pedidos levaram para chegar: azul forte no mesmo dia, azul claro no dia útil seguinte (D+1, o prazo desta empresa) e laranja depois disso. A linha mostra quantos chegaram no prazo. Preocupe-se quando o laranja cresce mês após mês, como desde julho; outubro vem hachurado porque ainda não fechou.",
       "graficos": [
         {
           "grafico": {
@@ -349,7 +397,7 @@
               {
                 "id": "d3",
                 "nome": "D+3 ou mais",
-                "estilo": "critico"
+                "estilo": "atencao"
               }
             ],
             "linha": {
@@ -447,28 +495,6 @@
           }
         }
       ],
-      "chamada": {
-        "status": "atencao",
-        "texto": [
-          {
-            "texto": "O prazo cai desde julho: "
-          },
-          {
-            "texto": "92%",
-            "destaque": true
-          },
-          {
-            "texto": " no prazo em julho, "
-          },
-          {
-            "texto": "85%",
-            "destaque": true
-          },
-          {
-            "texto": " em outubro até agora. Nos últimos 30 dias, 13% das entregas passaram de D+1."
-          }
-        ]
-      },
       "legenda": [
         {
           "nome": "Mesmo dia",
@@ -479,29 +505,37 @@
           "marca": "quadrado-saudavel-claro"
         },
         {
-          "nome": "D+2",
+          "nome": "Depois de D+1",
           "marca": "quadrado-atencao"
-        },
-        {
-          "nome": "D+3 ou mais",
-          "marca": "quadrado-critico"
         },
         {
           "nome": "No prazo",
           "marca": "linha"
         },
         {
-          "nome": "mês parcial",
+          "nome": "Mês parcial",
           "marca": "hachura"
         }
-      ]
+      ],
+      "rodape": [
+        {
+          "texto": "O prazo cai desde julho: 92% no prazo em julho, 85% em outubro até agora.",
+          "destaque": true
+        },
+        {
+          "texto": " Nos últimos 30 dias, 13% das entregas passaram de D+1."
+        }
+      ],
+      "nota": "Ainda não é o OTIF: falta a data prometida ao cliente e a quantidade pedida contra a entregue."
     },
     {
       "id": "onde-prazo",
+      "tipo": "etapas",
       "largura": 5,
+      "cabecalho": "vgx",
       "titulo": "Onde o prazo se perde",
-      "subtitulo": "Dias úteis em cada etapa, média das entregas dos últimos 30 dias",
-      "explicacao": "Separação: do pedido à saída do caminhão (depósito e expedição). Estrada: da saída à chegada ao cliente. A soma é o tempo médio até a entrega. A linha tracejada marca o prazo de 1 dia útil.",
+      "subtitulo": "Dias úteis em cada etapa, média dos últimos 30 dias",
+      "explicacao": "Pense no pedido como uma viagem em duas partes: primeiro espera no depósito (separação, do pedido à saída do caminhão), depois anda na estrada (da saída à chegada ao cliente). Cada barra soma as duas partes numa rota, e a linha tracejada é o prazo de 1 dia útil. O sinal laranja marca as rotas que passam do prazo. Se a separação é a parte maior, o problema está no depósito, não no caminhão.",
       "escala": {
         "unidade": "dias",
         "casas": 1
@@ -531,7 +565,7 @@
             "unidade": "dias",
             "casas": 1
           },
-          "status": "critico"
+          "status": "atencao"
         },
         {
           "rotulo": "Litoral Oeste",
@@ -541,7 +575,7 @@
             "unidade": "dias",
             "casas": 1
           },
-          "status": "critico"
+          "status": "atencao"
         },
         {
           "rotulo": "Eusébio e Aquiraz",
@@ -600,26 +634,16 @@
           }
         }
       ],
-      "chamada": {
-        "status": "atencao",
-        "texto": [
-          {
-            "texto": "Três quartos do tempo passam no depósito",
-            "destaque": true
-          },
-          {
-            "texto": ": a separação leva 0,7 dia em média; a estrada, 0,2. Nas rotas longas, a espera para sair passa de 1 dia."
-          }
-        ]
-      },
-      "tipo": "etapas"
+      "nota": "Três quartos do tempo passam no depósito: a separação leva 0,7 dia em média; a estrada, 0,2. Nas rotas longas, a espera para sair passa de 1 dia."
     },
     {
       "id": "rotas",
+      "tipo": "lista",
       "largura": 12,
+      "cabecalho": "vgx",
       "titulo": "Rotas",
-      "subtitulo": "Últimos 30 dias, do maior para o menor faturamento entregue. Clique na rota para ver as viagens e os pedidos",
-      "explicacao": "Entrega = pedido distinto; viagem = carga distinta. Margem da carga: margem bruta das vendas entregues na rota. Ocupação: peso das cargas ÷ capacidade dos veículos. No prazo: chegada até o dia útil seguinte ao pedido (D+1). Devolução: valor devolvido nas entregas da rota ÷ faturamento entregue. Farol: vermelho com prazo abaixo de 80%, ocupação abaixo de 60% ou devolução a partir de 2%; âmbar com prazo abaixo de 90%, ocupação abaixo de 80% ou devolução a partir de 1%. Não há custo de frete por rota: o custo logístico é da empresa inteira (cascata no fim do painel).",
+      "subtitulo": "Últimos 30 dias, do maior valor entregue. Clique na rota para ver viagens e pedidos",
+      "explicacao": "Pense em cada rota como uma linha de ônibus: o ideal é sair cheia, chegar na hora e não voltar com nada. Para cada rota, a tabela mostra o valor entregue, a ocupação dos caminhões (peso sobre capacidade), as entregas no prazo (até D+1) e a devolução sobre o entregue. O farol fica vermelho com prazo abaixo de 80%, ocupação abaixo de 60% ou devolução a partir de 2%, e laranja com prazo abaixo de 90%, ocupação abaixo de 80% ou devolução a partir de 1%. Preocupe-se com a rota que acende em mais de uma coluna. O custo de frete não é dividido por rota: ele é da empresa inteira (cascata no fim do painel).",
       "ordenacao": {
         "coluna": 1,
         "direcao": "desc"
@@ -649,20 +673,7 @@
         }
       ],
       "rotuloTotal": "rotas",
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "Litoral Oeste e Interior Sul",
-            "destaque": true
-          },
-          {
-            "texto": " levam 13% do faturamento entregue, mas têm os piores prazos (74% e 71%), saem com metade da carga e devolvem o dobro da média da empresa (2,4% e 2,0% contra 1,2%)."
-          }
-        ]
-      },
       "vazio": "Nenhuma rota com esses filtros.",
-      "tipo": "lista",
       "colunas": [
         {
           "rotulo": "Rota",
@@ -671,7 +682,7 @@
           "ordenavel": true
         },
         {
-          "rotulo": "Faturamento entregue",
+          "rotulo": "Valor entregue",
           "ordenavel": true
         },
         {
@@ -11579,28 +11590,26 @@
             ]
           }
         }
-      ]
+      ],
+      "nota": "Litoral Oeste e Interior Sul levam 13% do valor entregue, mas têm os piores prazos (74% e 71%), saem com metade da carga e devolvem o dobro da média (2,4% e 2,0% contra 1,2%)."
     },
     {
       "id": "ocupacao-veiculos",
+      "tipo": "ocupacao",
       "largura": 6,
+      "cabecalho": "vgx",
       "titulo": "Ocupação dos veículos",
-      "subtitulo": "Peso carregado sobre a capacidade, média das viagens dos últimos 30 dias",
-      "explicacao": "Peso da carga ÷ capacidade do veículo, somando todas as viagens do período. Abaixo de 60% é crítico, de 60 a 80% atenção, de 80 a 100% saudável e acima de 100% é sobrecarga (risco de multa e de avaria).",
+      "subtitulo": "Peso carregado sobre a capacidade, média das viagens de 30 dias",
+      "explicacao": "Pense no caminhão como uma caixa: quanto mais cheia sai, menos viagens são precisas para entregar o mesmo. Cada barra mostra quanto da capacidade do veículo foi usada, na média das viagens dos últimos 30 dias. Azul é de 80% a 100%, o bom uso; laranja é abaixo de 80% (espaço sobrando) ou acima de 100% (sobrecarga, com risco de multa e de avaria). Preocupe-se com o veículo abaixo de 60%: ele roda quase pela metade.",
       "escala": {
         "unidade": "pct",
         "max": 110
       },
       "faixas": [
         {
-          "ate": 60,
-          "status": "critico",
-          "rotulo": "abaixo de 60%"
-        },
-        {
           "ate": 80,
           "status": "atencao",
-          "rotulo": "60 a 80%"
+          "rotulo": "abaixo de 80%"
         },
         {
           "ate": 100,
@@ -11609,23 +11618,10 @@
         },
         {
           "ate": 110,
-          "status": "critico",
-          "rotulo": "acima de 100%: sobrecarga"
+          "status": "atencao",
+          "rotulo": "acima de 100%"
         }
       ],
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "Toco 02 e Truck 01 saem com pouco mais da metade da carga.",
-            "destaque": true
-          },
-          {
-            "texto": " O Toco 02 faz as rotas longas; o Truck 01 leva em média 4,2 t por viagem, carga que cabe num toco."
-          }
-        ]
-      },
-      "tipo": "ocupacao",
       "itens": [
         {
           "id": "vuc-01",
@@ -11697,7 +11693,7 @@
             "casas": 0
           },
           "detalhe": "18 viagens",
-          "status": "critico"
+          "status": "atencao"
         },
         {
           "id": "truck-01",
@@ -11709,29 +11705,27 @@
             "casas": 0
           },
           "detalhe": "12 viagens",
-          "status": "critico"
+          "status": "atencao"
         }
-      ]
+      ],
+      "nota": "Toco 02 e Truck 01 saem com pouco mais da metade da carga. O Toco 02 faz as rotas longas; o Truck 01 leva em média 4,2 t por viagem, carga que cabe num toco."
     },
     {
       "id": "viagens-folga",
       "tipo": "graficos",
       "largura": 6,
+      "cabecalho": "vgx",
       "titulo": "Viagens com folga",
-      "subtitulo": "As 214 viagens dos últimos 30 dias por faixa de ocupação (% da capacidade)",
-      "explicacao": "Cada viagem conta uma vez, pela ocupação com que saiu (peso da carga ÷ capacidade do veículo).",
+      "subtitulo": "As 214 viagens de 30 dias por faixa de ocupação (% da capacidade)",
+      "explicacao": "Pense em cada viagem como um caminhão saindo do depósito: aqui elas estão agrupadas pelo quanto saíram cheias. Azul são as viagens de 80% a 100% da capacidade, o bom uso; laranja, as que saíram com espaço sobrando ou acima da capacidade. Muitas viagens à esquerda querem dizer caminhões rodando vazios, com carga que dava para juntar. As de mais de 100% preocupam pelo risco de multa e de avaria.",
       "legenda": [
-        {
-          "nome": "abaixo de 60% ou acima de 100%",
-          "marca": "quadrado-critico"
-        },
-        {
-          "nome": "60 a 80%",
-          "marca": "quadrado-atencao"
-        },
         {
           "nome": "80 a 100%",
           "marca": "quadrado-saudavel"
+        },
+        {
+          "nome": "Fora de 80 a 100%",
+          "marca": "quadrado-atencao"
         }
       ],
       "graficos": [
@@ -11748,7 +11742,7 @@
                   {
                     "nome": "Viagens",
                     "valor": 9,
-                    "estilo": "critico"
+                    "estilo": "atencao"
                   }
                 ]
               },
@@ -11759,7 +11753,7 @@
                   {
                     "nome": "Viagens",
                     "valor": 13,
-                    "estilo": "critico"
+                    "estilo": "atencao"
                   }
                 ]
               },
@@ -11770,7 +11764,7 @@
                   {
                     "nome": "Viagens",
                     "valor": 16,
-                    "estilo": "critico"
+                    "estilo": "atencao"
                   }
                 ]
               },
@@ -11825,7 +11819,7 @@
                   {
                     "nome": "Viagens",
                     "valor": 6,
-                    "estilo": "critico"
+                    "estilo": "atencao"
                   }
                 ]
               }
@@ -11833,27 +11827,25 @@
           }
         }
       ],
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "38 viagens saíram com menos de 60%",
-            "destaque": true
-          },
-          {
-            "texto": ": 29 delas no Litoral Oeste e no Interior Sul. São as candidatas a juntar carga."
-          }
-        ]
-      },
-      "nota": "6 viagens saíram acima da capacidade: risco de multa e de avaria."
+      "nota": "6 viagens saíram acima da capacidade: risco de multa e de avaria.",
+      "rodape": [
+        {
+          "texto": "38 viagens saíram com menos de 60%",
+          "destaque": true
+        },
+        {
+          "texto": ": 29 delas no Litoral Oeste e no Interior Sul. São as candidatas a juntar carga."
+        }
+      ]
     },
     {
       "id": "devolucoes-motivo",
       "tipo": "barras-horizontais",
       "largura": 5,
+      "cabecalho": "vgx",
       "titulo": "Devoluções na entrega, por motivo",
       "subtitulo": "R$ 72,4 mil em 30 dias, 1,2% do faturamento entregue",
-      "explicacao": "Devoluções ligadas a uma entrega pelo número do pedido, nos últimos 30 dias. O motivo vem do registro da devolução.",
+      "explicacao": "Pense na mercadoria que volta como uma venda desfeita: o caminhão foi, gastou e voltou com ela. Cada barra é um motivo de devolução nos últimos 30 dias, em reais, com a participação e o número de entregas embaixo; as barras não têm cor de status. O motivo vem do registro da devolução, ligado à entrega pelo número do pedido. Preocupe-se com os motivos que nascem no caminhão, como avaria e temperatura, porque dependem da própria operação.",
       "escala": {
         "unidade": "brl"
       },
@@ -11879,27 +11871,17 @@
           "valor": 8900
         }
       ],
-      "chamada": {
-        "status": "atencao",
-        "texto": [
-          {
-            "texto": "Avaria e temperatura somam 67% do que volta",
-            "destaque": true
-          },
-          {
-            "texto": ": as duas nascem no caminhão, na arrumação da carga e na refrigeração."
-          }
-        ]
-      }
+      "nota": "Avaria e temperatura somam 67% do que volta: as duas nascem no caminhão, na arrumação da carga e na refrigeração."
     },
     {
       "id": "quem-devolve",
       "tipo": "tabela",
       "variante": "compacta",
       "largura": 7,
+      "cabecalho": "vgx",
       "titulo": "Onde mais volta",
       "subtitulo": "As 5 rotas com mais devolução sobre o entregue, últimos 30 dias",
-      "explicacao": "Valor devolvido nas entregas ÷ faturamento entregue no período. Âmbar a partir de 1%; vermelho a partir de 2%. Média da empresa: 1,2%.",
+      "explicacao": "Pense numa sacola que volta da casa do cliente: aqui estão as rotas, ou os motoristas pela chave Ver, em que isso mais acontece. A porcentagem é o valor devolvido sobre o faturamento entregue nos últimos 30 dias; a média da empresa é 1,2%. Em laranja, de 1% a 2%; em vermelho, a partir de 2%. Preocupe-se com quem fica no vermelho mês após mês e confira o motivo principal.",
       "colunas": [
         {
           "rotulo": "Rota",
@@ -11912,7 +11894,7 @@
           "rotulo": "% do entregue"
         },
         {
-          "rotulo": "Entregas com devolução",
+          "rotulo": "Com devolução",
           "ocultarNoCelular": true
         },
         {
@@ -12091,10 +12073,12 @@
     },
     {
       "id": "motoristas",
+      "tipo": "lista",
       "largura": 12,
+      "cabecalho": "vgx",
       "titulo": "Motoristas",
-      "subtitulo": "Últimos 30 dias, do que mais entregou para o que menos entregou. Clique no motorista para ver as viagens",
-      "explicacao": "Rota principal: a rota em que o motorista fez mais viagens no período. Folguista cobre folgas e férias em várias rotas. O prazo depende muito da rota: compare motoristas da mesma rota, não entre rotas.",
+      "subtitulo": "Últimos 30 dias, de quem mais entregou. Clique no motorista para ver as viagens",
+      "explicacao": "Pense em cada motorista como o rosto da empresa na porta do cliente. A tabela mostra as entregas de cada um nos últimos 30 dias, as viagens, o peso, o % no prazo (até D+1) e a devolução sobre o entregue. Laranja e vermelho seguem o farol das rotas; o folguista cobre folgas e férias em várias rotas. O prazo depende muito da rota: compare motoristas da mesma rota, não entre rotas.",
       "ordenacao": {
         "coluna": 1,
         "direcao": "desc"
@@ -12150,7 +12134,6 @@
       "rotuloTotal": "motoristas",
       "nota": "Edson e Márcio têm o pior prazo, mas fazem as rotas longas: o atraso deles começa na separação, antes de o caminhão sair.",
       "vazio": "Nenhum motorista com esses filtros.",
-      "tipo": "lista",
       "colunas": [
         {
           "rotulo": "Motorista",
@@ -14698,9 +14681,10 @@
       "id": "custo-logistico",
       "tipo": "graficos",
       "largura": 5,
-      "titulo": "Custo logístico sobre a receita, 12 meses",
+      "cabecalho": "vgx",
+      "titulo": "Custo logístico, 12 meses",
       "subtitulo": "Meses fechados na contabilidade, contra o orçado",
-      "explicacao": "Contas do plano ligadas a veículos, fretes, seguro de carga, armazenagem e diária de motorista, mais a folha do setor Logística, sobre a receita do mês. Para ter uma ideia: no Brasil, o custo logístico foi 15,5% do PIB em 2025 (ILOS) e, nas grandes empresas, fica em média em 9,5% da receita líquida. O farol compara com o histórico da própria empresa.",
+      "explicacao": "Pense no custo de entregar como o frete de uma compra pela internet: quanto menor a fatia do preço, melhor. A linha mostra, mês a mês, quanto da receita foi para veículos e manutenção, folha da logística, fretes de terceiros, armazenagem e seguro de carga; o tracejado é o orçado de 3,6%. Na chave “Por grupo”, o mesmo custo em reais, por tipo de gasto. Preocupe-se quando a linha fica acima do orçado por vários meses seguidos, como desde abril.",
       "rotuloVisoes": "Ver",
       "graficos": [],
       "visoes": [
@@ -14858,9 +14842,10 @@
       "id": "margem-apos-entrega",
       "tipo": "graficos",
       "largura": 7,
+      "cabecalho": "vgx",
       "titulo": "Da margem da carga à margem após entrega",
-      "subtitulo": "Setembro, empresa inteira: quanto sobra da margem das vendas entregues depois de pagar a logística",
-      "explicacao": "Margem bruta das vendas entregues em setembro menos cada grupo do custo logístico: veículos e manutenção, pessoal de logística (folha do setor), fretes de terceiros, armazenagem e seguro de carga. É da empresa inteira: o custo não é dividido por rota.",
+      "subtitulo": "Setembro, empresa inteira: o que sobra da margem depois de pagar a logística",
+      "explicacao": "Pense na margem como o dinheiro que sobra de cada venda para pagar as contas: aqui se vê quanto a entrega come dela. A primeira coluna é a margem bruta das vendas entregues em setembro; cada degrau tira um grupo do custo logístico (veículos, pessoal, fretes de terceiros, armazenagem e seguro de carga) e a última coluna é o que sobra. O custo é da empresa inteira, não dividido por rota. Preocupe-se se os degraus crescem de um mês para o outro.",
       "graficos": [
         {
           "grafico": {
@@ -14921,26 +14906,25 @@
           }
         }
       ],
-      "chamada": {
-        "status": "atencao",
-        "texto": [
-          {
-            "texto": "A logística consome 13,7% da margem das vendas entregues",
-            "destaque": true
-          },
-          {
-            "texto": ": R$ 285 mil de R$ 2,08 mi. Sobram R$ 1,80 mi, 28,1% do faturamento entregue."
-          }
-        ]
-      },
-      "nota": "Escala a partir de R$ 1,5 mi."
+      "nota": "Escala a partir de R$ 1,5 mi.",
+      "rodape": [
+        {
+          "texto": "A logística consome 13,7% da margem das vendas entregues",
+          "destaque": true
+        },
+        {
+          "texto": ": R$ 285 mil de R$ 2,08 mi. Sobram R$ 1,80 mi, 28,1% do faturamento entregue."
+        }
+      ]
     },
     {
       "id": "o-que-fazer",
       "tipo": "destaques",
       "largura": 12,
+      "cabecalho": "vgx",
       "titulo": "O que fazer",
       "subtitulo": "Três frentes, pelo que o painel mostrou",
+      "explicacao": "Pense nisto como a lista de tarefas que sai do painel: três frentes, cada uma ligada a um cartão acima. O sinal vermelho marca a frente mais urgente; o laranja, as que pedem atenção. São sugestões tiradas dos números dos últimos 30 dias, para conversar com a equipe de logística.",
       "itens": [
         {
           "categoria": "Juntar carga",

@@ -1,4 +1,4 @@
-"""Títulos a receber (f_receitas_pj) e a pagar (f_despesas_pj).
+"""Títulos a receber (f_receitas) e a pagar (f_despesas).
 
 A receber: cada pedido vira 1 a 3 parcelas, pelo prazo do cliente. O pagamento depende do
 perfil do cliente (pontual, tardio, ruim ou calote) e é sorteado por título, então já está
@@ -410,7 +410,7 @@ def _dias(m: date) -> list[date]:
 
 @dataclass(frozen=True)
 class NotaCompra:
-    """Uma nota de compra de mercadoria de uma indústria (a f_compras_pj abre por produto)."""
+    """Uma nota de compra de mercadoria de uma indústria (a f_compras abre por produto)."""
 
     numero: str
     fornecedor: str

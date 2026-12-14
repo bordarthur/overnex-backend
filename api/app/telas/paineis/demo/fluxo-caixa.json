@@ -118,13 +118,13 @@
     },
     {
       "padrao": "vgx",
-      "rotulo": "Geração operacional (FCO)",
+      "rotulo": "Geração operacional",
       "valor": {
         "valor": 30000,
         "unidade": "brl"
       },
       "status": "atencao",
-      "curto": "−R$ 20 mil em agosto; lucro de R$ 421 mil no mês",
+      "curto": "−R$ 20 mil em agosto",
       "explicacao": "Quanto a operação gerou de caixa no mês: o que entrou de clientes menos o que saiu para fornecedores, folha, impostos e despesas. Em setembro, R$ 30 mil com lucro de R$ 421 mil.",
       "regra": "Atenção quando a geração fica bem abaixo do lucro do mês; crítico quando é negativa.",
       "tendencia": {
@@ -1172,7 +1172,7 @@
                   {
                     "nome": "Lançado",
                     "valor": 130000,
-                    "estilo": "critico"
+                    "estilo": "atencao"
                   }
                 ]
               }

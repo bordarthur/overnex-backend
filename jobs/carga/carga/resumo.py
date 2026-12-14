@@ -116,7 +116,9 @@ SEM_DIMENSAO = "(vazio)"
 def modelo_da_tabela(tabela: str, colunas_modelo: Mapping[str, str] | None = None) -> Modelo | None:
     """Modelo pelo prefixo da tabela, com os nomes de `colunas_modelo` no lugar dos padrão."""
     for prefixo, (padrao, opcionais, construir) in MODELOS.items():
-        if tabela.startswith(prefixo):
+        # a família do prefixo: f_vendas_ pega mart.f_vendas (DW compartilhado, migration
+        # 43) e mart.f_vendas_<cliente>
+        if tabela == prefixo.removesuffix("_") or tabela.startswith(prefixo):
             aceitos = set(padrao) | opcionais
             desconhecidos = sorted(set(colunas_modelo or {}) - aceitos)
             if desconhecidos:

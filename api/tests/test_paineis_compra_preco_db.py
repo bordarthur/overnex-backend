@@ -20,7 +20,7 @@ pytestmark = pytest.mark.db
 
 TELA = "/api/telas/compra-preco"
 PERFIL_ANA = "f1000000-0000-4000-8000-00000000000a"
-TABELAS = ("f_vendas_pj", "d_bitem_pj", "f_compras_pj", "d_fornecedor_pj", "f_devolucao_pj")
+TABELAS = ("f_vendas", "d_bitem", "f_compras", "d_fornecedor", "f_devolucao")
 CAMINHOS = [f"dataflow/dbo_{t}_teste_preco/dbo_{t}_teste_preco.parquet" for t in TABELAS]
 COLUNAS_VENDAS = (
     '{"data": "en_dataemissao", "valor": "en_valortotal", "custo": "en_custototal",'
@@ -38,11 +38,11 @@ def precos_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[N
                  colunas_modelo)
             values (%s, 'tabela', %s, false, %s, false, %s)
             """,
-            (CLIENTE_A, caminho, tabela, COLUNAS_VENDAS if tabela == "f_vendas_pj" else "{}"),
+            (CLIENTE_A, caminho, tabela, COLUNAS_VENDAS if tabela == "f_vendas" else "{}"),
         )
     admin_conn.execute(
         """
-        insert into mart.f_vendas_pj
+        insert into mart.f_vendas
             (_linha, _cliente_id, "en_dataemissao", "en_codigoproduto", "en_quantidade",
              "en_valortotal", "en_custototal")
         values (1, %(c)s, '2025-10-05', 'P001', 100, 4000, 3000),
@@ -55,14 +55,14 @@ def precos_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[N
     )
     admin_conn.execute(
         """
-        insert into mart.d_bitem_pj (_linha, _cliente_id, "en_codigoproduto", "en_nome", "en_secao")
+        insert into mart.d_bitem (_linha, _cliente_id, "en_codigoproduto", "en_nome", "en_secao")
         values (1, %(c)s, 'P001', 'PICANHA', 'BOVINOS'), (2, %(c)s, 'P002', 'FRANGO', 'AVES')
         """,
         {"c": CLIENTE_A},
     )
     admin_conn.execute(
         """
-        insert into mart.f_compras_pj
+        insert into mart.f_compras
             (_linha, _cliente_id, "en_numpedido", "en_codigofornecedor", "en_dataemissao",
              "nf_codigoproduto", "nf_quantidade", "nf_custounitario")
         values (1, %(c)s, 'C1', 'F1', '2025-10-03', 'P001', 100, 30),
@@ -72,14 +72,14 @@ def precos_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[N
     )
     admin_conn.execute(
         """
-        insert into mart.d_fornecedor_pj (_linha, _cliente_id, "en_codigofornecedor", "en_fantasia")
+        insert into mart.d_fornecedor (_linha, _cliente_id, "en_codigofornecedor", "en_fantasia")
         values (1, %s, 'F1', 'FRIGORIFICO BOI BOM')
         """,
         (CLIENTE_A,),
     )
     admin_conn.execute(
         """
-        insert into mart.f_devolucao_pj
+        insert into mart.f_devolucao
             (_linha, _cliente_id, "en_dataemissao", "en_codigoproduto", "en_quantidade",
              "en_valortotal", "en_motivo")
         values (1, %(c)s, '2026-09-20', 'P001', 5, 300, 'AVARIA'),
@@ -139,7 +139,8 @@ def test_compra_preco_monta_com_os_dados_do_banco(client: TestClient) -> None:
     # devoluções de 3 meses: 300 contra 6.340 vendidos (agosto e outubro) = 4,7%
     devolucao = cartoes["devolucoes-produto"]["linhas"][0]
     assert devolucao["celulas"][1]["valor"]["valor"] == 300
-    assert devolucao["celulas"][2]["fundo"] == "atencao"
+    # padrão M3.8: a cor no número, sem fundo
+    assert devolucao["celulas"][2]["tom"] == "atencao"
 
     item = client.get(TELA, params={"recorte": "P001"}, headers=auth(OID_A)).json()
     assert item["cartoes"][0]["graficos"][0]["grafico"]["modo"] == "reais"

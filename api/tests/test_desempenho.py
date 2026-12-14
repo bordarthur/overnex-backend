@@ -163,7 +163,7 @@ def test_em_uma_ida_manda_tudo_no_pipeline_e_devolve_por_nome() -> None:
 
 def test_papeis_da_pj_valem_so_se_a_coluna_existe() -> None:
     pj = TabelaDoCliente(
-        "f_vendas_pj",
+        "f_vendas",
         dict(base.COLUNAS_VENDAS_PAINEL),
         existentes=frozenset({"en_codigovendedor", "it_grupo"}),
     )
@@ -308,7 +308,7 @@ def test_premontagem_inclui_os_paineis_financeiros() -> None:
 def _cadastro() -> dict[str, list[dict[str, Any]]]:
     return {
         "cliente": [{"nome": "PJ Cortes", "logo_url": None}],
-        "fontes": [{"tabela_destino": "f_vendas_pj", "colunas_modelo": {}, "existentes": ["a"]}],
+        "fontes": [{"tabela_destino": "f_vendas", "colunas_modelo": {}, "existentes": ["a"]}],
         "feriados": [{"data": date(2026, 11, 20)}],
         "parametros": [
             {

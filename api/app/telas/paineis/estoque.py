@@ -1,5 +1,5 @@
 """Painel Estoque (EST-01, "Módulo Distribuidora"; só com unidade do setor Distribuidora,
-app/seguranca/setores.py): o aviso, 4 KPIs, a Matriz BCG e o que fazer em cada quadrante, o
+app/seguranca/setores.py): o aviso, 4 destaques, a Matriz BCG e o que fazer em cada quadrante, o
 estoque real contra o ideal, a saúde do estoque, os críticos (comprar já) e o excesso e os
 parados (o dinheiro preso).
 
@@ -51,16 +51,24 @@ TODO.md):
 - **Ideal** = venda por dia × dias ideais (da seção, ou o padrão); **mínimo** (regra D-06) =
   metade do ideal. **Cobertura** = estoque ÷ venda por dia. Dias ideais: parâmetro
   `estoque.dias_ideais` do cliente, `{"padrao": 30, "secoes": {"<seção>": 20}}`; sem ele, 30.
-- **Status de uma linha do real contra ideal** (produto, família ou seção, pelas somas):
-  zerado ou abaixo do mínimo, crítico; até o ideal, saudável; até 1,5× o ideal, atenção;
-  acima, crítico. Diferença: "zerado", "abaixo do mínimo" ou "+R$ 117 mil · 1,7×".
+- **Status de uma linha do real contra ideal** (padrão M3.8: barra contra referência só em
+  duas cores, sem vermelho). Produto: entre o mínimo e 1,5× o ideal (a faixa "Ideal" da
+  saúde), saudável; zerado, abaixo do mínimo ou acima de 1,5× o ideal, atenção
+  (`REGRA_REAL_IDEAL`). Seção, família e "Outros" (somas, decisão do usuário em 11/12/2026):
+  de 10% abaixo a 15% acima do ideal, saudável; fora disso, atenção (a regra da Visão
+  geral, `regras_m38.status_real_ideal`); zerada ou sem venda, como o produto.
+  Diferença: "zerado", "abaixo do mínimo" ou "+R$ 117 mil · 1,7×".
 - **Faixas da saúde** (cada produto com estoque ou venda em 12 meses numa só, nesta ordem):
   parado (estoque e sem venda há 90 dias ou mais, regra D-07; sem venda em 12 meses também),
   zerado (saldo zero, com venda), abaixo do mínimo, excesso (acima de 1,5× o ideal) e ideal.
-- **KPIs** (o recorte da seção): valor em estoque (e o ideal); acima do ideal = Σ (real −
-  ideal) dos produtos em excesso (crítico acima de 20% do estoque, atenção acima de 10%);
-  abaixo do mínimo = zerados e abaixo (atenção com algum); cobertura média = Σ estoque ÷ Σ
-  venda por dia (saudável entre o mínimo e 1,25× o ideal ponderado).
+- **Topo** (padrão M3.8: 4 cartões pequenos em `destaques`, sem minigráfico, porque o DW
+  não guarda o estoque por mês; o recorte da seção): valor em estoque (neutro; o desvio
+  contra o ideal); acima do ideal = Σ (real − ideal) dos produtos em excesso (crítico acima
+  de 20% do estoque, atenção acima de 10%, sobre o % que aparece); abaixo do mínimo =
+  zerados e abaixo (atenção com algum); cobertura média = Σ estoque ÷ Σ venda por dia
+  (saudável entre o mínimo e 15% acima do ideal ponderado; o desvio em dias contra o ideal).
+  O desvio (`delta`) fica vermelho fora da faixa entre o mínimo e o ideal (acima é
+  dinheiro parado; abaixo do mínimo, risco de faltar). Textos `REGRA_*`.
 - **Críticos:** os principais zerados ou abaixo do mínimo, zerados primeiro e depois a menor
   cobertura; o rodapé conta os de fora dos principais. **Em trânsito** (pedidos de compra
   sem recebimento, regra D-12) não tem fonte no DW: "—" em todas as linhas e a nota diz.
@@ -87,6 +95,7 @@ from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import um_ano_antes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
+from app.telas.padrao import ItemVgx
 from app.telas.paineis.base import (
     CAMPOS_VENDAS,
     COLUNAS_VENDAS_PAINEL,
@@ -137,7 +146,8 @@ from app.telas.paineis.contrato import (
     QuadranteBcg,
 )
 from app.telas.paineis.formato import CEM, brl, cru, dias, dias_texto, pct, q, qtd
-from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
+from app.telas.regras_m38 import REGRA_REAL_IDEAL_SOMA, arredondado, status_real_ideal
+from app.telas.visao_geral.contrato import Trecho, Valor
 from app.telas.visao_geral.texto import moeda, numero
 from app.telas.visao_geral.vendas import filtro_empresa, tabelas_do_cliente
 
@@ -172,11 +182,31 @@ DIAS_VENDA = Decimal(365)
 LIMITE_EXCESSO = Decimal("1.5")
 # parado: estoque e sem venda há 90 dias ou mais (regra D-07)
 DIAS_PARADO = 90
-# cobertura média saudável até 1,25× o ideal
-COBERTURA_ALTA = Decimal("1.25")
+# cobertura média saudável até 15% acima do ideal (decisão do usuário em 11/12/2026, a
+# mesma folga da seção no real × ideal)
+COBERTURA_ALTA = Decimal("1.15")
 # KPI "Acima do ideal": crítico acima de 20% do estoque, atenção acima de 10%
 ACIMA_CRITICO = Decimal(20)
 ACIMA_ATENCAO = Decimal(10)
+# REGRAS PROVISÓRIAS do status (padrão M3.8): o texto vai na caixa "Como o status é dado:";
+# mudou um limite, mude o texto junto
+REGRA_ACIMA = (
+    "O que passa do ideal nos produtos em excesso, em % do estoque: saudável até 10%; "
+    "atenção de 10% a 20%; crítico acima de 20%. Regra provisória: os limites vão ser "
+    "ajustáveis por empresa."
+)
+REGRA_ABAIXO = (
+    "Produtos zerados ou com estoque para menos da metade dos dias ideais: saudável com "
+    "nenhum; atenção com algum. Regra provisória: ajustável por empresa."
+)
+REGRA_COBERTURA = (
+    "Dias de estoque contra os dias ideais: saudável entre o mínimo (metade do ideal) e 15% "
+    "acima do ideal; atenção fora disso. Regra provisória: ajustável por empresa."
+)
+REGRA_REAL_IDEAL = (
+    "Azul: entre o mínimo (metade do ideal) e 1,5 vez o ideal. Laranja: zerado, abaixo do "
+    "mínimo ou acima de 1,5 vez o ideal. Regra provisória: ajustável por empresa."
+)
 # linhas da lista do dinheiro preso antes do "Ver todas"
 LIMITE_LISTA = 10
 SEM_SECAO = "sem-secao"
@@ -476,10 +506,7 @@ def _ponto_familia(fam: Familia, m: Medianas, borda: Decimal) -> PontoBcg:
         ),
         produtos=_maiores([_ponto_produto(p, m, borda) for p in _por_faturado(fam.produtos)]),
         trilha=f"{fam.nome} · {_plural(n, 'produto', 'produtos')}",
-        subtitulo_aberto=(
-            f"Produtos da família {fam.nome}, 12 meses. Os cortes continuam nas medianas do "
-            "recorte."
-        ),
+        subtitulo_aberto=f"Produtos da família {fam.nome}, 12 meses. Cortes nas mesmas medianas.",
     )
 
 
@@ -506,18 +533,12 @@ def cartao_bcg(lista: Sequence[Produto], m: Medianas, classe: IdQuadranteBcg | N
             f"{_plural(len(lista), 'principal produto', 'principais produtos')} · "
             "clique numa bolha para abrir"
         )
-        subtitulo = (
-            "Famílias dos principais produtos (curva A do faturamento de 12 meses). Os cortes "
-            "são as medianas dos produtos."
-        )
+        subtitulo = "Famílias dos principais produtos, 12 meses. Cortes nas medianas."
     else:
         nome = ROTULOS[classe]
         pontos = _maiores([_ponto_produto(p, m, borda) for p in mostrados], ROTULADOS_CLASSE)
         trilha = f"{_plural(len(mostrados), 'produto', 'produtos')} {nome}"
-        subtitulo = (
-            f"Só os produtos {nome}, 12 meses. Para voltar às famílias, toque de novo no "
-            "quadrante escolhido."
-        )
+        subtitulo = f"Só os produtos {nome}, 12 meses. Toque no quadrante para voltar."
 
     nota = None
     sem_estoque = sum(1 for p in mostrados if p.giro is None)
@@ -532,6 +553,16 @@ def cartao_bcg(lista: Sequence[Produto], m: Medianas, classe: IdQuadranteBcg | N
         largura=8,
         titulo="Matriz BCG: giro contra margem",
         subtitulo=subtitulo,
+        cabecalho="vgx",
+        explicacao=(
+            "Pense numa vitrine: o produto que sai rápido e dá lucro merece o melhor lugar. "
+            "Cada bolha é uma família dos principais produtos (80% do faturamento de 12 "
+            "meses), e o tamanho é o faturamento. Para a direita, mais giro (o estoque sai "
+            "mais rápido); para cima, mais margem bruta; as linhas tracejadas são as medianas "
+            "e separam Estrela, Vaca leiteira, Interrogação e Abacaxi. Preocupe-se com bolha "
+            "grande no Abacaxi, embaixo à esquerda: dinheiro em produto que vende pouco e "
+            "rende pouco."
+        ),
         nota=nota,
         eixo_x=EixoDispersao(unidade="vezes", casas=1, rotulo="Giro de venda (vezes por mês)"),
         eixo_y=EixoDispersao(unidade="pct", casas=0, rotulo="Margem bruta"),
@@ -559,6 +590,7 @@ def cartao_acoes(
         return v / total * CEM if total > 0 else Decimal(0)
 
     itens: list[ItemAcaoBcg] = []
+    algum_alerta = False
     for k in QUADRANTES:
         ps = por_quad[k]
         fat = sum((p.faturado for p in ps), Decimal(0))
@@ -575,6 +607,7 @@ def cartao_acoes(
         else:
             nota = f"{_pct(parte(fat, total_fat))} do faturamento"
         status: Status | None = "critico" if alerta else None
+        algum_alerta = algum_alerta or alerta
         itens.append(
             ItemAcaoBcg(
                 quadrante=k,
@@ -595,6 +628,16 @@ def cartao_acoes(
         largura=4,
         titulo="O que fazer em cada quadrante",
         subtitulo="Principais produtos, 12 meses. Clique para filtrar a matriz.",
+        # só o sinal do alerta; sem alerta, neutro (o normal não ganha cor)
+        status="critico" if algum_alerta else None,
+        cabecalho="vgx",
+        explicacao=(
+            "É a lista de tarefas da matriz: cada quadrante com o que fazer com ele. Conta os "
+            "principais produtos, quanto faturaram em 12 meses e quanto têm em estoque hoje, a "
+            "custo. O estoque fica em vermelho quando os Abacaxis passam de 20% do estoque ou "
+            "quando alguma Estrela está abaixo do mínimo (pode faltar o que mais vende). "
+            "Clique num quadrante para ver só os produtos dele na matriz."
+        ),
         itens=itens,
     )
 
@@ -632,9 +675,7 @@ class Faixa:
 ZERADO, ABAIXO, IDEAL, EXCESSO, PARADO = "zerado", "abaixo", "ideal", "excesso", "parado"
 FAIXAS: tuple[Faixa, ...] = (
     Faixa(ZERADO, "Zerado", "sem saldo", "critico", "Falta"),
-    Faixa(
-        ABAIXO, "Abaixo do mínimo", "cobertura abaixo de metade do ideal", "critico-claro", "Falta"
-    ),
+    Faixa(ABAIXO, "Abaixo do mínimo", "menos da metade do ideal", "critico-claro", "Falta"),
     Faixa(IDEAL, "Ideal", "entre o mínimo e 1,5× o ideal", "saudavel", "No ponto"),
     Faixa(EXCESSO, "Excesso", "acima de 1,5× o ideal", "atencao", "Sobra"),
     Faixa(PARADO, "Parado", f"{DIAS_PARADO} dias ou mais sem venda", "atencao-escura", "Sobra"),
@@ -676,19 +717,18 @@ def faixa(p: Produto, data: date) -> str:
 
 
 def comparar(real: Decimal, ideal: Decimal) -> tuple[Status, str]:
-    """Status e o texto da diferença de uma linha do real contra o ideal."""
+    """Status e o texto da diferença de uma linha do real contra o ideal (`REGRA_REAL_IDEAL`:
+    barra contra referência, só azul ou laranja)."""
     if ideal <= 0:
         if real <= 0:
             return "saudavel", "sem estoque nem venda"
-        return "critico", f"+{moeda(real)} · sem venda"
+        return "atencao", f"+{moeda(real)} · sem venda"
     if real <= 0:
-        return "critico", "zerado"
+        return "atencao", "zerado"
     if real < ideal / 2:
-        return "critico", "abaixo do mínimo"
+        return "atencao", "abaixo do mínimo"
     razao = real / ideal
-    status: Status = "saudavel" if real <= ideal else "atencao"
-    if razao > LIMITE_EXCESSO:
-        status = "critico"
+    status: Status = "atencao" if razao > LIMITE_EXCESSO else "saudavel"
     sinal = "+" if real >= ideal else "−"
     return status, f"{sinal}{moeda(abs(real - ideal))} · {_vezes(razao)}"
 
@@ -720,11 +760,16 @@ def _item(
     *,
     outros: bool | None = None,
     subtitulo_aberto: str | None = None,
+    soma: bool = True,
 ) -> ItemRealIdeal:
-    """Uma linha do real contra ideal com as somas dos `produtos`."""
+    """Uma linha do real contra ideal com as somas dos `produtos`. A linha de produto
+    (`soma=False`) usa o mínimo e 1,5× o ideal; a soma (seção, família, "Outros"), a faixa
+    da seção (regras_m38.status_real_ideal), a mesma da Visão geral."""
     real = _soma(produtos, "estoque")
     ideal = _soma(produtos, "ideal")
     status, diferenca = comparar(real, ideal)
+    if soma and ideal > 0 and real > 0:
+        status = status_real_ideal(arredondado((real - ideal) / ideal * CEM, 0))
     return ItemRealIdeal(
         id=id_,
         nome=nome,
@@ -738,6 +783,23 @@ def _item(
         itens=itens,
         subtitulo_aberto=subtitulo_aberto,
     )
+
+
+# a legenda do real contra ideal, na ordem azul, laranja (só os status desenhados)
+LEGENDA_REAL_IDEAL: tuple[tuple[Status, ItemLegenda], ...] = (
+    ("saudavel", ItemLegenda(nome="Na faixa ideal", marca="quadrado-saudavel")),
+    ("atencao", ItemLegenda(nome="Excesso ou falta", marca="quadrado-atencao")),
+)
+
+
+def _status_presentes(itens: Iterable[ItemRealIdeal]) -> set[Status]:
+    """Os status pintados em algum nível (a legenda mostra só o que está desenhado)."""
+    saida: set[Status] = set()
+    for i in itens:
+        saida.add(i.status)
+        if i.itens:
+            saida |= _status_presentes(i.itens)
+    return saida
 
 
 def _por_desvio(itens: list[ItemRealIdeal]) -> list[ItemRealIdeal]:
@@ -776,7 +838,10 @@ def cartao_real_ideal(
         familias_da_secao: list[ItemRealIdeal] = []
         for fam in familias(principais_da_secao):
             produtos_fam = _por_desvio(
-                [_item(p.codigo, p.nome, _sub_produto(p), [p], None) for p in fam.produtos]
+                [
+                    _item(p.codigo, p.nome, _sub_produto(p), [p], None, soma=False)
+                    for p in fam.produtos
+                ]
             )
             n = len(fam.produtos)
             familias_da_secao.append(
@@ -817,20 +882,22 @@ def cartao_real_ideal(
                 ),
             )
         )
+    presentes = _status_presentes(secoes)
+    legenda = [item for status, item in LEGENDA_REAL_IDEAL if status in presentes]
     return CartaoRealIdeal(
         id="real-ideal",
         tipo="real-ideal",
         largura=7,
         titulo="Estoque real contra ideal",
-        subtitulo=(
-            "Por seção, do maior desvio para o menor. Clique para abrir as famílias e os produtos."
+        subtitulo="Por seção, do maior desvio para o menor. Clique para abrir.",
+        cabecalho="vgx",
+        explicacao=(
+            "Pense numa despensa: o traço preto é quanto deveria ter para os dias ideais de "
+            "venda, e a barra é quanto há hoje, a custo. Laranja é risco de faltar ou dinheiro "
+            "parado: preocupe-se com as linhas laranja do topo, as de maior desvio, e clique "
+            f"para ver as famílias e os produtos. {REGRA_REAL_IDEAL_SOMA}"
         ),
-        legenda=[
-            ItemLegenda(nome="Até o ideal", marca="quadrado-saudavel"),
-            ItemLegenda(nome="Até 1,5× o ideal", marca="quadrado-atencao"),
-            ItemLegenda(nome="Mais de 1,5× ou abaixo do mínimo", marca="quadrado-critico"),
-            ItemLegenda(nome="Ideal", marca="traco"),
-        ],
+        legenda=[*legenda, ItemLegenda(nome="Ideal", marca="traco")],
         escala=Escala(unidade="brl"),
         itens=_por_desvio(secoes),
         rotulo_raiz="Todas as seções",
@@ -854,6 +921,15 @@ def cartao_saude(produtos: Sequence[Produto], data: date) -> CartaoSaudeEstoque:
         largura=5,
         titulo="Saúde do estoque",
         subtitulo="Onde está cada real e cada produto",
+        cabecalho="vgx",
+        explicacao=(
+            "Pense no estoque como uma prateleira dividida em três: o que falta, o que está no "
+            "ponto e o que sobra. A barra de cima pesa pelo dinheiro e a de baixo conta os "
+            "produtos com estoque ou venda, não só os principais. Vermelho é falta (zerado ou "
+            "abaixo do mínimo, metade do ideal); azul está no ponto; laranja é sobra (acima de "
+            f"1,5 vez o ideal, ou parado há {DIAS_PARADO} dias ou mais, no tom mais escuro). "
+            "Preocupe-se quando o vermelho cresce nos produtos ou o laranja no dinheiro."
+        ),
         barras=[
             BarraSaude(
                 rotulo="Em valor",
@@ -895,53 +971,101 @@ def cartao_saude(produtos: Sequence[Produto], data: date) -> CartaoSaudeEstoque:
     )
 
 
-def kpis(produtos: Sequence[Produto], data: date, secao_escolhida: bool) -> list[Kpi]:
-    """Valor em estoque, acima do ideal, abaixo do mínimo e cobertura média, do recorte."""
+def _fora_da_faixa(real: Decimal, ideal: Decimal) -> bool:
+    """A direção ruim do desvio contra o ideal: acima dele (dinheiro parado) ou abaixo do
+    mínimo, metade dele (risco de faltar)."""
+    return real > ideal or real < ideal / 2
+
+
+def _sinal(v: Decimal) -> str:
+    return "−" if v < 0 else "+"
+
+
+def destaques(produtos: Sequence[Produto], data: date, secao_escolhida: bool) -> list[ItemVgx]:
+    """Os 4 cartões pequenos do topo (padrão M3.8), do recorte: valor em estoque, acima do
+    ideal, abaixo do mínimo e cobertura média. Sem minigráfico: o DW não guarda o estoque por
+    mês."""
     total = _soma(produtos, "estoque")
     ideal = _soma(produtos, "ideal")
-    saida = [
-        Kpi(
+    explicacao_valor = (
+        "Quanto dinheiro está em mercadoria hoje, a preço de custo (a quantidade vezes o "
+        "custo do cadastro). O ideal é a venda média por dia dos últimos 12 meses vezes os "
+        "dias de estoque ideais."
+    )
+    if ideal > 0:
+        d = arredondado((total / ideal - 1) * CEM, 0)
+        valor = ItemVgx(
+            padrao="vgx",
             rotulo="Valor em estoque",
             valor=brl(total),
-            contexto=f"a custo · ideal: {moeda(ideal)}",
+            delta="no ideal" if d == 0 else f"{_sinal(d)}{numero(abs(d))}%",
+            delta_ruim=_fora_da_faixa(total, ideal),
+            curto=f"ideal {moeda(ideal)}",
+            explicacao=(
+                f"{explicacao_valor} O desvio fica vermelho acima do ideal (dinheiro parado) "
+                "ou abaixo do mínimo, metade do ideal (risco de faltar)."
+            ),
         )
-    ]
+    else:
+        valor = ItemVgx(
+            padrao="vgx",
+            rotulo="Valor em estoque",
+            valor=brl(total),
+            curto="a custo, sem venda em 12 meses",
+            explicacao=explicacao_valor,
+        )
+    saida = [valor]
 
     excesso = [p for p in produtos if faixa(p, data) == EXCESSO]
     acima = sum((p.estoque - p.ideal for p in excesso), Decimal(0))
-    fatia = acima / total * CEM if total > 0 else Decimal(0)
+    # o status sai do % que aparece (arredondado como no texto)
+    fatia = arredondado(acima / total * CEM, 0) if total > 0 else Decimal(0)
     status: Status = "saudavel"
     if fatia > ACIMA_CRITICO:
         status = "critico"
     elif fatia > ACIMA_ATENCAO:
         status = "atencao"
     saida.append(
-        Kpi(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Acima do ideal",
             valor=brl(acima),
-            contexto=(
-                f"{_pct(fatia)} do estoque, em {_plural(len(excesso), 'produto', 'produtos')}"
+            curto=(
+                f"{_pct(fatia)} do estoque · {_plural(len(excesso), 'produto', 'produtos')}"
                 if excesso
-                else "nenhum produto acima de 1,5× o ideal"
+                else "nenhum acima de 1,5× o ideal"
             ),
             status=status,
+            explicacao=(
+                "Pense no que sobra na prateleira além do que a venda pede. Soma o que passa "
+                "do ideal nos produtos com mais de 1,5 vez o ideal, a custo: é dinheiro que "
+                "poderia estar no caixa. A lista do dinheiro preso mostra quais são."
+            ),
+            regra=REGRA_ACIMA,
         )
     )
 
     faltas = [p for p in produtos if faixa(p, data) in (ZERADO, ABAIXO)]
     zerados = sum(1 for p in faltas if faixa(p, data) == ZERADO)
     if not zerados:
-        contexto = "nenhum zerado"
+        curto = "nenhum zerado"
     elif len(faltas) == 1:
-        contexto = "zerado"
+        curto = "zerado"
     else:
-        contexto = f"{zerados} deles {'zerado' if zerados == 1 else 'zerados'}"
+        curto = f"{zerados} deles {'zerado' if zerados == 1 else 'zerados'}"
     saida.append(
-        Kpi(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Abaixo do mínimo",
             valor=_produtos(len(faltas)),
-            contexto=contexto,
+            curto=curto,
             status="atencao" if faltas else "saudavel",
+            explicacao=(
+                "Produtos que podem faltar na prateleira: zerados ou com estoque para menos "
+                "da metade dos dias ideais. Conta todos os produtos com venda, não só os "
+                'principais; os principais estão em "Críticos: comprar já".'
+            ),
+            regra=REGRA_ABAIXO,
         )
     )
 
@@ -951,18 +1075,33 @@ def kpis(produtos: Sequence[Produto], data: date, secao_escolhida: bool) -> list
         dias_ideal = ideal / por_dia
         distintos = {p.dias_ideais for p in produtos if p.venda_dia > 0}
         onde = "da seção" if secao_escolhida else "da empresa"
-        contexto = (
+        curto = (
             f"ideal {onde}: {dias_texto(next(iter(distintos)))} dias"
             if len(distintos) == 1
             else f"ideal ponderado: {numero(dias_ideal, 0)} dias"
         )
+        d = arredondado(cobertura, 0) - arredondado(dias_ideal, 0)
         bom = dias_ideal / 2 <= cobertura <= dias_ideal * COBERTURA_ALTA
         saida.append(
-            Kpi(
+            ItemVgx(
+                padrao="vgx",
                 rotulo="Cobertura média",
                 valor=dias(cobertura),
-                contexto=contexto,
+                delta=(
+                    "no ideal"
+                    if d == 0
+                    else f"{_sinal(d)}{numero(abs(d))} {'dia' if abs(d) == 1 else 'dias'}"
+                ),
+                delta_ruim=_fora_da_faixa(cobertura, dias_ideal),
+                curto=curto,
                 status="saudavel" if bom else "atencao",
+                explicacao=(
+                    "Quantos dias a venda leva para esvaziar o estoque de hoje, se nada for "
+                    "comprado: o estoque dividido pela venda média por dia, a custo. O desvio "
+                    "compara com os dias ideais e fica vermelho acima deles (dinheiro parado) "
+                    "ou abaixo da metade (risco de faltar)."
+                ),
+                regra=REGRA_COBERTURA,
             )
         )
     return saida
@@ -988,9 +1127,10 @@ def _quadrante_celula(k: IdQuadranteBcg) -> Celula:
     return Celula(quadrante=QuadranteBcg(id=k, rotulo=ROTULOS[k]), ordem=QUADRANTES.index(k))
 
 
-def _celula_produto(p: Produto, principal: bool) -> Celula:
+def _celula_produto(p: Produto, principal: bool, motivo: str) -> Celula:
+    """O nome, com o motivo de estar na lista embaixo (lista que pede ação)."""
     origem = p.familia if principal else "fora dos principais"
-    return Celula(valor=p.nome, sub=f"{origem} · {_secao_rotulo([p.secao])}", ordem=p.nome)
+    return Celula(valor=p.nome, sub=f"{motivo} · {origem}", ordem=p.nome)
 
 
 COLUNAS_CRITICOS = [
@@ -1029,13 +1169,13 @@ def tabela_criticos(
         linhas.append(
             LinhaTabela(
                 celulas=[
-                    _celula_produto(p, True),
+                    _celula_produto(p, True, "zerado" if zerado else "abaixo do mínimo"),
                     _quadrante_celula(codigos[p.codigo]),
                     Celula(valor=brl(p.estoque), sub=quantidade_kg([p]), ordem=cru(p.estoque)),
                     Celula(valor=brl(p.minimo), ordem=cru(p.minimo)),
+                    # o número em tinta: o status está na situação
                     Celula(
                         valor=Valor(valor=q(cobertura, 1), unidade="dias", casas=1),
-                        tom="critico",
                         negrito=True,
                         sub=f"mínimo {dias_texto(d / 2)} · ideal {dias_texto(d)}",
                         ordem=cru(cobertura),
@@ -1060,15 +1200,31 @@ def tabela_criticos(
         and faixa(p, data) in (ZERADO, ABAIXO)
         and classe in (None, ABACAXI)
     ]
-    rodape: list[Trecho] | None = None
+    rodape: list[Trecho] = []
+    if criticos:
+        zerados_lista = sum(1 for p in criticos if p.estoque <= 0)
+        rodape.append(
+            Trecho(
+                texto=_plural(len(criticos), "principal produto", "principais produtos")
+                + " para comprar já",
+                destaque=True,
+            )
+        )
+        rodape.append(
+            Trecho(
+                texto=f", {_plural(zerados_lista, 'zerado', 'zerados')}. "
+                if zerados_lista
+                else ". "
+            )
+        )
     if fora:
         zerados = sum(1 for p in fora if p.estoque <= 0)
-        rodape = [
+        rodape.append(
             Trecho(
                 texto=f"Mais {_plural(len(fora), 'produto', 'produtos')} abaixo do mínimo fora "
                 f"dos principais{' ' if zerados else '.'}"
             )
-        ]
+        )
         if zerados:
             rodape.append(Trecho(texto=f"({_plural(zerados, 'zerado', 'zerados')})."))
     return CartaoTabela(
@@ -1076,14 +1232,20 @@ def tabela_criticos(
         tipo="tabela",
         largura=12,
         titulo="Críticos: comprar já",
-        subtitulo=(
-            "Principais produtos zerados ou abaixo do mínimo, contando o que já está em trânsito"
+        subtitulo="Principais produtos zerados ou abaixo do mínimo",
+        cabecalho="vgx",
+        explicacao=(
+            "É a lista de compras urgentes: os principais produtos (os que fazem 80% do "
+            "faturamento) sem estoque ou com estoque para menos da metade dos dias ideais. Os "
+            "zerados vêm primeiro, depois a menor cobertura, que diz para quantos dias de venda "
+            "o estoque de hoje dá. Vermelho é zerado; laranja, abaixo do mínimo. Preocupe-se "
+            "com qualquer zerado: é venda perdida; em Compras está quanto pedir."
         ),
         nota="Em trânsito: o DW ainda não tem os pedidos de compra sem recebimento.",
         colunas=COLUNAS_CRITICOS,
         linhas=linhas,
         vazio="Nenhum produto crítico neste recorte.",
-        rodape=rodape,
+        rodape=rodape or None,
         link=LinkTela(rotulo="Ver sugestão de compra em Compras →", tela="compras"),
     )
 
@@ -1151,7 +1313,7 @@ def tabela_preso(
         linhas.append(
             LinhaTabela(
                 celulas=[
-                    _celula_produto(p, p.codigo in codigos),
+                    _celula_produto(p, p.codigo in codigos, "parado" if e_parado else "excesso"),
                     _quadrante_celula(k),
                     Celula(
                         valor=brl(preso),
@@ -1177,7 +1339,7 @@ def tabela_preso(
     if linhas_brutas:
         n = len(linhas_brutas)
         total = sum((x[0] for x in linhas_brutas), Decimal(0))
-        fim = " presos."
+        fim = "."
         if lista != "parados" and classe in (None, ABACAXI):
             fora = [p for p in recorte if p.codigo not in codigos and faixa(p, data) == EXCESSO]
             if fora:
@@ -1186,8 +1348,10 @@ def tabela_preso(
                     f"principais: {moeda(sum((p.estoque - p.ideal for p in fora), Decimal(0)))}."
                 )
         rodape = [
-            Trecho(texto=f"{_plural(n, 'produto soma', 'produtos somam')} "),
-            Trecho(texto=moeda(total), destaque=True),
+            Trecho(
+                texto=f"{moeda(total)} presos em {_plural(n, 'produto', 'produtos')}",
+                destaque=True,
+            ),
             Trecho(texto=fim),
         ]
     return CartaoTabela(
@@ -1196,6 +1360,14 @@ def tabela_preso(
         largura=12,
         titulo="Excesso e parados: o dinheiro preso",
         subtitulo=f"Valor acima do ideal e produtos sem venda há {DIAS_PARADO} dias ou mais",
+        cabecalho="vgx",
+        explicacao=(
+            "Pense no dinheiro que ficou na prateleira em vez de no caixa. Excesso: principal "
+            "produto com mais de 1,5 vez o ideal; conta só o que passa do ideal. Parado: "
+            f"produto com estoque e sem venda há {DIAS_PARADO} dias ou mais; conta o estoque "
+            "inteiro, na barra laranja mais escura. A ação sugerida sai da Classe BCG do "
+            "produto; comece pelos maiores valores, no topo."
+        ),
         colunas=COLUNAS_PRESO,
         linhas=linhas,
         vazio="Nada preso neste recorte.",
@@ -1265,7 +1437,7 @@ def montar_conteudo(
     return Conteudo(
         filtros=filtros,
         aviso=aviso(data, hoje),
-        kpis=kpis(recorte, data, escolhidas is not None),
+        destaques=destaques(recorte, data, escolhidas is not None),
         cartoes=cartoes,
     )
 

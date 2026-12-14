@@ -1,4 +1,4 @@
-"""Estoque de hoje por produto e filial (f_estoque_pj): a quantidade, como no DW da PJ (o
+"""Estoque de hoje por produto e filial (f_estoque): a quantidade, como no DW da PJ (o
 custo sai do cadastro, en_custounitario).
 
 O DW guarda só a posição do dia, então cada carga sorteia a de hoje a partir das vendas: a

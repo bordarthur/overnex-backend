@@ -65,6 +65,7 @@ from psycopg import sql
 
 from app.core.cache import existe
 from app.core.db import Conexao, em_uma_ida
+from app.core.tabelas import da_familia
 from app.farol.parametro import farol, parametros_do_cliente, vigente
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.contrato import Status
@@ -378,7 +379,7 @@ def tabelas_lancamentos(conn: Conexao, ctx: ContextoConsolidado) -> list[TabelaD
         [
             t
             for t in tabelas_do_cliente(conn, ctx.cliente_id, "f_lancamentos_", COLUNAS_LANCAMENTOS)
-            if not t.tabela.startswith(PREFIXO_AGRUPADOS)
+            if not da_familia(t.tabela, PREFIXO_AGRUPADOS)
         ]
     )
 
@@ -611,7 +612,7 @@ def tabelas_orcamento(conn: Conexao, ctx: ContextoConsolidado) -> list[TabelaDoC
     return [
         t
         for t in tabelas_do_cliente(conn, ctx.cliente_id, "f_orcamento_", COLUNAS_ORCAMENTO)
-        if not t.tabela.startswith(FORA_DO_ORCAMENTO)
+        if not da_familia(t.tabela, FORA_DO_ORCAMENTO)
     ]
 
 

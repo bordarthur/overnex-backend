@@ -93,6 +93,7 @@ from app.telas.paineis.provisoes import (
     ler_escolhas,
 )
 from app.telas.plano import Plano, normalizar
+from app.telas.regras_m38 import sem_vermelho
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS
 from app.telas.visao_geral.contrato import Trecho
 from app.telas.visao_geral.financeiro import (
@@ -849,7 +850,8 @@ def cartao_pago_lancado(p: Projecao) -> CartaoGraficos | None:
     meses = meses_pagos(p.pagos, p.e.inicio)
     pct1 = p.pagar1 / media * CEM
     pct2 = p.pagar2 / media * CEM
-    status1, status2 = f.status(pct1), f.status(pct2)
+    # sem vermelho em barra contra a referência (padrão M3.8): o crítico fica laranja
+    status1, status2 = sem_vermelho(f.status(pct1)), sem_vermelho(f.status(pct2))
     j1, j2 = p.janela1, p.janela2
     grupos = [
         GrupoBarras(

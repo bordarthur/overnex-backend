@@ -123,7 +123,7 @@
         "unidade": "pct",
         "casas": 1
       },
-      "curto": "R$ 2,25 mi de lucro bruto",
+      "curto": "lucro bruto R$ 2,25 mi",
       "explicacao": "Quanto sobra da receita líquida depois dos custos. Em setembro, o lucro bruto foi de R$ 2.248.000."
     },
     {
@@ -134,7 +134,7 @@
         "unidade": "pct",
         "casas": 1
       },
-      "curto": "R$ 1,98 mi para cobrir despesas fixas e gerar resultado",
+      "curto": "R$ 1,98 mi para despesas fixas",
       "explicacao": "Quanto sobra depois dos custos e das despesas variáveis. Em setembro, R$ 1.983.000 ficaram para pagar as despesas fixas e gerar resultado."
     },
     {
@@ -144,7 +144,7 @@
         "valor": 4720000,
         "unidade": "brl"
       },
-      "curto": "69% da receita líquida cobre os custos e as despesas",
+      "curto": "69% da receita líquida",
       "explicacao": "A receita líquida que paga todos os custos e despesas do mês, sem lucro nem prejuízo."
     },
     {
@@ -155,7 +155,7 @@
         "unidade": "pct",
         "casas": 0
       },
-      "curto": "R$ 2,12 mi de receita acima do equilíbrio",
+      "curto": "R$ 2,12 mi acima do equilíbrio",
       "explicacao": "Quanto a receita líquida pode cair antes de a empresa dar prejuízo."
     }
   ],
@@ -232,7 +232,7 @@
                 "titulo": "jun-26",
                 "valor": 6660000,
                 "referencia": 6800000,
-                "status": "critico"
+                "status": "atencao"
               },
               {
                 "rotulo": "jul-26",
@@ -245,7 +245,7 @@
                 "titulo": "ago-26",
                 "valor": 6690000,
                 "referencia": 6900000,
-                "status": "critico"
+                "status": "atencao"
               },
               {
                 "rotulo": "set-26",
@@ -283,7 +283,7 @@
                 "titulo": "nov-25",
                 "valor": 4455000,
                 "referencia": 4349000,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 66.4
               },
               {
@@ -312,7 +312,7 @@
                 "titulo": "mar-26",
                 "valor": 4515000,
                 "referencia": 4415000,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 66.4
               },
               {
@@ -320,7 +320,7 @@
                 "titulo": "abr-26",
                 "valor": 4548000,
                 "referencia": 4448000,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 66.3
               },
               {
@@ -342,7 +342,7 @@
                 "titulo": "jul-26",
                 "valor": 4785000,
                 "referencia": 4547000,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 67.3
               },
               {
@@ -357,7 +357,7 @@
                 "titulo": "set-26",
                 "valor": 4691000,
                 "referencia": 4481000,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 67.5
               }
             ]
@@ -404,7 +404,7 @@
                 "titulo": "jan-26",
                 "valor": 1886960,
                 "referencia": 1947200,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 29.6
               },
               {
@@ -454,7 +454,7 @@
                 "titulo": "ago-26",
                 "valor": 1975480,
                 "referencia": 2043200,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 29.5
               },
               {
@@ -462,7 +462,7 @@
                 "titulo": "set-26",
                 "valor": 1988550,
                 "referencia": 2033400,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 28.6
               }
             ]
@@ -611,7 +611,7 @@
                 "titulo": "jan-26",
                 "valor": 586960,
                 "referencia": 627200,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 9.2
               },
               {
@@ -661,7 +661,7 @@
                 "titulo": "ago-26",
                 "valor": 615480,
                 "referencia": 676200,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 9.2
               },
               {
@@ -669,7 +669,7 @@
                 "titulo": "set-26",
                 "valor": 618550,
                 "referencia": 666400,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 8.9
               }
             ]
@@ -716,7 +716,7 @@
                 "titulo": "jan-26",
                 "valor": 411231,
                 "referencia": 443251,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 6.4
               },
               {
@@ -752,7 +752,7 @@
                 "titulo": "jun-26",
                 "valor": 463765,
                 "referencia": 475238,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 7
               },
               {
@@ -767,7 +767,7 @@
                 "titulo": "ago-26",
                 "valor": 424712,
                 "referencia": 483235,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 6.3
               },
               {
@@ -775,7 +775,7 @@
                 "titulo": "set-26",
                 "valor": 425585,
                 "referencia": 475238,
-                "status": "critico",
+                "status": "atencao",
                 "linha": 6.1
               }
             ]
@@ -783,7 +783,7 @@
         }
       ],
       "chamada": {
-        "status": "critico",
+        "status": "atencao",
         "texto": [
           {
             "texto": "Leitura rápida: ",

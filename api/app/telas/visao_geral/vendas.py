@@ -42,6 +42,7 @@ from psycopg.rows import DictRow
 from app.core.cache import existe, memo
 from app.core.db import Conexao, em_uma_ida
 from app.core.db import Consulta as ConsultaDb
+from app.core.tabelas import da_familia
 from app.farol.parametro import Farol, farol
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import feriados, ultimo_dia_do_mes
@@ -196,8 +197,9 @@ def data_texto(coluna: str) -> sql.Composable:
 def tabelas_do_cliente(
     conn: Conexao, cliente_id: UUID, prefixo: str, padrao: Mapping[str, str]
 ) -> list[TabelaDoCliente]:
-    """Tabelas de dados do cliente que começam com `prefixo` (ex.: f_vendas_) e existem no
-    mart, com a coluna de cada papel (`padrao` + cfg.fonte_carga.colunas_modelo)."""
+    """Tabelas de dados do cliente da família de `prefixo` (ex.: f_vendas_ pega f_vendas e
+    f_vendas_<cliente>; app.core.tabelas.da_familia) que existem no mart, com a coluna de cada papel
+    (`padrao` + cfg.fonte_carga.colunas_modelo)."""
     return [
         TabelaDoCliente(
             r["tabela_destino"],
@@ -206,7 +208,7 @@ def tabelas_do_cliente(
             frozenset(r["existentes"]),
         )
         for r in _fontes_do_cliente(conn, cliente_id)
-        if r["tabela_destino"].startswith(prefixo)
+        if da_familia(r["tabela_destino"], prefixo)
     ]
 
 
