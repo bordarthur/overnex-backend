@@ -35,6 +35,7 @@ Prontidão dos dados.
 
 from dataclasses import dataclass
 
+from app.core.tabelas import da_familia
 from app.seguranca.perfis import CLIENTE_PRINCIPAL, CLIENTE_USUARIO, CONSULTOR
 from app.seguranca.setores import DISTRIBUIDORA, setores_da_tela
 from app.telas.paineis.router import CODIGOS, NOMES, NOMINAL
@@ -286,10 +287,11 @@ POR_CODIGO: dict[str, Painel] = {p.codigo: p for p in PAINEIS}
 
 
 def tem_dado(painel: Painel, tabelas_com_carga: frozenset[str]) -> bool:
-    """Alguma tabela com carga `ok` do cliente começa com um dos prefixos que o painel exige."""
-    return any(t.startswith(prefixo) for t in tabelas_com_carga for prefixo in painel.exige)
+    """Alguma tabela com carga `ok` do cliente é da família de um dos prefixos que o painel
+    exige (app.core.tabelas.da_familia)."""
+    return any(da_familia(t, painel.exige) for t in tabelas_com_carga)
 
 
 def usada_por(tabela: str) -> list[str]:
     """Nomes dos painéis que leem a tabela, na ordem do catálogo."""
-    return [p.nome for p in PAINEIS if any(tabela.startswith(prefixo) for prefixo in p.usa)]
+    return [p.nome for p in PAINEIS if da_familia(tabela, p.usa)]

@@ -1,7 +1,8 @@
-"""Gera as 14 tabelas da demonstração para uma data de carga (`hoje`).
+"""Gera as 18 tabelas da demonstração para uma data de carga (`hoje`).
 
 Tudo até a véspera de `hoje`: vendas dos dias úteis, títulos emitidos e pagos, folha dos
-meses fechados, fluxo de caixa, DRE e orçamento, as compras por produto e o estoque de hoje.
+meses fechados, fluxo de caixa, DRE e orçamento, as compras por produto, o estoque de hoje e
+as entregas (logística).
 O passado é sempre o mesmo (ver sorteio.py); o estoque é só o do dia, como no DW.
 """
 
@@ -18,6 +19,7 @@ from demo.compras import LinhaCompra, gerar_compras
 from demo.estoque import LinhaEstoque, gerar_estoque
 from demo.fluxo import BANCO, Fluxo, LinhaFluxo, agrupar, gerar_fluxo
 from demo.folha import LANCAMENTOS, LinhaFolha, folha_do_mes
+from demo.logistica import ROTAS, VEICULOS, Entrega, gerar_entregas, motoristas
 from demo.modelo import CONTA, FORTALEZA, HORIZONTE, INICIO, inflacao, margem
 from demo.resultado import LinhaDre, LinhaOrcamento, gerar_dre, gerar_orcamento
 from demo.tabelas import ESQUEMAS, montar
@@ -41,6 +43,7 @@ class Dados:
     orcamento: list[LinhaOrcamento]
     estoque: list[LinhaEstoque]
     compras: list[LinhaCompra]
+    entregas: list[Entrega]
 
 
 def gerar_dados(hoje: date) -> Dados:
@@ -60,8 +63,21 @@ def gerar_dados(hoje: date) -> Dados:
     orcamento = gerar_orcamento(cad, hoje)
     estoque = gerar_estoque(vendas, hoje)
     compras = gerar_compras(cad, vendas, hoje)
+    entregas = gerar_entregas(cad, pedidos, hoje)
     return Dados(
-        hoje, cad, vendas, metas, receber, pagar, folha, fluxo, dre, orcamento, estoque, compras
+        hoje,
+        cad,
+        vendas,
+        metas,
+        receber,
+        pagar,
+        folha,
+        fluxo,
+        dre,
+        orcamento,
+        estoque,
+        compras,
+        entregas,
     )
 
 
@@ -76,7 +92,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
     mes_hoje = inicio_mes(hoje)
     saida: dict[str, list[Linha]] = {}
 
-    saida["d_bitem_pj"] = [
+    saida["d_bitem"] = [
         {
             "en_codigoproduto": p.codigo,
             "en_nome": p.nome,
@@ -101,7 +117,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
         o = posto.ocupante(mes_hoje)
         return o.codigo if o else posto.ocupantes[0].codigo
 
-    saida["d_cliente_pj"] = [
+    saida["d_cliente"] = [
         {
             "en_codigocliente": c.codigo,
             "en_razaosocial": c.razao,
@@ -119,10 +135,11 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
             "EMPRESA": c.empresa.origem,
         }
         for c in cad.clientes
-        if c.inicio < hoje
+        # a venda conta o cliente desde o início do mês em que ele entra (vendas._carteira)
+        if inicio_mes(c.inicio) < hoje
     ]
 
-    saida["d_fornecedor_pj"] = [
+    saida["d_fornecedor"] = [
         {
             "en_codigofornecedor": f.codigo,
             "en_razaosocial": f.razao,
@@ -155,9 +172,9 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
                     "EMPRESA": posto.empresa.origem,
                 }
             )
-    saida["d_vendedor_pj"] = vendedores
+    saida["d_vendedor"] = vendedores
 
-    saida["f_estoque_pj"] = [
+    saida["f_estoque"] = [
         {
             "en_filial": str(e.empresa.numero),
             "en_codigoproduto": e.produto,
@@ -167,7 +184,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
         for e in dados.estoque
     ]
 
-    saida["f_compras_pj"] = [
+    saida["f_compras"] = [
         {
             "en_numrecebimento": c.recebimento,
             "en_numpedido": c.pedido,
@@ -185,7 +202,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
         for c in dados.compras
     ]
 
-    saida["f_vendas_pj"] = [
+    saida["f_vendas"] = [
         {
             "en_dataemissao": it.data,
             "en_numpedido": it.pedido,
@@ -201,7 +218,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
         for it in dados.vendas
     ]
 
-    saida["f_metas_comercial_pj"] = [
+    saida["f_metas_comercial"] = [
         {
             "Data": m.mes,
             "Volume": m.volume,
@@ -214,7 +231,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
         for m in dados.metas
     ]
 
-    saida["f_receitas_pj"] = [
+    saida["f_receitas"] = [
         {
             "en_numdoc": t.numdoc,
             "en_dataemissao": t.emissao,
@@ -232,7 +249,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
         for t in dados.receber
     ]
 
-    saida["f_despesas_pj"] = [
+    saida["f_despesas"] = [
         {
             "en_numdoc": t.numdoc,
             "en_numlancamento": t.numlanc,
@@ -251,7 +268,7 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
         for t in dados.pagar
     ]
 
-    saida["f_folha_pj_cortes"] = [
+    saida["f_folha"] = [
         {
             "NOME": f.pessoa.nome,
             "CARGO": f.posto.cargo.nome,
@@ -269,16 +286,14 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
         for f in dados.folha
     ]
 
-    saida["f_fluxo_pj"] = [
-        _linha_fluxo(i, f) for i, f in enumerate(agrupar(dados.fluxo.movimentos))
-    ]
+    saida["f_fluxo"] = [_linha_fluxo(i, f) for i, f in enumerate(agrupar(dados.fluxo.movimentos))]
 
-    saida["f_lancamentos_agrupados_pj"] = [
+    saida["f_lancamentos_agrupados"] = [
         {"Empresa": d.empresa.origem, "Data": d.mes, "Id_Descritivo": d.conta, "Valor": d.valor}
         for d in dados.dre
     ]
 
-    saida["f_orcamento_pj"] = [
+    saida["f_orcamento"] = [
         {
             "Data": o.mes,
             "Valor": o.valor,
@@ -287,6 +302,46 @@ def linhas(dados: Dados) -> dict[str, list[Linha]]:
             "EMPRESA": o.empresa.origem,
         }
         for o in dados.orcamento
+    ]
+
+    saida["f_entregas"] = [
+        {
+            "en_numcarga": e.carga,
+            "en_numpedido": e.pedido.numero,
+            "en_datapedido": e.pedido.data,
+            "en_datasaida": e.saida,
+            "en_datachegada": e.chegada,
+            "en_capacidade": e.veiculo.capacidade,
+            "en_codigoveiculo": e.veiculo.codigo,
+            "en_codigomotorista": e.motorista,
+            "en_nomerota": e.rota.nome,
+            "en_codigocliente": e.pedido.cliente.codigo,
+            "en_codigovendedor": e.pedido.vendedor,
+            "en_valorcarga": e.valor_carga,
+            "en_pesocarga": e.peso_carga,
+            "en_valorpedido": e.pedido.valor,
+            "en_pesopedido": e.peso_pedido,
+            "EMPRESA": e.pedido.empresa.origem,
+        }
+        for e in dados.entregas
+    ]
+    saida["d_rotas"] = [
+        {"en_nomerota": r.nome, "en_cidades": ", ".join(r.cidades), "EMPRESA": r.empresa.origem}
+        for r in ROTAS
+    ]
+    saida["d_veiculos"] = [
+        {
+            "en_codigoveiculo": v.codigo,
+            "en_tipo": v.tipo,
+            "en_placa": v.placa,
+            "EMPRESA": v.empresa.origem,
+        }
+        for v in VEICULOS
+        if v.desde < hoje
+    ]
+    saida["d_motorista"] = [
+        {"en_codigomotorista": o.codigo, "en_nome": o.nome, "EMPRESA": e.origem}
+        for o, e in motoristas(cad, hoje)
     ]
     return saida
 

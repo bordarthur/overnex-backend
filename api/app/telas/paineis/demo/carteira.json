@@ -40,49 +40,83 @@
       }
     ]
   },
-  "destaques": [],
-  "kpis": [
+  "destaques": [
     {
+      "padrao": "vgx",
       "rotulo": "Clientes ativos",
       "valor": {
         "valor": 1437,
         "unidade": "qtd",
         "casas": 0
       },
-      "contexto": "compraram nos últimos 90 dias · 1.462 em 30/09",
-      "status": "atencao"
+      "delta": "−25",
+      "deltaRuim": true,
+      "curto": "em 30/09 eram 1.462",
+      "status": "atencao",
+      "explicacao": "Clientes que compraram nos últimos 90 dias: a carteira viva da empresa. No fim de setembro eram 1.462; em 12/10, 1.437. O gráfico mostra os ativos no fim de cada um dos últimos meses.",
+      "regra": "Contra o fim do mês anterior: saudável com o mesmo número de clientes ativos ou mais; atenção com menos. Regra provisória do mockup: vai ser ajustável por empresa.",
+      "tendencia": {
+        "rotulos": [
+          "mai-26",
+          "jun-26",
+          "jul-26",
+          "ago-26",
+          "set-26",
+          "out-26"
+        ],
+        "real": [
+          1542,
+          1527,
+          1509,
+          1487,
+          1462,
+          1437
+        ],
+        "unidade": "qtd",
+        "casas": 0,
+        "nomes": {
+          "real": "Clientes ativos no fim do mês"
+        },
+        "estilo": "linha"
+      }
     },
     {
+      "padrao": "vgx",
       "rotulo": "Valiosos em risco",
       "valor": {
         "valor": 227,
         "unidade": "qtd",
         "casas": 0
       },
-      "contexto": "R$ 9,7 mi em 12 meses: Em risco e Não posso perdê-los",
-      "status": "critico"
+      "curto": "R$ 9,7 mi em 12 meses",
+      "status": "critico",
+      "explicacao": "Clientes que compravam bem e estão sumindo: os segmentos Em risco e Não posso perdê-los da Matriz RFV. Juntos, compraram R$ 9,7 mi em 12 meses. Cada um pede visita, condição comercial ou a ligação do gestor.",
+      "regra": "Crítico com algum cliente nos segmentos Em risco ou Não posso perdê-los da Matriz RFV; saudável com nenhum. Regra provisória do mockup: vai ser ajustável por empresa."
     },
     {
+      "padrao": "vgx",
       "rotulo": "Campeões",
       "valor": {
         "valor": 168,
         "unidade": "qtd",
         "casas": 0
       },
-      "contexto": "8% dos clientes, 39% da receita de 12 meses",
-      "status": "saudavel"
+      "curto": "8% dos clientes, 39% da receita",
+      "explicacao": "Os clientes que compram muito, com frequência e há pouco tempo: o melhor segmento da Matriz RFV. São 8% dos clientes e fazem 39% da receita de 12 meses. Proteger: atendimento prioritário e estoque garantido."
     },
     {
+      "padrao": "vgx",
       "rotulo": "Hibernando ou perdidos",
       "valor": {
         "valor": 893,
         "unidade": "qtd",
         "casas": 0
       },
-      "contexto": "41% dos clientes, 3% da receita",
-      "status": "atencao"
+      "curto": "41% dos clientes, 3% da receita",
+      "explicacao": "Clientes que pararam de comprar há tempo (Hibernando) ou que já se foram (Perdidos), pela Matriz RFV. São 41% dos clientes e ficaram com 3% da receita de 12 meses. Uma campanha de reativação traz parte deles de volta."
     }
   ],
+  "kpis": [],
   "apoios": [],
   "cartoes": [
     {
@@ -90,8 +124,9 @@
       "tipo": "rfv",
       "largura": 12,
       "titulo": "Matriz RFV e o que fazer",
-      "subtitulo": "Recência da última compra contra frequência e valor, últimos 12 meses. Clique num quadro ou num segmento para filtrar a lista de clientes.",
-      "explicacao": "Cada cliente ganha uma nota de 1 a 5 em recência (dias desde a última compra), frequência (pedidos diferentes em 12 meses) e valor (quanto comprou em 12 meses), pela posição entre todos os clientes: os 20% melhores levam 5. As linhas juntam frequência e valor; as colunas são a recência. Cada combinação cai num segmento, e cada segmento tem uma ação.",
+      "subtitulo": "Recência contra frequência e valor, 12 meses. Clique num quadro para filtrar.",
+      "explicacao": "Pense numa feira: o freguês que veio ontem, vem toda semana e leva bastante é o que você não pode perder. Cada cliente ganha uma nota de 1 a 5 em recência (dias desde a última compra) e em frequência e valor (pedidos e compras de 12 meses), pela posição entre todos: os 20% melhores levam 5. As linhas são frequência e valor; as colunas, a recência; cada quadro cai num segmento com a sua ação. Os tons de azul vão bem, laranja e vermelho estão esfriando e cinza já pararam: preocupe-se quando Em risco e Não posso perdê-los crescem.",
+      "cabecalho": "vgx",
       "eixos": {
         "linhas": "Frequência e valor",
         "colunas": "Recência",
@@ -507,8 +542,9 @@
       "id": "clientes-segmento",
       "largura": 12,
       "titulo": "Clientes por segmento",
-      "subtitulo": "Do que mais comprou em 12 meses para o que menos comprou, com o vendedor do cliente e o que fazer.",
-      "explicacao": "O segmento e a ação vêm da Matriz RFV. O vendedor é o do cadastro do cliente; quando o cadastro está vazio, vale o vendedor da última venda. \"Sem comprar\" fica âmbar a partir de 2 vezes o ciclo normal do cliente e vermelho a partir de 3 vezes.",
+      "subtitulo": "Do que mais comprou em 12 meses para o que menos comprou, com o que fazer.",
+      "explicacao": "Pense numa agenda de visitas: cada cliente com o seu segmento e o que fazer com ele. O segmento e a ação vêm da Matriz RFV; o vendedor é o do cadastro do cliente (vazio, o da última venda). Sem comprar fica laranja a partir de 2 vezes o ciclo normal do cliente e vermelho a partir de 3 vezes. Comece pelos clientes grandes em laranja ou vermelho.",
+      "cabecalho": "vgx",
       "ordenacao": {
         "coluna": 2,
         "direcao": "desc"
@@ -1850,8 +1886,10 @@
       "id": "sem-comprar",
       "largura": 12,
       "titulo": "Clientes sem comprar",
-      "subtitulo": "Quem passou de 2 vezes o próprio ciclo de compra e ainda não completou 90 dias parado. Clique num cliente para ver as compras de 12 meses.",
-      "explicacao": "O ciclo é a média dos intervalos entre as compras do cliente nos últimos 12 meses; só tem ciclo quem fez 3 compras ou mais. O alerta começa quando os dias sem comprar passam de 2 vezes o ciclo; a partir de 3 vezes, a ligação é para hoje. Com 90 dias sem comprar o cliente sai da carteira ativa e passa para a Inatividade.",
+      "subtitulo": "Passaram de 2 vezes o ciclo e têm menos de 90 dias parados. Clique para abrir.",
+      "explicacao": "Pense no cliente que passava toda semana e sumiu há um mês: ainda dá tempo de ligar. O ciclo é a média de dias entre as compras do cliente em 12 meses (só com 3 compras ou mais). Laranja: parado há 2 vezes o ciclo ou mais, ligar nesta semana; vermelho: 3 vezes ou mais, ligar hoje. O sinal do cartão fica crítico com alguém para ligar hoje; com 90 dias parado, o cliente sai da carteira ativa.",
+      "cabecalho": "vgx",
+      "status": "critico",
       "busca": {
         "rotulo": "Buscar cliente ou cidade"
       },
@@ -1904,25 +1942,7 @@
         }
       ],
       "rotuloTotal": "clientes",
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "11 clientes",
-            "destaque": true
-          },
-          {
-            "texto": " que compravam "
-          },
-          {
-            "texto": "R$ 665 mil por mês",
-            "destaque": true
-          },
-          {
-            "texto": " estão parados há mais de 2 vezes o próprio ciclo. 7 pedem ligação hoje."
-          }
-        ]
-      },
+      "nota": "11 clientes que compravam R$ 665 mil por mês estão parados há 2 vezes o próprio ciclo ou mais. 7 pedem ligação hoje.",
       "vazio": "Nenhum cliente atrasado com esses filtros.",
       "tipo": "lista",
       "colunas": [
@@ -1940,7 +1960,7 @@
           "ordenavel": true
         },
         {
-          "rotulo": "Compra média por mês",
+          "rotulo": "Média por mês",
           "ocultarNoCelular": true,
           "ordenavel": true
         },
@@ -2016,8 +2036,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -2145,7 +2165,7 @@
                     {
                       "nome": "Compras",
                       "valor": 5100,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -2156,7 +2176,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -2269,8 +2289,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -2398,7 +2418,7 @@
                     {
                       "nome": "Compras",
                       "valor": 16100,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -2409,7 +2429,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -2522,8 +2542,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -2651,7 +2671,7 @@
                     {
                       "nome": "Compras",
                       "valor": 28800,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -2662,7 +2682,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -2775,8 +2795,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -2904,7 +2924,7 @@
                     {
                       "nome": "Compras",
                       "valor": 23200,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -2915,7 +2935,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -3028,8 +3048,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -3157,7 +3177,7 @@
                     {
                       "nome": "Compras",
                       "valor": 13900,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -3168,7 +3188,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -3281,8 +3301,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -3399,7 +3419,7 @@
                     {
                       "nome": "Compras",
                       "valor": 6500,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -3410,7 +3430,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -3421,7 +3441,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -3534,8 +3554,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -3652,7 +3672,7 @@
                     {
                       "nome": "Compras",
                       "valor": 400,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -3663,7 +3683,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -3674,7 +3694,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -3787,8 +3807,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -3916,7 +3936,7 @@
                     {
                       "nome": "Compras",
                       "valor": 23600,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -3927,7 +3947,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -4040,8 +4060,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -4169,7 +4189,7 @@
                     {
                       "nome": "Compras",
                       "valor": 25500,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -4180,7 +4200,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -4293,8 +4313,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -4422,7 +4442,7 @@
                     {
                       "nome": "Compras",
                       "valor": 23500,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 },
@@ -4433,7 +4453,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -4546,8 +4566,8 @@
                 "marca": "quadrado-escuro"
               },
               {
-                "nome": "abaixo da metade da média",
-                "marca": "quadrado-critico"
+                "nome": "Abaixo de meia média",
+                "marca": "quadrado-atencao"
               },
               {
                 "nome": "Compra média por mês",
@@ -4686,7 +4706,7 @@
                     {
                       "nome": "Compras",
                       "valor": 0,
-                      "estilo": "critico"
+                      "estilo": "atencao"
                     }
                   ]
                 }
@@ -4747,9 +4767,11 @@
       "id": "entraram-sairam",
       "tipo": "graficos",
       "largura": 7,
-      "titulo": "Entraram e saíram, 12 meses",
-      "subtitulo": "Entrou quem fez a primeira compra; saiu quem completou 90 dias sem comprar",
-      "explicacao": "Para cima, os clientes que compraram pela primeira vez no mês. Para baixo, os que completaram 90 dias sem comprar no mês. A linha é o saldo: entraram menos saíram. Saldo abaixo de zero quer dizer carteira encolhendo.",
+      "titulo": "Entraram e saíram, 9 meses",
+      "subtitulo": "Entrou: comprou após 90 dias ou mais parado. Saiu: completou 90 dias parado.",
+      "explicacao": "Pense numa porta giratória: uns clientes entram, outros saem. Azul é quem entrou no mês (comprou depois de 90 dias ou mais sem comprar: novo ou de volta); laranja é quem completou 90 dias sem comprar. A linha é o saldo, entraram menos saíram. Preocupe-se quando o saldo fica abaixo de zero mês após mês: o sinal do cartão fica em atenção com saldo negativo no último mês e crítico com 3 meses seguidos.",
+      "cabecalho": "vgx",
+      "status": "critico",
       "legenda": [
         {
           "nome": "Entraram",
@@ -4863,36 +4885,38 @@
           }
         }
       ],
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "Desde abril "
-          },
-          {
-            "texto": "saem mais clientes do que entram",
-            "destaque": true
-          },
-          {
-            "texto": ". Em setembro saíram 51 e entraram 26: "
-          },
-          {
-            "texto": "saldo de −25",
-            "destaque": true
-          },
-          {
-            "texto": "."
-          }
-        ]
-      }
+      "rodape": [
+        {
+          "texto": "Desde abril "
+        },
+        {
+          "texto": "saem mais clientes do que entram",
+          "destaque": true
+        },
+        {
+          "texto": ". Em setembro saíram 51 e entraram 26: saldo de −25."
+        }
+      ],
+      "nota": "O sistema guarda 13 meses de vendas: um cliente que volta depois de 90 dias parado conta como entrada, como o novo."
     },
     {
       "id": "inatividade",
       "tipo": "barras-horizontais",
       "largura": 5,
-      "titulo": "Inatividade",
+      "titulo": "Tempo sem comprar",
       "subtitulo": "Clientes por tempo sem comprar e quanto compravam por mês",
-      "explicacao": "Agrupa os clientes pelo tempo desde a última compra e mostra quanto cada grupo comprava por mês quando estava ativo. Até 90 dias o cliente ainda é da carteira ativa; depois disso conta como saído.",
+      "explicacao": "Pense num amigo que some: quanto mais tempo sem notícia, mais difícil retomar o contato. Cada barra soma quanto os clientes da faixa compravam por mês quando estavam ativos. Laranja: parados de 31 a 90 dias, ainda na carteira, onde a ligação rende mais; cinza escuro: mais de 90 dias, já saíram. Preocupe-se quando as barras laranja crescem.",
+      "cabecalho": "vgx",
+      "legenda": [
+        {
+          "nome": "Ainda na carteira",
+          "marca": "quadrado-atencao"
+        },
+        {
+          "nome": "Já saíram",
+          "marca": "quadrado-escuro"
+        }
+      ],
       "escala": {
         "unidade": "brl"
       },
@@ -4912,29 +4936,15 @@
         {
           "rotulo": "91 a 180 dias",
           "sub": "300 clientes",
-          "valor": 190000,
-          "status": "critico"
+          "valor": 190000
         },
         {
           "rotulo": "Mais de 180 dias",
           "sub": "443 clientes",
-          "valor": 120000,
-          "status": "critico"
+          "valor": 120000
         }
       ],
-      "chamada": {
-        "status": "atencao",
-        "texto": [
-          {
-            "texto": "R$ 930 mil por mês",
-            "destaque": true
-          },
-          {
-            "texto": " estão em clientes parados de 31 a 90 dias, que ainda não saíram da carteira. É onde a ligação rende mais."
-          }
-        ]
-      },
-      "nota": "Até 30 dias sem comprar: 1.082 clientes, comprando normalmente."
+      "nota": "R$ 930 mil por mês estão em clientes parados de 31 a 90 dias, que ainda não saíram da carteira: é onde a ligação rende mais. Até 30 dias sem comprar: 1.082 clientes, comprando normalmente."
     },
     {
       "id": "retencao",
@@ -4943,14 +4953,29 @@
       "variante": "calor",
       "largura": 7,
       "titulo": "Retenção dos clientes novos",
-      "subtitulo": "Safra: de cada mês de entrada, quantos compraram de novo 1, 2, 3… meses depois",
-      "explicacao": "Safra é o mês da primeira compra. M1 é o mês seguinte, M2 o outro, e assim por diante. Cada quadro compara a safra com a média das safras na mesma idade: azul na média ou acima, âmbar até 4 pontos abaixo, vermelho mais que isso. Na chave Ativos, conta quem segue comprando pela régua de 90 dias.",
+      "subtitulo": "De cada mês de entrada, quantos compraram de novo 1, 2, 3… meses depois",
+      "explicacao": "Pense numa turma nova de alunos: quantos voltam no mês seguinte, e no outro. Cada linha é uma safra, os clientes que entraram num mês (novos ou de volta depois de 90 dias parados); M1 é o mês seguinte, M2 o outro, e assim por diante. Cada quadro compara a safra com a média das safras na mesma idade: azul na média ou acima, laranja até 4 pontos abaixo, vermelho mais que isso. Preocupe-se quando as safras mais recentes ficam vermelhas.",
+      "cabecalho": "vgx",
+      "legenda": [
+        {
+          "nome": "Na média ou acima",
+          "marca": "quadrado-saudavel"
+        },
+        {
+          "nome": "Até 4 p.p. abaixo",
+          "marca": "quadrado-atencao"
+        },
+        {
+          "nome": "Mais de 4 p.p. abaixo",
+          "marca": "quadrado-critico"
+        }
+      ],
       "colunas": [
         {
           "rotulo": "Safra"
         },
         {
-          "rotulo": "Novos",
+          "rotulo": "Entraram",
           "ocultarNoCelular": true
         },
         {
@@ -4967,7 +4992,8 @@
         },
         {
           "rotulo": "M4",
-          "alinhar": "centro"
+          "alinhar": "centro",
+          "ocultarNoCelular": true
         },
         {
           "rotulo": "M5",
@@ -5420,7 +5446,15 @@
           ]
         }
       ],
-      "nota": "Retenção em 3 meses: 66% na média das safras de janeiro a junho. As de janeiro a março ficaram em 68%; as de abril a junho, em 64%: as safras mais recentes retêm menos."
+      "rodape": [
+        {
+          "texto": "As safras mais recentes retêm menos",
+          "destaque": true
+        },
+        {
+          "texto": ": em 3 meses, 64% nas de abril a junho contra 68% nas de janeiro a março. Média das safras: 66%."
+        }
+      ]
     },
     {
       "id": "presenca-cidade",
@@ -5428,7 +5462,8 @@
       "largura": 5,
       "titulo": "Presença por cidade",
       "subtitulo": "Participação de cada cidade nas vendas: últimos 3 meses contra os 3 anteriores",
-      "explicacao": "Mostra onde estão as vendas da empresa, cidade a cidade, pelo endereço do cadastro do cliente. Compara só as vendas da própria empresa: não é participação no mercado da cidade.",
+      "explicacao": "Pense num mapa com alfinetes: onde estão as vendas da empresa. Cada cidade tem duas barras, a participação nas vendas dos 3 meses anteriores e a dos últimos 3 meses, pelo endereço do cadastro do cliente. Compara só as vendas da própria empresa, não o mercado da cidade. Preocupe-se quando uma cidade grande perde espaço de um trimestre para o outro.",
+      "cabecalho": "vgx",
       "series": [
         "3 meses anteriores",
         "Últimos 3 meses"
@@ -5495,15 +5530,16 @@
           ]
         }
       ],
-      "nota": "R$ 261 mil das vendas do mês são de clientes sem cidade no cadastro e ficam fora da conta."
+      "nota": "R$ 261 mil das vendas dos últimos 3 meses são de clientes sem cidade no cadastro e ficam fora da conta."
     },
     {
       "id": "curva-abc-clientes",
       "tipo": "curva-abc",
       "largura": 12,
       "titulo": "Curva ABC de clientes",
-      "subtitulo": "Poucos clientes fazem a maior parte da receita de 12 meses: cada curva pede um jeito de atender",
-      "explicacao": "Ordena os clientes do que mais comprou para o que menos comprou em 12 meses. A curva A são os poucos que fazem 70% da receita; a C, os muitos que fazem pouco. A margem de cada curva mostra se os grandes compram mais barato.",
+      "subtitulo": "Poucos clientes fazem a maior parte da receita; cada curva pede um atendimento",
+      "explicacao": "Pense numa loja em que poucos fregueses fazem a maior parte do caixa. Os clientes vão do que mais comprou em 12 meses para o que menos comprou: a curva A são os poucos que fazem 70% da receita, a B os que levam até 90% e a C os muitos que fazem pouco. A linha é a receita acumulada contra a parte dos clientes. Preocupe-se quando a curva A fica muito pequena: perder um cliente grande pesa demais.",
+      "cabecalho": "vgx",
       "classes": [
         {
           "rotulo": "Curva A",
@@ -5514,7 +5550,6 @@
             "casas": 0,
             "sufixo": "clientes"
           },
-          "status": "saudavel",
           "textos": [
             [
               {
@@ -5551,7 +5586,6 @@
             "casas": 0,
             "sufixo": "clientes"
           },
-          "status": "atencao",
           "textos": [
             [
               {
@@ -5685,7 +5719,8 @@
       "largura": 12,
       "titulo": "Devoluções por cliente",
       "subtitulo": "Os clientes que mais devolveram nos últimos 3 meses, com o motivo principal",
-      "explicacao": "Soma as devoluções de cada cliente nos últimos 3 meses e compara com o que ele comprou no mesmo período. O motivo principal é o que mais pesou em valor. Âmbar a partir de 2% das compras; vermelho a partir de 5%.",
+      "explicacao": "Pense numa troca no balcão: cada devolução é venda que volta. A lista soma as devoluções de cada cliente nos últimos 3 meses e compara com o que ele comprou no mesmo período; o motivo principal é o que mais pesou em valor. Laranja a partir de 2% das compras do cliente; vermelho a partir de 5%. Preocupe-se quando um mesmo motivo se repete entre os que mais devolveram.",
+      "cabecalho": "vgx",
       "ordenacao": {
         "coluna": 1,
         "direcao": "desc"
@@ -5750,26 +5785,7 @@
         }
       ],
       "rotuloTotal": "clientes",
-      "chamada": {
-        "status": "atencao",
-        "texto": [
-          {
-            "texto": "Avaria no transporte",
-            "destaque": true
-          },
-          {
-            "texto": " é o motivo principal de 3 dos 8 clientes que mais devolveram: "
-          },
-          {
-            "texto": "R$ 60,8 mil",
-            "destaque": true
-          },
-          {
-            "texto": " em 3 meses. Vale olhar com a logística."
-          }
-        ]
-      },
-      "nota": "Devoluções da empresa nos últimos 3 meses: R$ 214 mil, 1,1% das vendas.",
+      "nota": "Avaria no transporte é o motivo principal de 3 dos 8 clientes que mais devolveram: R$ 60,8 mil em 3 meses. Devoluções da empresa nos últimos 3 meses: R$ 214 mil, 1,1% das vendas.",
       "vazio": "Nenhuma devolução com esses filtros.",
       "tipo": "lista",
       "colunas": [

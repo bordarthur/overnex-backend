@@ -51,7 +51,7 @@ SQL_FATURADO = """
       from mart.resumo_mensal r
      where r.cliente_id = %s
        and r.medida = 'faturado'
-       and starts_with(r.tabela, 'f_vendas_')
+       and (r.tabela = 'f_vendas' or starts_with(r.tabela, 'f_vendas_'))
        and r.empresa_id is not null
      group by r.mes, r.empresa_id
 """

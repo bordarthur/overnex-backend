@@ -15,6 +15,7 @@ from app.main import create_app
 from app.seguranca.auth import UsuarioToken
 from app.telas import preleitura
 from app.telas.moldura import Cliente, UltimaCarga
+from app.telas.padrao import ItemVgx
 from app.telas.paineis import base, compras
 from app.telas.paineis import router as paineis
 from app.telas.paineis.compras import (
@@ -242,12 +243,35 @@ def test_compras_do_mes_contra_a_mediana() -> None:
     pontos = cartao.graficos[0].grafico.pontos  # type: ignore[union-attr]
     assert len(pontos) == 12
     assert pontos[-1].rotulo == "até 12/10"
-    # outubro já passou da mediana em 12 dias, mas não 10% acima: sem vermelho
-    assert pontos[-1].status is None
-    assert cartao.chamada is not None
-    assert _texto(cartao.chamada.texto) == (
+    # a régua desenhada em cada coluna
+    assert {p.referencia for p in pontos} == {D(2_465_000)}
+    # regra de exceção: até a mediana neutro, acima em laranja, nunca vermelho na coluna;
+    # outubro já passou da mediana em 12 dias
+    assert pontos[-1].status == "atencao"
+    assert all(p.status in (None, "atencao") for p in pontos)
+    assert [p.status for p in pontos[:-1]] == [
+        "atencao" if d.meses[m].valor > s.mediana else None for m in s.meses
+    ]
+    # a cor da coluna (11/12/2026): azul acima da régua, laranja na régua ou abaixo
+    assert [p.cor for p in pontos] == ["azul" if p.status else "laranja" for p in pontos]
+    assert pontos[-1].cor == "azul"
+    assert cartao.chamada is None
+    assert _texto(cartao.rodape) == (
         "Outubro já passou da mediana de um mês inteiro em 12 dias: R$ 2,53 mi contra R$ 2,47 mi."
     )
+    assert cartao.rodape is not None
+    assert [t.destaque for t in cartao.rodape] == [True, False]
+    # a legenda só com o que está desenhado
+    assert [i.nome for i in cartao.legenda or []] == [
+        "Na mediana ou abaixo",
+        "Acima da mediana",
+        "Mediana",
+    ]
+    assert [i.marca for i in cartao.legenda or []] == [
+        "quadrado-laranja",
+        "quadrado-azul",
+        "traco",
+    ]
 
 
 def test_negociar_prazo_com_os_fornecedores_abaixo_dos_clientes() -> None:
@@ -261,11 +285,13 @@ def test_negociar_prazo_com_os_fornecedores_abaixo_dos_clientes() -> None:
     ]
     # 7,2 mi em 12 meses = 600 mil por mês; ÷ 30 × 10 = 200 mil
     assert liberam(lista[0]) == 200_000
-    assert cartao.chamada is not None
-    assert _texto(cartao.chamada.texto) == (
+    assert cartao.chamada is None
+    assert _texto(cartao.rodape) == (
         "+10 dias com os 2 maiores liberam R$ 333 mil no caixa, sem custo financeiro: 33% da "
-        "sugestão de compra de 15 dias."
+        "sugestão de 15 dias."
     )
+    # o número em tinta: sem cor no prazo
+    assert all(c.celulas[1].tom is None for c in cartao.linhas)
     assert tabela_negociar(lista, None, D(0), 15) is None
 
 
@@ -287,19 +313,55 @@ def test_painel_inteiro() -> None:
         "negociar-prazo",
     ]
     assert [c.largura for c in conteudo.cartoes] == [12, 7, 5, 7, 5]
-    assert [k.rotulo for k in conteudo.kpis] == [
+    # padrão M3.8: cartões pequenos no topo, sem a linha de KPIs antiga
+    assert conteudo.kpis == []
+    topo = [x for x in conteudo.destaques if isinstance(x, ItemVgx)]
+    assert [k.rotulo for k in topo] == [
         "Comprado até 12/10",
-        "Sugestão de compra, 30 dias",
-        "Prazo médio de pagamento",
+        "Sugestão de compra",
+        "Prazo de pagamento",
         "Em trânsito",
     ]
-    assert conteudo.kpis[2].contexto == "igual aos 3 meses anteriores; os clientes pagam em 31 dias"
-    assert [a.rotulo for a in conteudo.apoios] == [
+    comprado, sugestao_, prazo, transito = topo
+    assert (comprado.delta, comprado.delta_ruim, comprado.curto, comprado.status) == (
+        "+3%",
+        True,
+        "mediana R$ 2,47 mi",
+        "atencao",
+    )
+    assert comprado.regra == compras.REGRA_COMPRADO
+    assert comprado.tendencia is not None
+    assert comprado.tendencia.rotulos == [
+        "mai-26",
+        "jun-26",
+        "jul-26",
+        "ago-26",
+        "set-26",
+        "out-26",
+    ]
+    assert sugestao_.curto is not None
+    assert sugestao_.curto.endswith(", 30 dias")
+    assert (sugestao_.status, sugestao_.regra) == ("saudavel", compras.REGRA_SUGESTAO)
+    assert (prazo.delta, prazo.curto, prazo.status, prazo.regra) == (
+        "−7 dias",
+        "recebe em 31 dias",
+        "atencao",
+        compras.REGRA_PRAZO,
+    )
+    assert prazo.explicacao is not None
+    assert prazo.explicacao.endswith("Nos 3 meses anteriores, era o mesmo.")
+    # neutro: sem status e sem regra
+    assert (transito.status, transito.regra) == (None, None)
+    assert all(k.explicacao and k.tela_destino is None for k in topo)
+    apoios = [x for x in conteudo.apoios if isinstance(x, ItemVgx)]
+    assert [a.rotulo for a in apoios] == [
         "Fornecedores ativos",
         "3 maiores fornecedores",
-        "Pedidos de compra até 12/10",
-        "Mediana mensal, 12 meses",
+        "Pedidos de compra",
+        "Mediana mensal",
     ]
+    assert apoios[2].curto == "de 1º a 12/10"
+    assert all(a.status is None and a.explicacao for a in apoios)
     # as duas chaves moram no cartão da sugestão
     assert [(f.id, f.cartao) for f in conteudo.filtros] == [
         ("horizonte", "sugestao"),
@@ -311,11 +373,57 @@ def test_painel_inteiro() -> None:
     assert [o.rotulo for o in sugestao.secoes.opcoes] == ["Bovinos", "Aves", "Laticinios"]
 
 
+def test_padrao_m38_nos_textos_e_nos_cartoes() -> None:
+    """Os limites do padrão M3.8: o que passa deles sai do enquadramento no front."""
+    d = dados_ficticios()
+    d.caixa = _caixa(5_000_000)
+    d.produtos = [*d.produtos, _produto("zero", 0, secao="AVES", dias=12)]
+    d.venda3 = {**d.venda3, "zero": D(1_000) * 92}
+    for pedidos in ({}, {"horizonte": "30", "simular": "mais20"}):
+        conteudo = montar_conteudo(d, pedidos)
+        for x in [*conteudo.destaques, *conteudo.apoios]:
+            assert isinstance(x, ItemVgx)
+            assert len(x.rotulo) <= 24, x.rotulo
+            linha = f"{x.delta or ''} {x.curto or ''}".strip()
+            assert len(linha) <= 34, linha
+            assert "-" not in str(x.delta or "")
+            assert x.explicacao
+            assert (x.regra is not None) == (x.status is not None), x.rotulo
+        for c in conteudo.cartoes:
+            assert c.cabecalho == "vgx", c.id
+            assert c.chamada is None, c.id
+            assert c.explicacao, c.id
+            assert len(c.titulo) <= (34 if c.largura <= 5 else 48), c.titulo
+            assert len(c.subtitulo or "") <= 90, c.subtitulo
+            assert all(len(i.nome) <= 22 for i in c.legenda or []), c.id
+            for col in getattr(c, "colunas", None) or []:
+                assert len(col.rotulo) <= 16, col.rotulo
+            visiveis = [
+                col for col in getattr(c, "colunas", None) or [] if not col.ocultar_no_celular
+            ]
+            assert len(visiveis) <= 4, c.id
+    sugestao = montar_conteudo(d, {}).cartoes[0]
+    assert isinstance(sugestao, CartaoLista)
+    # o motivo embaixo do nome; o zerado com o fundo vermelho (a exceção da lista de ação)
+    (zero,) = [x for x in sugestao.linhas if x.id == "zero"]
+    assert zero.celulas[0].sub is not None
+    assert zero.celulas[0].sub.startswith("Zerado · Aves · ")
+    assert zero.celulas[4].fundo == "critico"
+    # o número em tinta: só o "apagado" do que não tem valor
+    assert all(c.tom in (None, "apagado") for c in zero.celulas[:8])
+    (contrafile,) = [x for x in sugestao.linhas if x.id == "contrafile"]
+    assert contrafile.celulas[0].sub is not None
+    assert contrafile.celulas[0].sub.startswith("Abaixo do mínimo · Bovinos")
+    assert contrafile.celulas[4].fundo is None
+    # o sinal do cartão é o do caixa
+    assert sugestao.status == "saudavel"
+
+
 def test_sem_recebimento_sem_transito() -> None:
     d = dados_ficticios()
     d.transito = None
     conteudo = montar_conteudo(d, {})
-    assert "Em trânsito" not in [k.rotulo for k in conteudo.kpis]
+    assert "Em trânsito" not in [k.rotulo for k in conteudo.destaques]
     assert conteudo.cartoes[0].nota is not None
 
 
@@ -413,10 +521,9 @@ def test_rota_monta_o_compras_com_o_escopo(client: TestClient, estado: dict[str,
     corpo = PainelPayload.model_validate(r.json())
     assert corpo.tela == "compras"
     assert estado["lido"] == (EMPRESA,)
-    assert corpo.kpis[1].rotulo == "Sugestão de compra, 7 dias"
+    assert r.json()["destaques"][1]["curto"].endswith(", 7 dias")
     assert r.json()["escopo"]["setores"] == ["distribuidora"]
-    com_i = {c.id for c in corpo.cartoes if c.explicacao}
-    assert com_i == {"concentracao", "negociar-prazo"}
+    assert all(c.explicacao for c in corpo.cartoes)
 
 
 def test_trocar_o_horizonte_nao_le_de_novo_e_gravar_apaga(
@@ -446,8 +553,8 @@ def test_trocar_o_horizonte_nao_le_de_novo_e_gravar_apaga(
         sete = c.get("/api/telas/compras", params={"horizonte": "7"}).json()
         trinta = c.get("/api/telas/compras", params={"horizonte": "30"}).json()
         assert len(leituras) == 1
-        assert sete["kpis"][1]["rotulo"] == "Sugestão de compra, 7 dias"
-        assert trinta["kpis"][1]["rotulo"] == "Sugestão de compra, 30 dias"
+        assert sete["destaques"][1]["curto"].endswith(", 7 dias")
+        assert trinta["destaques"][1]["curto"].endswith(", 30 dias")
         paineis.apagar_respostas_do_cliente(CLIENTE)
         c.get("/api/telas/compras", params={"horizonte": "30"})
         assert len(leituras) == 2

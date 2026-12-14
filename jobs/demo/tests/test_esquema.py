@@ -18,7 +18,7 @@ def test_colunas_iguais_as_do_mart(tabela: str) -> None:
 
 
 def test_tipos_arrow() -> None:
-    s = esquema("f_vendas_pj")
+    s = esquema("f_vendas")
     assert s.field("en_dataemissao").type == pa.date32()
     assert s.field("en_valortotal").type == pa.float64()
     assert s.field("EMPRESA").type == pa.string()
@@ -26,7 +26,7 @@ def test_tipos_arrow() -> None:
 
 
 def test_montar_preenche_ausentes_e_data_do_snapshot() -> None:
-    t = montar("f_orcamento_pj", [{"Valor": 10.0, "Id_Descritivo": "100.01.02"}], date(2026, 1, 2))
+    t = montar("f_orcamento", [{"Valor": 10.0, "Id_Descritivo": "100.01.02"}], date(2026, 1, 2))
     assert t.column_names[-1] == "_data_snapshot"
     linha = t.to_pylist()[0]
     assert linha["Valor"] == 10.0

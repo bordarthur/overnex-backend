@@ -172,9 +172,13 @@ class PontoCombo(ModeloCamel):
     titulo: str | None = None
     valor: Numero
     referencia: Numero | None = None
-    # crítico pinta a barra de vermelho (mês pior que a referência)
+    # atenção: o mês pior que a referência, em laranja; sem status, azul (desde 11/12/2026 a
+    # API não manda crítico aqui: sem vermelho em coluna, padrão M3.8)
     status: Status | None = None
     linha: Numero | None = None
+    # cor da coluna, quando a tela escolhe (11/12/2026, Compras mês a mês: azul acima da régua,
+    # laranja na régua ou abaixo); vale no lugar do status, e sem ela o front segue o status
+    cor: Literal["azul", "laranja"] | None = None
 
 
 class GraficoCombo(Escala):
@@ -966,7 +970,8 @@ class VisaoGraficos(ModeloCamel):
 
 class PaletaGrafico(ModeloCamel):
     """Uma opção de cores do gráfico: "azul-laranja" (no orçamento em azul, pior em laranja;
-    o padrão do app) ou "cinza-vermelho" (as cores de antes)."""
+    o padrão do app) ou "cinza-vermelho" (as cores de antes; a API não manda mais desde
+    11/12/2026, a pedido do usuário)."""
 
     id: Literal["azul-laranja", "cinza-vermelho"]
     rotulo: str

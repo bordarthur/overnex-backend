@@ -21,7 +21,7 @@ pytestmark = pytest.mark.db
 
 COMPRAS = "/api/telas/compras"
 PERFIL_ANA = "f1000000-0000-4000-8000-00000000000a"
-TABELAS = ("f_compras_pj", "f_vendas_pj", "d_bitem_pj", "d_fornecedor_pj")
+TABELAS = ("f_compras", "f_vendas", "d_bitem", "d_fornecedor")
 CAMINHOS = [f"dataflow/dbo_{t}_teste_compras/dbo_{t}_teste_compras.parquet" for t in TABELAS]
 COLUNAS_VENDAS = (
     '{"data": "en_dataemissao", "valor": "en_valortotal", "custo": "en_custototal",'
@@ -39,11 +39,11 @@ def compras_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
                  colunas_modelo)
             values (%s, 'tabela', %s, false, %s, false, %s)
             """,
-            (CLIENTE_A, caminho, tabela, COLUNAS_VENDAS if tabela == "f_vendas_pj" else "{}"),
+            (CLIENTE_A, caminho, tabela, COLUNAS_VENDAS if tabela == "f_vendas" else "{}"),
         )
     admin_conn.execute(
         """
-        insert into mart.f_compras_pj
+        insert into mart.f_compras
             (_linha, _cliente_id, "en_numrecebimento", "en_numpedido", "en_codigofornecedor",
              "en_dataemissao", "en_datavencimento", "nf_codigoproduto", "nf_quantidade",
              "nf_custounitario")
@@ -57,7 +57,7 @@ def compras_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
     )
     admin_conn.execute(
         """
-        insert into mart.f_vendas_pj
+        insert into mart.f_vendas
             (_linha, _cliente_id, "en_dataemissao", "en_codigoproduto", "en_valortotal",
              "en_custototal")
         values (1, %(c)s, '2026-09-15', 'P001', 3600, 2160),
@@ -67,7 +67,7 @@ def compras_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
     )
     admin_conn.execute(
         """
-        insert into mart.d_bitem_pj
+        insert into mart.d_bitem
             (_linha, _cliente_id, "en_codigoproduto", "en_nome", "en_grupo", "en_secao",
              "en_custounitario")
         values (1, %(c)s, 'P001', 'PICANHA', 'CORTES NOBRES', 'BOVINOS', 30),
@@ -77,7 +77,7 @@ def compras_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
     )
     admin_conn.execute(
         """
-        insert into mart.d_fornecedor_pj (_linha, _cliente_id, "en_codigofornecedor", "en_fantasia")
+        insert into mart.d_fornecedor (_linha, _cliente_id, "en_codigofornecedor", "en_fantasia")
         values (1, %(c)s, 'F1', 'FRIGORIFICO BOI BOM'), (2, %(c)s, 'F2', 'AVICOLA SERTAO')
         """,
         {"c": CLIENTE_A},

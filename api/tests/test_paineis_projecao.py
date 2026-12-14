@@ -446,7 +446,8 @@ def test_pago_contra_lancado() -> None:
     ]
     assert [b.estilo for b in grafico.grupos[-2].barras + grafico.grupos[-1].barras] == [
         "atencao",
-        "critico",
+        # o crítico do farol fica laranja na barra (sem vermelho em barra, padrão M3.8)
+        "atencao",
     ]
     assert grafico.referencias is not None
     assert float(grafico.referencias[0].valor) == 400

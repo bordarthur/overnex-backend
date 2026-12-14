@@ -276,6 +276,14 @@ def test_secao_estoque_real_ideal_e_saude() -> None:
         "Cobertura média",
     ]
     assert all(isinstance(k, KpiVg) and k.tela_destino == "estoque" for k in s.kpis)
+    # os mesmos destaques do painel: desvio, referência, explicação e regra
+    valor, acima, _, cobertura = s.kpis
+    # 10.500 contra o ideal de 12.000 (4 × 3.000): −13%, entre o mínimo e o ideal (azul)
+    assert (valor.delta, valor.delta_ruim, valor.curto) == ("−13%", False, "ideal R$ 12 mil")
+    assert (acima.curto, acima.status) == ("29% do estoque · 1 produto", "critico")
+    assert acima.regra is not None
+    assert cobertura.regra is not None
+    assert all(k.explicacao for k in s.kpis)
     (par,) = s.cartoes
     assert par.tipo == "vgx-par"
     real_ideal, saude = par.blocos

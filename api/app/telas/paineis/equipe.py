@@ -682,7 +682,7 @@ def destaques(
     itens = [
         ItemVgx(
             padrao="vgx",
-            rotulo="Vendedores no ritmo da meta" if mp.aberto else "Vendedores que bateram a meta",
+            rotulo="No ritmo da meta" if mp.aberto else "Bateram a meta",
             valor=f"{len(no_ritmo)} de {len(linhas)}",
             curto=curto,
             status=_status_contagem(len(no_ritmo), len(linhas)),
@@ -740,7 +740,7 @@ def destaques(
         itens.append(
             ItemVgx(
                 padrao="vgx",
-                rotulo="Novos acima da curva de rampa",
+                rotulo="Novos acima da rampa",
                 valor=f"{len(acima)} de {len(novos)}",
                 curto=lista([f"{x.nome} no {x.casa}º mês" for x in novos]),
                 status=_status_contagem(len(acima), len(novos)),
@@ -823,7 +823,7 @@ def apoios(
     itens.append(
         ItemVgx(
             padrao="vgx",
-            rotulo=f"Em queda há {QUEDA_MINIMA} meses ou mais",
+            rotulo=f"Em queda há {QUEDA_MINIMA}+ meses",
             valor=qtd(Decimal(queda)),
             explicacao=(
                 f"Vendedores com o atingimento da meta menor que o do mês anterior por "

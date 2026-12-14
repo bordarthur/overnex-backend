@@ -1,4 +1,4 @@
-"""Folha de pagamento (f_folha_pj_cortes): uma linha por pessoa, mês e lançamento.
+"""Folha de pagamento (f_folha): uma linha por pessoa, mês e lançamento.
 
 Quem está em cada posto em cada mês vem do cadastro (sorteado até HORIZONTE), então a folha
 de qualquer mês, até de um mês futuro, é sempre a mesma: os títulos a pagar dos benefícios

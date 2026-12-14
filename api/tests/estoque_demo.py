@@ -18,7 +18,6 @@ from decimal import Decimal
 from app.telas.moldura import Cliente
 from app.telas.paineis.contrato import PainelPayload
 from app.telas.paineis.estoque import Produto, montar_conteudo
-from app.telas.paineis.explicacoes import com_explicacao
 from app.telas.paineis.router import DEMO
 
 # dias ideais de estoque da demo (frigorífico: carne gira rápido); o mínimo é a metade
@@ -166,10 +165,12 @@ def payload(
         frescor="Estoque de hoje, 12/10, atualizado às 9h",
         filtros=conteudo.filtros,
         aviso=conteudo.aviso,
-        destaques=[],
-        kpis=conteudo.kpis,
-        apoios=[],
-        cartoes=com_explicacao("estoque", conteudo.cartoes),
+        # padrão M3.8: o topo em destaques (ItemVgx), kpis vazio; os cartões trazem a
+        # explicação deles
+        destaques=list(conteudo.destaques),
+        kpis=[],
+        apoios=list(conteudo.apoios),
+        cartoes=conteudo.cartoes,
     )
 
 

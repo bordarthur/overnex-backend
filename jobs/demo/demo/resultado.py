@@ -1,4 +1,4 @@
-"""DRE (f_lancamentos_agrupados_pj) e orçamento (f_orcamento_pj), pelo plano da LANN.
+"""DRE (f_lancamentos_agrupados) e orçamento (f_orcamento), pelo plano da LANN.
 
 Realizado (valor com o sinal do resultado: receita positiva, custo e despesa negativos), por
 filial e mês de competência:

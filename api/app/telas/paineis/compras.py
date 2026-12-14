@@ -1,7 +1,10 @@
 """Painel Compras (CMP-01, "Módulo Distribuidora"; só com unidade do setor Distribuidora,
-app/seguranca/setores.py): 4 KPIs, 4 apoios, a sugestão de compras (com as chaves Horizonte e
-Simular faturamento no cabeçalho dela), as compras mês a mês, a concentração de
-fornecedores, o volume contra o prazo e onde negociar prazo.
+app/seguranca/setores.py), no padrão visual M3.8: 4 cartões pequenos no topo (`destaques`,
+`ItemVgx`: os mesmos da seção Compras da Visão geral, de `itens_topo`), 4 números de apoio
+neutros, a sugestão de compra (com as chaves Horizonte e Simular faturamento no cabeçalho
+dela), as compras mês a mês, a concentração de fornecedores, o volume contra o prazo e onde
+negociar prazo; todos os cartões com o cabeçalho `vgx` e a `explicacao`, e a leitura no
+`rodape` (sem `chamada`).
 
 É o retrato do dia da carga, como o Estoque: sem `mes`. A montagem é a função pura
 `montar_conteudo`, sobre os dados de `ler_dados`.
@@ -34,7 +37,13 @@ REGRAS PROVISÓRIAS (do mockup M3.2.0, pacote 03; confirmar com a LANN, ver TODO
   20% acima, atenção; mais, saudável. Sem caixa mínimo, a régua é o zero. Vencimento num dia
   em que o saldo com os pagamentos fica abaixo dessa régua (+20%): "no aperto".
 - **Compras mês a mês:** pedidos emitidos no mês, a custo. Sem orçamento de compras (o DW
-  não tem), a régua é a mediana dos meses fechados (até 12): vermelho mais de 10% acima.
+  não tem), a régua é a mediana dos meses fechados (até 12). Na coluna, regra de exceção: o
+  mês até a mediana neutro, acima dela em laranja (atenção; nunca vermelho em coluna). No
+  cartão "Comprado" do topo: atenção acima da mediana, crítico mais de 10% acima
+  (REGRA_COMPRADO).
+- **Status do topo** (REGRA_*, provisórias): Comprado contra a mediana; Sugestão de compra
+  pelo aviso de caixa; Prazo de pagamento contra o prazo dos clientes (pagar no mesmo prazo
+  ou depois, saudável; antes, atenção).
 - **Concentração:** compras de 12 meses por fornecedor; o corte é onde o acumulado chega a
   80%. **Volume contra prazo e onde negociar:** os maiores fornecedores contra o prazo de
   recebimento dos clientes (pagamento − emissão dos títulos pagos em 3 meses, ponderado pelo
@@ -46,7 +55,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from psycopg import sql
 
@@ -56,6 +65,7 @@ from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import menos_meses, mes_parcial, um_ano_antes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
+from app.telas.padrao import ItemVgx, NomesTendencia, TendenciaVgx
 from app.telas.paineis import estoque, fluxo_caixa, projecao
 from app.telas.paineis.base import (
     CAMPOS_VENDAS,
@@ -86,7 +96,6 @@ from app.telas.paineis.contrato import (
     CartaoPareto,
     CartaoTabela,
     Celula,
-    Chamada,
     ColunaLista,
     ColunaTabela,
     CortePareto,
@@ -130,8 +139,9 @@ from app.telas.paineis.formato import (
     q,
     qtd,
 )
+from app.telas.regras_m38 import arredondado
 from app.telas.visao_geral.contra_referencia import rotulo_eixo
-from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
+from app.telas.visao_geral.contrato import Trecho, Valor
 from app.telas.visao_geral.financeiro import COLUNAS_RECEBER
 from app.telas.visao_geral.texto import moeda, moeda_sinal, numero
 from app.telas.visao_geral.vendas import filtro_empresa, mes_menos, tabelas_do_cliente
@@ -556,7 +566,7 @@ COLUNAS_SUGESTAO = [
     ColunaLista(rotulo="Mínimo", ocultar_no_celular=True, ordenavel=True),
     ColunaLista(rotulo="Em trânsito", ocultar_no_celular=True, ordenavel=True),
     ColunaLista(rotulo="Dias de venda", ordenavel=True),
-    ColunaLista(rotulo="Dias para compra", ocultar_no_celular=True, ordenavel=True),
+    ColunaLista(rotulo="Entrega", ocultar_no_celular=True, ordenavel=True),
     ColunaLista(rotulo="Venda por dia", ocultar_no_celular=True, ordenavel=True),
     ColunaLista(rotulo="Sugestão", ordenavel=True),
     ColunaLista(rotulo="Vence", ocultar_no_celular=True, ordenavel=True),
@@ -630,13 +640,9 @@ def lista_sugestao(
     for s in lista:
         aperto = no_aperto(s, efeito, fer)
         p = s.p
-        situacao: tuple[str, Status] | None = (
-            ("Zerado", "critico")
-            if s.zerado
-            else ("Abaixo do mínimo", "atencao")
-            if s.abaixo
-            else None
-        )
+        # o motivo embaixo do nome; o zerado (crítico) com o fundo vermelho em Dias de venda,
+        # a exceção do manual para a linha crítica da lista de ação
+        motivo = "Zerado" if s.zerado else "Abaixo do mínimo" if s.abaixo else None
         kg = s.quilos
         linhas.append(
             LinhaLista(
@@ -644,7 +650,9 @@ def lista_sugestao(
                 celulas=[
                     Celula(
                         valor=p.nome,
-                        sub=f"{_secao(p)} · {estoque.ROTULOS[s.quadrante]}",
+                        sub=" · ".join(
+                            x for x in (motivo, _secao(p), estoque.ROTULOS[s.quadrante]) if x
+                        ),
                         negrito=True,
                         ordem=p.nome,
                     ),
@@ -659,8 +667,7 @@ def lista_sugestao(
                     else Celula(valor="—", tom="apagado", ordem=0),
                     Celula(
                         valor=Valor(valor=q(s.cobertura, 1), unidade="dias", casas=1),
-                        sub=situacao[0] if situacao else None,
-                        tom=situacao[1] if situacao else None,
+                        fundo="critico" if s.zerado else None,
                         ordem=cru(s.cobertura),
                     ),
                     Celula(
@@ -692,15 +699,28 @@ def lista_sugestao(
     for s in lista:
         por_secao.setdefault(_secao(s.p), []).append(s)
     ordem = sorted(por_secao, key=lambda k: (-sum((s.valor for s in por_secao[k]), ZERO), k))
+    com_pedido = any(s.valor > 0 for s in lista)
     return CartaoLista(
         id="sugestao",
         tipo="lista",
         largura=12,
-        titulo="Sugestão de compras",
+        cabecalho="vgx",
+        titulo="Sugestão de compra",
         subtitulo=(
-            f"O que comprar para cobrir a entrega do fornecedor e os próximos {horizonte} "
-            "dias, descontando estoque e trânsito"
+            f"Para cobrir a entrega e os próximos {horizonte} dias, já sem o estoque e o trânsito"
         ),
+        explicacao=(
+            "Pense na lista do mercado de casa: você anota o que precisa para durar até a "
+            "próxima compra, sem contar o que ainda tem na despensa. Para cada produto, a "
+            "conta é a venda média por dia dos últimos 3 meses, a preço de custo, vezes os dias "
+            f"até o pedido chegar mais os {horizonte} dias do horizonte, menos o estoque e o "
+            "que já está a caminho. Embaixo do nome vem o motivo: abaixo do mínimo é o estoque "
+            "que dura menos que metade dos dias ideais da seção; zerado, com o fundo vermelho, "
+            "é para comprar já. O sinal no canto e o aviso em cima dizem se os pagamentos "
+            "desses pedidos cabem no caixa (azul), apertam (laranja) ou furam o caixa mínimo "
+            "(vermelho)."
+        ),
+        status=efeito.status if efeito is not None and com_pedido else None,
         colunas=COLUNAS_SUGESTAO,
         linhas=linhas,
         ordenacao=OrdenacaoLista(coluna=7, direcao="desc"),
@@ -763,13 +783,25 @@ def cartao_mensal(d: DadosCompras, s: SerieMensal) -> CartaoGraficos | None:
         return None
     med = s.mediana
     atual = d.meses.get(s.atual, MesCompras(ZERO, 0))
+
+    def cor(valor: Decimal) -> Status | None:
+        # regra de exceção: o mês normal neutro; o que passou da mediana em laranja (nunca
+        # vermelho em coluna)
+        return "atencao" if valor > med else None
+
+    def cor_coluna(valor: Decimal) -> Literal["azul", "laranja"]:
+        # pedido do usuário (11/12/2026): acima da régua em azul, na régua ou abaixo em laranja
+        return "azul" if valor > med else "laranja"
+
     pontos = [
         PontoCombo(
             rotulo=rotulo_eixo(m),
             titulo=mes_ano(m).capitalize(),
             valor=q(d.meses[m].valor),
+            referencia=q(med),
             linha=q(d.meses[m].valor / med * CEM, 1),
-            status="critico" if _status_mes(d.meses[m].valor, med) == "critico" else None,
+            status=cor(d.meses[m].valor),
+            cor=cor_coluna(d.meses[m].valor),
         )
         for m in s.meses
     ]
@@ -780,60 +812,75 @@ def cartao_mensal(d: DadosCompras, s: SerieMensal) -> CartaoGraficos | None:
             titulo=f"{mes_ano(s.atual).capitalize()}"
             + (f", até {dia_mes(d.ref)}" if parcial else ""),
             valor=q(atual.valor),
+            referencia=q(med),
             linha=q(atual.valor / med * CEM, 1),
-            status="critico" if _status_mes(atual.valor, med) == "critico" else None,
+            status=cor(atual.valor),
+            cor=cor_coluna(atual.valor),
         )
     )
     doze = sum((d.meses[m].valor for m in s.meses), ZERO) + atual.valor
     pedidos = sum(d.meses[m].pedidos for m in s.meses) + atual.pedidos
     status_atual = _status_mes(atual.valor, med)
-    chamada = None
+    rodape = None
     if parcial and atual.valor > med:
-        chamada = Chamada(
-            status="critico",
-            texto=[
-                Trecho(texto=f"{nome_mes(s.atual).capitalize()} "),
-                Trecho(
-                    texto=(
-                        f"já passou da mediana de um mês inteiro em {d.ref.day} "
-                        f"{'dia' if d.ref.day == 1 else 'dias'}"
-                    ),
-                    destaque=True,
+        rodape = [
+            Trecho(
+                texto=(
+                    f"{nome_mes(s.atual).capitalize()} já passou da mediana de um mês inteiro em "
+                    f"{plural(d.ref.day, 'dia', 'dias')}"
                 ),
-                Trecho(texto=f": {moeda(atual.valor)} contra {moeda(med)}."),
-            ],
-        )
+                destaque=True,
+            ),
+            Trecho(texto=f": {moeda(atual.valor)} contra {moeda(med)}."),
+        ]
     elif s.meses and _status_mes(d.meses[s.meses[-1]].valor, med) == "critico":
         ultimo = s.meses[-1]
         acima = (d.meses[ultimo].valor / med - 1) * CEM
-        chamada = Chamada(
-            status="atencao",
-            texto=[
-                Trecho(texto=f"{nome_mes(ultimo).capitalize()} fechou "),
-                Trecho(texto=f"{pct_texto(acima, 0)} acima da mediana", destaque=True),
-                Trecho(texto=f": {moeda(d.meses[ultimo].valor)} contra {moeda(med)}."),
-            ],
-        )
+        rodape = [
+            Trecho(
+                texto=f"{nome_mes(ultimo).capitalize()} fechou {pct_texto(acima, 0)} acima da "
+                "mediana",
+                destaque=True,
+            ),
+            Trecho(texto=f": {moeda(d.meses[ultimo].valor)} contra {moeda(med)}."),
+        ]
+    # laranja e azul (11/12/2026, pedido do usuário): laranja na mediana ou abaixo, azul acima
+    legenda = [ItemLegenda(nome="Na mediana ou abaixo", marca="quadrado-laranja")]
+    if any(p.status for p in pontos):
+        legenda.append(ItemLegenda(nome="Acima da mediana", marca="quadrado-azul"))
+    legenda.append(ItemLegenda(nome="Mediana", marca="traco"))
+    ate = f", só até {dia_mes(d.ref)}" if parcial else ""
     return CartaoGraficos(
         id="compras-mes",
         tipo="graficos",
         largura=7,
-        titulo="Compras mês a mês contra a mediana",
+        cabecalho="vgx",
+        titulo="Compras mês a mês",
         subtitulo=(
-            f"Linha de cima: % da mediana mensal. A última barra é {nome_mes(s.atual)}"
-            + (f" até {dia_mes(d.ref)}." if parcial else ".")
+            f"Contra a mediana de 12 meses; a última coluna é {nome_mes(s.atual)}"
+            + (f" até {dia_mes(d.ref)}" if parcial else "")
         ),
-        legenda=[
-            ItemLegenda(nome="Comprado", marca="quadrado-medio"),
-            ItemLegenda(nome="Mais de 10% acima da mediana", marca="quadrado-critico"),
-        ],
+        explicacao=(
+            "Pense na conta do mercado de casa: um mês ou outro passa do normal, mas vários "
+            "seguidos acima pedem atenção. Cada coluna é quanto a empresa comprou no mês "
+            "(pedidos emitidos, a preço de custo) e o traço é a mediana dos últimos 12 meses "
+            "fechados, a régua enquanto não há orçamento de compras; a linha de cima é o mês "
+            "em % da mediana. Coluna laranja ficou na mediana ou abaixo; azul passou dela. A "
+            f"última coluna é {nome_mes(s.atual)}{ate}"
+            + (
+                ": se ela já passou da mediana antes de o mês acabar, o mês vai fechar acima."
+                if parcial
+                else "."
+            )
+        ),
+        legenda=legenda,
         graficos=[
             GraficoCartao(
                 alto=True,
                 grafico=GraficoCombo(
                     tipo="combo",
                     unidade="brl",
-                    nomes=NomesCombo(valor="Comprado", linha="% da mediana"),
+                    nomes=NomesCombo(valor="Comprado", referencia="Mediana", linha="% da mediana"),
                     escala_linha=Escala(unidade="pct", casas=0),
                     pontos=pontos,
                 ),
@@ -858,7 +905,7 @@ def cartao_mensal(d: DadosCompras, s: SerieMensal) -> CartaoGraficos | None:
                 status=status_atual,
             ),
         ],
-        chamada=chamada,
+        rodape=rodape,
     )
 
 
@@ -895,10 +942,16 @@ def cartao_pareto(lista: Sequence[Fornecedor], ref: date) -> CartaoPareto | None
         id="concentracao",
         tipo="pareto",
         largura=5,
+        cabecalho="vgx",
         titulo="Concentração de fornecedores",
-        subtitulo=(
-            f"Compras dos últimos 12 meses até {dia_mes(ref)}: {moeda(total)} em "
-            f"{plural(n, 'fornecedor', 'fornecedores')}"
+        subtitulo=f"Compras de 12 meses até {dia_mes(ref)}: {moeda(total)} em {de_n}",
+        explicacao=(
+            "Pense numa feira em que quase tudo vem de poucas bancas: é cômodo, mas se uma "
+            "faltar, falta mercadoria. Cada barra é um fornecedor, do que mais vendeu para a "
+            "empresa nos últimos 12 meses ao que menos vendeu, com a parte dele nas compras e a "
+            "soma acumulada. O tracejado marca onde a soma chega a 80% das compras. Preocupe-se "
+            "quando poucos fornecedores fazem quase tudo: dão força para negociar, mas também "
+            "risco se um deles falhar."
         ),
         escala=Escala(unidade="brl"),
         destaque=ResumoLista(
@@ -978,11 +1031,11 @@ def cartao_dispersao(
             )
         )
     linha = (
-        f"os {numero(prazo_clientes)} dias que os clientes levam para pagar"
+        f"o prazo dos clientes ({_dias(prazo_clientes)})"
         if prazo_clientes is not None
-        else f"a mediana dos prazos, {numero(corte_y)} dias"
+        else f"a mediana dos prazos ({_dias(corte_y)})"
     )
-    chamada = None
+    rodape = None
     topo = [f for f in lista[:MAIORES] if f.prazo is not None]
     if (
         prazo_clientes is not None
@@ -995,32 +1048,45 @@ def cartao_dispersao(
         )
         parte = sum((f.valor for f in topo), ZERO) / total * CEM
         quem, verbo = ("O maior", "dá") if len(topo) == 1 else (f"Os {len(topo)} maiores", "dão")
-        chamada = Chamada(
-            status="atencao",
-            texto=[
-                Trecho(texto=f"{quem}, com {pct_texto(parte, 0)} das compras, {verbo} de "),
-                Trecho(texto=faixa, destaque=True),
-                Trecho(
-                    texto=(
-                        f" de prazo, menos que os {numero(prazo_clientes)} dias que os clientes "
-                        "levam para pagar: a empresa paga o fornecedor antes de receber do cliente."
-                    )
-                ),
-            ],
-        )
+        rodape = [
+            Trecho(
+                texto=f"{quem}, com {pct_texto(parte, 0)} das compras, {verbo} {faixa} de prazo",
+                destaque=True,
+            ),
+            Trecho(
+                texto=(
+                    f": menos que os {_dias(prazo_clientes)} dos clientes. A empresa paga o "
+                    "fornecedor antes de receber do cliente."
+                )
+            ),
+        ]
+    legenda = []
+    if any(p.status == "atencao" for p in pontos):
+        legenda.append(ItemLegenda(nome="Negociar prazo", marca="ponto-atencao"))
+    legenda.append(ItemLegenda(nome="Demais fornecedores", marca="ponto"))
     return CartaoGraficos(
         id="volume-prazo",
         tipo="graficos",
         largura=7,
+        cabecalho="vgx",
         titulo="Fornecedores: volume contra prazo",
-        subtitulo=(
-            f"Os {len(maiores)} maiores. Linha horizontal: {linha}; vertical: 10% das compras "
-            f"({moeda(corte_x)} em 12 meses)."
+        subtitulo=f"Os {len(maiores)} maiores; a linha horizontal é {linha}",
+        explicacao=(
+            "Pense em quem te vende fiado: quanto mais você compra de alguém, mais força tem "
+            "para pedir prazo. Cada bolha é um fornecedor: para a direita, mais compras em 12 "
+            "meses; para cima, mais dias de prazo para pagar (vencimento menos emissão do "
+            f"pedido). A linha horizontal é {linha}; a vertical, 10% das compras "
+            f"({moeda(corte_x)} em 12 meses). "
+            + (
+                "Bolha laranja: o fornecedor dá menos prazo do que os clientes levam para "
+                "pagar, e a empresa paga antes de receber; preocupe-se quando as maiores "
+                "estão aí, embaixo à direita."
+                if prazo_clientes is not None
+                else "Embaixo à direita ficam os grandes com prazo curto: é ali que negociar "
+                "rende mais."
+            )
         ),
-        legenda=[
-            ItemLegenda(nome="Negociar prazo", marca="ponto-atencao"),
-            ItemLegenda(nome="Demais fornecedores", marca="ponto"),
-        ],
+        legenda=legenda,
         graficos=[
             GraficoCartao(
                 grafico=GraficoDispersao(
@@ -1039,7 +1105,7 @@ def cartao_dispersao(
                 )
             )
         ],
-        chamada=chamada,
+        rodape=rodape,
     )
 
 
@@ -1067,7 +1133,7 @@ def tabela_negociar(
                     sub=f"{moeda(f.valor / MESES_GRAFICO)} por mês",
                     negrito=True,
                 ),
-                Celula(valor=Valor(valor=q(f.prazo or ZERO, 0), unidade="dias"), tom="atencao"),
+                Celula(valor=Valor(valor=q(f.prazo or ZERO, 0), unidade="dias")),
                 Celula(valor=brl(liberam(f)), negrito=True),
             ]
         )
@@ -1078,7 +1144,7 @@ def tabela_negociar(
     quem = "o maior" if len(topo) == 1 else f"os {len(topo)} maiores"
     fim = ", sem custo financeiro"
     if sugestao > 0:
-        fim += f": {pct_texto(soma / sugestao * CEM, 0)} da sugestão de compra de {horizonte} dias."
+        fim += f": {pct_texto(soma / sugestao * CEM, 0)} da sugestão de {horizonte} dias."
     else:
         fim += "."
     texto = [
@@ -1091,10 +1157,18 @@ def tabela_negociar(
         tipo="tabela",
         variante="compacta",
         largura=5,
+        cabecalho="vgx",
         titulo="Onde negociar prazo",
         subtitulo=(
-            f"Maiores fornecedores que dão menos de {numero(prazo_clientes)} dias, do maior "
-            "para o menor"
+            f"Maiores fornecedores que dão menos de {_dias(prazo_clientes)}, do maior para o menor"
+        ),
+        explicacao=(
+            "Pense em pagar a conta alguns dias depois sem juros: o dinheiro fica mais tempo "
+            "com você. Aqui estão os maiores fornecedores que dão menos prazo do que os "
+            f"clientes levam para pagar a empresa ({_dias(prazo_clientes)}). A última coluna é "
+            f"quanto fica no caixa se cada um der {DIAS_A_MAIS} dias a mais: o que a empresa "
+            f"compra dele em {DIAS_A_MAIS} dias (compras por mês ÷ 30 × {DIAS_A_MAIS}). Comece "
+            "pelos de cima, que são os que mais liberam."
         ),
         colunas=[
             ColunaTabela(rotulo="Fornecedor", alinhar="esquerda"),
@@ -1102,95 +1176,281 @@ def tabela_negociar(
             ColunaTabela(rotulo=f"+{DIAS_A_MAIS} dias liberam"),
         ],
         linhas=linhas,
-        chamada=Chamada(status="saudavel", texto=texto),
+        rodape=texto,
     )
 
 
-def kpis(
+# ---------- o topo (padrão M3.8) ----------
+
+# REGRAS PROVISÓRIAS do status do topo (as mesmas da seção Compras da Visão geral); os limites
+# vão ser ajustáveis por empresa. Mudou um limite, mude o texto aqui.
+REGRA_COMPRADO = (
+    "Contra a mediana do que a empresa comprou por mês nos últimos 12 meses fechados (ainda "
+    "não há orçamento de compras): até a mediana, sem sinal; acima dela, atenção; mais de 10% "
+    "acima, crítico. Regra provisória: vai ser ajustável por empresa."
+)
+REGRA_SUGESTAO = (
+    "O menor saldo de caixa projetado dos próximos 60 dias, já com os pagamentos destes "
+    "pedidos, contra o caixa mínimo: saudável mais de 20% acima dele; atenção até 20% acima; "
+    "crítico abaixo. Sem caixa mínimo cadastrado, a régua é o zero. Regra provisória: vai ser "
+    "ajustável por empresa."
+)
+REGRA_PRAZO = (
+    "Contra o prazo em que os clientes pagam a empresa (títulos pagos nos últimos 3 meses): "
+    "saudável se a empresa paga os fornecedores no mesmo prazo ou depois; atenção se paga "
+    "antes de receber. Regra provisória: vai ser ajustável por empresa."
+)
+MENOS = "−"
+# meses do minigráfico, com o corrente
+MESES_TENDENCIA = 6
+TELA = "compras"
+
+
+def _pct_sinal(v: Decimal) -> str:
+    """+27%, −52% (inteiro); zero: "na mediana"."""
+    r = arredondado(v, 0)
+    if r == 0:
+        return "na mediana"
+    return (MENOS if r < 0 else "+") + numero(abs(r)) + "%"
+
+
+def _dias(v: Decimal) -> str:
+    """ "1 dia", "31 dias" (inteiro)."""
+    r = arredondado(v, 0)
+    return "1 dia" if r == 1 else f"{numero(r)} dias"
+
+
+def itens_topo(
     d: DadosCompras,
-    s: SerieMensal,
+    serie: SerieMensal,
     lista: Sequence[Sugestao],
     efeito: EfeitoCaixa | None,
     horizonte: int,
-) -> list[Kpi]:
-    saida = []
-    atual = d.meses.get(s.atual, MesCompras(ZERO, 0))
-    if s.mediana is not None and s.mediana > 0:
-        razao = (atual.valor / s.mediana - 1) * CEM
-        contexto = (
-            f"{pct_texto(razao)} acima da mediana mensal, de {moeda(s.mediana)}"
-            if razao > 0
-            else f"{pct_texto(atual.valor / s.mediana * CEM)} da mediana mensal, de "
-            f"{moeda(s.mediana)}"
-        )
-    else:
-        contexto = "pedidos emitidos no mês, a custo"
-    saida.append(
-        Kpi(
-            rotulo=f"Comprado até {dia_mes(d.ref)}",
-            valor=brl(atual.valor),
-            contexto=contexto,
-            status=_status_mes(atual.valor, s.mediana),
-        )
+    *,
+    painel: bool,
+) -> list[dict[str, Any]]:
+    """Os cartões pequenos do topo (comprado no mês, sugestão de compra, prazo de pagamento e
+    em trânsito), como campos de `CartaoPequeno`: o painel faz `ItemVgx` e a seção Compras
+    da Visão geral, `KpiVg` (`painel=False`: com o link para o painel, o valor por extenso
+    e sem a `regra`, como ela sempre foi)."""
+    fechado = not mes_parcial(d.ref)
+    med = serie.mediana if serie.mediana is not None and serie.mediana > 0 else None
+    atual = d.meses.get(serie.atual, MesCompras(ZERO, 0)).valor
+    compacto = None if painel else False
+    destino = None if painel else TELA
+
+    def com_regra(regra: str, status: Status | None) -> str | None:
+        return regra if painel and status is not None else None
+
+    periodo = (
+        f"Compras de {nome_mes(serie.atual)}" if fechado else f"Compras de 1º a {dia_mes(d.ref)}"
     )
-    com = [x for x in lista if x.valor > 0]
-    partes = [plural(len(com), "produto", "produtos")]
-    if pg := _pagamentos(lista):
-        partes.append(pg)
-    saida.append(
-        Kpi(
-            rotulo=f"Sugestão de compra, {horizonte} dias",
-            valor=brl(sum((x.valor for x in com), ZERO)),
-            contexto="; ".join(partes),
-            status=efeito.status if efeito is not None and com else None,
-        )
+    meses_t = [*serie.meses[-(MESES_TENDENCIA - 1) :], serie.atual]
+    real_t = [q(d.meses.get(m, MesCompras(ZERO, 0)).valor, 0) for m in meses_t]
+    status_comprado = _status_mes(atual, med)
+    comprado: dict[str, Any] = {
+        "rotulo": f"Comprado em {nome_mes(serie.atual)}"
+        if fechado
+        else f"Comprado até {dia_mes(d.ref)}",
+        "valor": brl(atual, compacto=compacto),
+        "tela_destino": destino,
+    }
+    if med is not None:
+        desvio = (atual / med - 1) * CEM
+        comprado |= {
+            "curto": f"mediana {moeda(med)}",
+            "delta": _pct_sinal(desvio),
+            "delta_ruim": arredondado(desvio, 0) > 0,
+            "status": status_comprado,
+            "explicacao": (
+                f"{periodo}, contra a mediana do que a empresa comprou por mês nos últimos 12 "
+                f"meses fechados ({moeda(med)}). Ainda não há orçamento de compras: a mediana é "
+                + ("a régua." if painel else "a régua, como no painel Compras.")
+                + (
+                    " O minigráfico mostra os últimos seis meses; o último é o mês em andamento."
+                    if painel and not fechado
+                    else ""
+                )
+            ),
+            "regra": com_regra(REGRA_COMPRADO, status_comprado),
+            "tendencia": TendenciaVgx(
+                rotulos=[rotulo_eixo(m) for m in meses_t],
+                real=real_t,
+                referencia=[q(med, 0)] * len(meses_t),
+                unidade="brl",
+                casas=2,
+                nomes=NomesTendencia(real="Comprado", referencia="Mediana"),
+            ),
+        }
+    else:
+        comprado |= {
+            "curto": "pedidos emitidos, a custo",
+            "explicacao": (
+                f"{periodo}: os pedidos de compra emitidos, a preço de custo. Ainda não há meses "
+                "fechados suficientes para a mediana, a régua das compras do mês."
+            ),
+            "tendencia": TendenciaVgx(
+                rotulos=[rotulo_eixo(m) for m in meses_t],
+                real=real_t,
+                unidade="brl",
+                casas=2,
+                nomes=NomesTendencia(real="Comprado"),
+            ),
+        }
+    itens = [comprado]
+    com = [s for s in lista if s.valor > 0]
+    n = plural(len(com), "produto", "produtos")
+    status_sugestao = efeito.status if efeito is not None and com else None
+    itens.append(
+        {
+            "rotulo": "Sugestão de compra",
+            "valor": brl(sum((s.valor for s in com), ZERO), compacto=compacto),
+            "curto": f"{n}, {horizonte} dias",
+            "status": status_sugestao,
+            "explicacao": (
+                f"O que comprar para repor o mínimo dos próximos {horizonte} dias, em {n}."
+                + (
+                    " O status é o do caixa: o menor saldo dos próximos 60 dias com os "
+                    "pagamentos desses pedidos, contra o caixa mínimo."
+                    if status_sugestao is not None
+                    else ""
+                )
+                + (
+                    f" Os pagamentos vencem {pg.removeprefix('pagamentos ')}."
+                    if painel and (pg := _pagamentos(lista))
+                    else ""
+                )
+            ),
+            "regra": com_regra(REGRA_SUGESTAO, status_sugestao),
+            "tela_destino": destino,
+        }
     )
     if d.prazo_recente is not None:
-        recente = q(d.prazo_recente, 0)
-        if d.prazo_anterior is None:
-            comparacao = "nas compras dos últimos 3 meses"
-        elif q(d.prazo_anterior, 0) == recente:
-            comparacao = "igual aos 3 meses anteriores"
-        else:
-            comparacao = f"eram {numero(d.prazo_anterior)} dias nos 3 meses anteriores"
+        prazo = arredondado(d.prazo_recente, 0)
+        delta: str | None = None
+        ruim: bool | None = None
         status: Status | None = None
         if d.prazo_clientes is not None:
-            comparacao += f"; os clientes pagam em {numero(d.prazo_clientes)} dias"
+            clientes = arredondado(d.prazo_clientes, 0)
+            curto = f"recebe em {_dias(clientes)}"
+            dif = prazo - clientes
+            delta = (MENOS if dif < 0 else "+") + _dias(abs(dif))
+            ruim = d.prazo_recente < d.prazo_clientes
             status = "saudavel" if d.prazo_recente >= d.prazo_clientes else "atencao"
-        saida.append(
-            Kpi(
-                rotulo="Prazo médio de pagamento",
-                valor=Valor(valor=recente, unidade="dias"),
-                contexto=comparacao,
-                status=status,
+        else:
+            curto = "nas compras dos últimos 3 meses"
+        antes = ""
+        if painel and d.prazo_anterior is not None:
+            anterior = arredondado(d.prazo_anterior, 0)
+            antes = (
+                " Nos 3 meses anteriores, era o mesmo."
+                if anterior == prazo
+                else f" Nos 3 meses anteriores, eram {_dias(anterior)}."
             )
+        itens.append(
+            {
+                "rotulo": "Prazo de pagamento",
+                "valor": Valor(valor=prazo, unidade="dias", casas=0),
+                "curto": curto,
+                "delta": delta,
+                "delta_ruim": ruim,
+                "status": status,
+                "explicacao": (
+                    "Em quantos dias, em média, a empresa paga os fornecedores"
+                    + (
+                        ", contra o prazo em que os clientes pagam: a diferença sai do caixa."
+                        if d.prazo_clientes is not None
+                        else ", nas compras dos últimos 3 meses."
+                    )
+                    + antes
+                ),
+                "regra": com_regra(REGRA_PRAZO, status),
+                "tela_destino": destino,
+            }
         )
     if d.transito is not None:
-        saida.append(
-            Kpi(
-                rotulo="Em trânsito",
-                valor=brl(sum(d.transito.values(), ZERO)),
-                contexto="pedidos feitos e ainda não recebidos",
-            )
+        itens.append(
+            {
+                "rotulo": "Em trânsito",
+                "valor": brl(sum(d.transito.values(), ZERO), compacto=compacto),
+                "curto": "pedidos não recebidos",
+                "explicacao": (
+                    f"Pedidos de compra feitos nos últimos {DIAS_TRANSITO} dias e ainda não "
+                    "recebidos."
+                ),
+                "tela_destino": destino,
+            }
         )
-    return saida
+    # sem os None: o CartaoPequeno usa o padrão dele
+    return [{k: v for k, v in item.items() if v is not None} for item in itens]
 
 
-def apoios(d: DadosCompras, lista: Sequence[Fornecedor], s: SerieMensal) -> list[ItemValor]:
+def destaques(
+    d: DadosCompras,
+    serie: SerieMensal,
+    lista: Sequence[Sugestao],
+    efeito: EfeitoCaixa | None,
+    horizonte: int,
+) -> list[ItemVgx]:
+    return [
+        ItemVgx(padrao="vgx", **campos)
+        for campos in itens_topo(d, serie, lista, efeito, horizonte, painel=True)
+    ]
+
+
+def apoios(d: DadosCompras, lista: Sequence[Fornecedor], s: SerieMensal) -> list[ItemVgx]:
+    """A linha de números, neutra (sem status)."""
     total = sum((f.valor for f in lista), ZERO)
-    saida = [ItemValor(rotulo="Fornecedores ativos", valor=qtd(Decimal(len(lista))))]
+    saida = [
+        ItemVgx(
+            padrao="vgx",
+            rotulo="Fornecedores ativos",
+            valor=qtd(Decimal(len(lista))),
+            curto="com compra em 12 meses",
+            explicacao="Quantos fornecedores venderam para a empresa nos últimos 12 meses.",
+        )
+    ]
     if total > 0:
         topo = sum((f.valor for f in lista[:MAIORES]), ZERO) / total * CEM
-        saida.append(ItemValor(rotulo=f"{MAIORES} maiores fornecedores", valor=pct(topo, 0)))
+        saida.append(
+            ItemVgx(
+                padrao="vgx",
+                rotulo=f"{MAIORES} maiores fornecedores",
+                valor=pct(topo, 0),
+                curto="das compras de 12 meses",
+                explicacao=(
+                    f"Quanto das compras dos últimos 12 meses foi para os {MAIORES} maiores "
+                    "fornecedores. Quanto maior, mais a empresa depende deles."
+                ),
+            )
+        )
     atual = d.meses.get(s.atual)
+    fechado = not mes_parcial(d.ref)
     saida.append(
-        ItemValor(
-            rotulo=f"Pedidos de compra até {dia_mes(d.ref)}",
+        ItemVgx(
+            padrao="vgx",
+            rotulo="Pedidos de compra",
             valor=qtd(Decimal(atual.pedidos if atual else 0)),
+            curto=f"em {nome_mes(s.atual)}" if fechado else f"de 1º a {dia_mes(d.ref)}",
+            explicacao=(
+                f"Quantos pedidos de compra foram emitidos em {nome_mes(s.atual)}"
+                + ("." if fechado else f", até {dia_mes(d.ref)}.")
+            ),
         )
     )
     if s.mediana is not None:
-        saida.append(ItemValor(rotulo="Mediana mensal, 12 meses", valor=brl(s.mediana)))
+        saida.append(
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Mediana mensal",
+                valor=brl(s.mediana),
+                curto="dos 12 meses fechados",
+                explicacao=(
+                    "O valor do meio do que a empresa comprou por mês nos últimos 12 meses "
+                    "fechados: a régua das compras do mês, enquanto não há orçamento de compras."
+                ),
+            )
+        )
     return saida
 
 
@@ -1218,7 +1478,7 @@ def montar_conteudo(d: DadosCompras, pedidos: Mapping[str, str | None]) -> Conte
     ]
     return Conteudo(
         filtros=filtros,
-        kpis=kpis(d, serie, lista, efeito, horizonte),
+        destaques=destaques(d, serie, lista, efeito, horizonte),
         apoios=apoios(d, lista_forn, serie),
         cartoes=em_fileiras([c for c in cartoes if c is not None]),
     )

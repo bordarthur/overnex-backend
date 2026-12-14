@@ -50,12 +50,12 @@ def _vendas(**extra: list[object]) -> pa.Table:
 
 
 def test_modelo_pelo_prefixo() -> None:
-    assert modelo_da_tabela("f_vendas_pj") == VENDAS
+    assert modelo_da_tabela("f_vendas") == VENDAS
     assert modelo_da_tabela("f_estoque_nilo_maia") is None
 
 
 def test_colunas_do_modelo_trocam_so_as_informadas() -> None:
-    modelo = _modelo("f_vendas_pj", {"valor": "en_valortotal", "abertura": "it_grupo"})
+    modelo = _modelo("f_vendas", {"valor": "en_valortotal", "abertura": "it_grupo"})
     assert modelo.coluna_data == "en_datemicao"
     assert "en_valortotal" in modelo.colunas
     assert "en_VALTOT" not in modelo.colunas
@@ -64,7 +64,7 @@ def test_colunas_do_modelo_trocam_so_as_informadas() -> None:
 
 def test_papel_desconhecido_falha() -> None:
     with pytest.raises(ErroCarga, match="papéis desconhecidos"):
-        modelo_da_tabela("f_vendas_pj", {"vlaor": "en_valortotal"})
+        modelo_da_tabela("f_vendas", {"vlaor": "en_valortotal"})
 
 
 def test_mesmos_totais_com_os_nomes_da_pj() -> None:
@@ -83,7 +83,7 @@ def test_mesmos_totais_com_os_nomes_da_pj() -> None:
     dados = _vendas()
     pj = dados.rename_columns([nomes[c] for c in dados.column_names])
 
-    assert calcular(pj, _modelo("f_vendas_pj", COLUNAS_PJ), None) == calcular(dados, VENDAS, None)
+    assert calcular(pj, _modelo("f_vendas", COLUNAS_PJ), None) == calcular(dados, VENDAS, None)
 
 
 def test_totais_por_mes_sem_empresa() -> None:
@@ -137,7 +137,7 @@ def test_totais_por_empresa() -> None:
 
 
 def test_papeis_opcionais_aceitos_e_faturado_por_vendedor() -> None:
-    modelo = _modelo("f_vendas_pj", {"vendedor": "en_codven", "linha": "en_ramo"})
+    modelo = _modelo("f_vendas", {"vendedor": "en_codven", "linha": "en_ramo"})
     assert "faturado_vendedor" in {m.nome for m in modelo.medidas}
     # sem o papel, a medida não existe
     assert "faturado_vendedor" not in {m.nome for m in VENDAS.medidas}

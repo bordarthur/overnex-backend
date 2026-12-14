@@ -5,11 +5,12 @@ também somadas, conta só as da Distribuidora (`escopo` "Conta só a Distribuid
 números são os do painel Estoque (app/telas/paineis/estoque.py, a mesma leitura e as mesmas
 regras): o retrato de hoje, sem mês.
 
-- kpis: os 4 do painel (valor em estoque, acima do ideal, abaixo do mínimo e cobertura
-  média), no formato do cartão pequeno, sem minigráfico (o DW não guarda o estoque por mês);
+- kpis: os 4 destaques do painel (valor em estoque, acima do ideal, abaixo do mínimo e
+  cobertura média, `estoque.destaques`), com o mesmo desvio, referência, status, explicação
+  e regra, sem minigráfico (o DW não guarda o estoque por mês);
 - real × ideal por seção do cadastro (as 5 com mais estoque e "Outros"), a custo, com o
-  desvio e o status da regra do mockup (regras_m38.status_real_ideal: mais de 50% acima,
-  crítico; mais de 15% acima ou mais de 10% abaixo, atenção);
+  desvio e o status da regra comum com o painel (regras_m38.status_real_ideal: azul de 10%
+  abaixo a 15% acima, laranja fora disso; sem vermelho desde 11/12/2026);
 - saúde: as faixas do painel em três grupos (adequado, em excesso, que soma o excesso e o
   parado, e abaixo do mínimo, que soma o zerado), em valor e em produtos, com percentuais
   inteiros que somam 100.
@@ -103,7 +104,7 @@ def bloco_real_ideal(produtos: Sequence[estoque.Produto]) -> BlocoRealIdeal | No
             f"preço de custo. O ideal é {ideal_txt} pela venda média por dia dos últimos 12 "
             "meses. À direita, quanto a seção está acima ou abaixo do ideal. Azul: no ideal "
             "(até 15% acima ou 10% abaixo). Laranja: fora do ideal (mais de 15% acima ou mais "
-            "de 10% abaixo, risco de faltar). Vermelho: muito acima (mais de 50%)."
+            "de 10% abaixo, risco de faltar)."
         ),
         explicacao_simples=(
             "Cada linha é uma seção do estoque. A barra é quanto dinheiro está parado em "
@@ -112,9 +113,7 @@ def bloco_real_ideal(produtos: Sequence[estoque.Produto]) -> BlocoRealIdeal | No
         ),
         unidade="brl",
         rotulo_ideal="ideal",
-        legenda=LegendaRealIdeal(
-            saudavel="No ideal", atencao="Fora do ideal", critico="Muito acima", ideal="Ideal"
-        ),
+        legenda=LegendaRealIdeal(saudavel="No ideal", atencao="Fora do ideal", ideal="Ideal"),
         linhas=linhas,
     )
 
@@ -200,11 +199,15 @@ def montar_secao(
         KpiVg(
             rotulo=k.rotulo,
             valor=k.valor,
-            curto=k.contexto,
+            curto=k.curto,
+            delta=k.delta,
+            delta_ruim=k.delta_ruim,
             status=k.status,
+            explicacao=k.explicacao,
+            regra=k.regra,
             tela_destino="estoque",
         )
-        for k in estoque.kpis(todos, data, False)
+        for k in estoque.destaques(todos, data, False)
     ]
     real_ideal = bloco_real_ideal(todos)
     saude = bloco_saude(todos, data)

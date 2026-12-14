@@ -96,15 +96,18 @@
       }
     ]
   },
-  "destaques": [],
-  "kpis": [
+  "destaques": [
     {
       "rotulo": "Valor em estoque",
       "valor": {
         "valor": 2109896.29,
         "unidade": "brl"
       },
-      "contexto": "a custo · ideal: R$ 2,54 mi"
+      "curto": "ideal R$ 2,54 mi",
+      "delta": "−17%",
+      "deltaRuim": false,
+      "explicacao": "Quanto dinheiro está em mercadoria hoje, a preço de custo (a quantidade vezes o custo do cadastro). O ideal é a venda média por dia dos últimos 12 meses vezes os dias de estoque ideais. O desvio fica vermelho acima do ideal (dinheiro parado) ou abaixo do mínimo, metade do ideal (risco de faltar).",
+      "padrao": "vgx"
     },
     {
       "rotulo": "Acima do ideal",
@@ -112,8 +115,11 @@
         "valor": 84476.24,
         "unidade": "brl"
       },
-      "contexto": "4% do estoque, em 7 produtos",
-      "status": "saudavel"
+      "curto": "4% do estoque · 7 produtos",
+      "status": "saudavel",
+      "explicacao": "Pense no que sobra na prateleira além do que a venda pede. Soma o que passa do ideal nos produtos com mais de 1,5 vez o ideal, a custo: é dinheiro que poderia estar no caixa. A lista do dinheiro preso mostra quais são.",
+      "regra": "O que passa do ideal nos produtos em excesso, em % do estoque: saudável até 10%; atenção de 10% a 20%; crítico acima de 20%. Regra provisória: os limites vão ser ajustáveis por empresa.",
+      "padrao": "vgx"
     },
     {
       "rotulo": "Abaixo do mínimo",
@@ -123,8 +129,11 @@
         "casas": 0,
         "sufixo": "produtos"
       },
-      "contexto": "7 deles zerados",
-      "status": "atencao"
+      "curto": "7 deles zerados",
+      "status": "atencao",
+      "explicacao": "Produtos que podem faltar na prateleira: zerados ou com estoque para menos da metade dos dias ideais. Conta todos os produtos com venda, não só os principais; os principais estão em \"Críticos: comprar já\".",
+      "regra": "Produtos zerados ou com estoque para menos da metade dos dias ideais: saudável com nenhum; atenção com algum. Regra provisória: ajustável por empresa.",
+      "padrao": "vgx"
     },
     {
       "rotulo": "Cobertura média",
@@ -133,19 +142,26 @@
         "unidade": "dias",
         "casas": 0
       },
-      "contexto": "ideal da empresa: 12 dias",
-      "status": "saudavel"
+      "curto": "ideal da empresa: 12 dias",
+      "delta": "−2 dias",
+      "deltaRuim": false,
+      "status": "saudavel",
+      "explicacao": "Quantos dias a venda leva para esvaziar o estoque de hoje, se nada for comprado: o estoque dividido pela venda média por dia, a custo. O desvio compara com os dias ideais e fica vermelho acima deles (dinheiro parado) ou abaixo da metade (risco de faltar).",
+      "regra": "Dias de estoque contra os dias ideais: saudável entre o mínimo (metade do ideal) e 15% acima do ideal; atenção fora disso. Regra provisória: ajustável por empresa.",
+      "padrao": "vgx"
     }
   ],
+  "kpis": [],
   "apoios": [],
   "cartoes": [
     {
       "id": "matriz-bcg",
       "largura": 8,
       "titulo": "Matriz BCG: giro contra margem",
-      "subtitulo": "Famílias dos principais produtos (curva A do faturamento de 12 meses). Os cortes são as medianas dos produtos.",
+      "subtitulo": "Famílias dos principais produtos, 12 meses. Cortes nas medianas.",
       "nota": "1 produto sem estoque hoje fica na borda direita, como giro alto.",
-      "explicacao": "Cada bolha é uma família dos principais produtos (os que fazem 80% do faturamento de 12 meses); clique para ver os produtos dela. Para a direita, mais giro: o custo vendido por mês dividido pelo estoque de hoje a custo. Para cima, mais margem bruta. O tamanho é o faturamento de 12 meses. As linhas tracejadas são as medianas de todos os principais produtos e não mudam com os filtros. Com a Seção, só as famílias dela; com a Classe BCG, os produtos da classe. Produto sem estoque hoje fica na borda direita.",
+      "explicacao": "Pense numa vitrine: o produto que sai rápido e dá lucro merece o melhor lugar. Cada bolha é uma família dos principais produtos (80% do faturamento de 12 meses), e o tamanho é o faturamento. Para a direita, mais giro (o estoque sai mais rápido); para cima, mais margem bruta; as linhas tracejadas são as medianas e separam Estrela, Vaca leiteira, Interrogação e Abacaxi. Preocupe-se com bolha grande no Abacaxi, embaixo à esquerda: dinheiro em produto que vende pouco e rende pouco.",
+      "cabecalho": "vgx",
       "tipo": "bcg",
       "eixoX": {
         "unidade": "vezes",
@@ -505,7 +521,7 @@
             }
           ],
           "trilha": "Cortes nobres · 5 produtos",
-          "subtituloAberto": "Produtos da família Cortes nobres, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Cortes nobres, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-cortes-de-frango",
@@ -775,7 +791,7 @@
             }
           ],
           "trilha": "Cortes de frango · 4 produtos",
-          "subtituloAberto": "Produtos da família Cortes de frango, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Cortes de frango, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-cortes-dianteiros",
@@ -992,7 +1008,7 @@
             }
           ],
           "trilha": "Cortes dianteiros · 3 produtos",
-          "subtituloAberto": "Produtos da família Cortes dianteiros, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Cortes dianteiros, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-frango-inteiro",
@@ -1156,7 +1172,7 @@
             }
           ],
           "trilha": "Frango inteiro · 2 produtos",
-          "subtituloAberto": "Produtos da família Frango inteiro, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Frango inteiro, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-embutidos",
@@ -1373,7 +1389,7 @@
             }
           ],
           "trilha": "Embutidos · 3 produtos",
-          "subtituloAberto": "Produtos da família Embutidos, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Embutidos, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-cortes-suinos",
@@ -1590,7 +1606,7 @@
             }
           ],
           "trilha": "Cortes suínos · 3 produtos",
-          "subtituloAberto": "Produtos da família Cortes suínos, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Cortes suínos, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-frios-e-laticinios",
@@ -1807,7 +1823,7 @@
             }
           ],
           "trilha": "Frios e laticínios · 3 produtos",
-          "subtituloAberto": "Produtos da família Frios e laticínios, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Frios e laticínios, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-moidas",
@@ -1971,7 +1987,7 @@
             }
           ],
           "trilha": "Moídas · 2 produtos",
-          "subtituloAberto": "Produtos da família Moídas, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Moídas, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-congelados",
@@ -2135,7 +2151,7 @@
             }
           ],
           "trilha": "Congelados · 2 produtos",
-          "subtituloAberto": "Produtos da família Congelados, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Congelados, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-bacon-e-defumados",
@@ -2299,7 +2315,7 @@
             }
           ],
           "trilha": "Bacon e defumados · 2 produtos",
-          "subtituloAberto": "Produtos da família Bacon e defumados, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Bacon e defumados, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-empanados",
@@ -2463,7 +2479,7 @@
             }
           ],
           "trilha": "Empanados · 2 produtos",
-          "subtituloAberto": "Produtos da família Empanados, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Empanados, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-pescados",
@@ -2627,7 +2643,7 @@
             }
           ],
           "trilha": "Pescados · 2 produtos",
-          "subtituloAberto": "Produtos da família Pescados, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Pescados, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-temperos-e-carvao",
@@ -2791,7 +2807,7 @@
             }
           ],
           "trilha": "Temperos e carvão · 2 produtos",
-          "subtituloAberto": "Produtos da família Temperos e carvão, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Temperos e carvão, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-miudos",
@@ -2955,7 +2971,7 @@
             }
           ],
           "trilha": "Miúdos · 2 produtos",
-          "subtituloAberto": "Produtos da família Miúdos, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Miúdos, 12 meses. Cortes nas mesmas medianas."
         },
         {
           "id": "familia-bebidas",
@@ -3066,7 +3082,7 @@
             }
           ],
           "trilha": "Bebidas · 1 produto",
-          "subtituloAberto": "Produtos da família Bebidas, 12 meses. Os cortes continuam nas medianas do recorte."
+          "subtituloAberto": "Produtos da família Bebidas, 12 meses. Cortes nas mesmas medianas."
         }
       ],
       "trilha": "15 famílias · 38 principais produtos · clique numa bolha para abrir",
@@ -3077,7 +3093,9 @@
       "largura": 4,
       "titulo": "O que fazer em cada quadrante",
       "subtitulo": "Principais produtos, 12 meses. Clique para filtrar a matriz.",
-      "explicacao": "Quantos dos principais produtos caem em cada quadrante, quanto faturaram em 12 meses e quanto têm em estoque hoje, a custo. Respeita o filtro de seção. O estoque fica vermelho quando os Abacaxis passam de 20% do estoque ou quando alguma Estrela está abaixo do mínimo (menos da metade dos dias ideais de cobertura).",
+      "status": "critico",
+      "explicacao": "É a lista de tarefas da matriz: cada quadrante com o que fazer com ele. Conta os principais produtos, quanto faturaram em 12 meses e quanto têm em estoque hoje, a custo. O estoque fica em vermelho quando os Abacaxis passam de 20% do estoque ou quando alguma Estrela está abaixo do mínimo (pode faltar o que mais vende). Clique num quadrante para ver só os produtos dele na matriz.",
+      "cabecalho": "vgx",
       "tipo": "acoes-bcg",
       "itens": [
         {
@@ -3211,26 +3229,23 @@
       "id": "real-ideal",
       "largura": 7,
       "titulo": "Estoque real contra ideal",
-      "subtitulo": "Por seção, do maior desvio para o menor. Clique para abrir as famílias e os produtos.",
+      "subtitulo": "Por seção, do maior desvio para o menor. Clique para abrir.",
       "legenda": [
         {
-          "nome": "Até o ideal",
+          "nome": "Na faixa ideal",
           "marca": "quadrado-saudavel"
         },
         {
-          "nome": "Até 1,5× o ideal",
+          "nome": "Excesso ou falta",
           "marca": "quadrado-atencao"
-        },
-        {
-          "nome": "Mais de 1,5× ou abaixo do mínimo",
-          "marca": "quadrado-critico"
         },
         {
           "nome": "Ideal",
           "marca": "traco"
         }
       ],
-      "explicacao": "A barra é o estoque de hoje, a custo. O traço preto é o ideal: a venda média por dia (custo vendido em 12 meses ÷ 365) vezes os dias de estoque ideais da empresa. Azul até o ideal; laranja até 1,5 vez o ideal; vermelho acima disso ou abaixo do mínimo (metade do ideal). Quando tudo na linha é vendido a peso, os quilos em estoque vêm embaixo do valor.",
+      "explicacao": "Pense numa despensa: o traço preto é quanto deveria ter para os dias ideais de venda, e a barra é quanto há hoje, a custo. Laranja é risco de faltar ou dinheiro parado: preocupe-se com as linhas laranja do topo, as de maior desvio, e clique para ver as famílias e os produtos. Seção e família: azul de 10% abaixo a 15% acima do ideal; laranja fora disso. Produto: azul entre o mínimo (metade do ideal) e 1,5 vez o ideal; laranja zerado, abaixo do mínimo ou acima de 1,5 vez. Regra provisória: ajustável por empresa.",
+      "cabecalho": "vgx",
       "tipo": "real-ideal",
       "escala": {
         "unidade": "brl"
@@ -3261,7 +3276,7 @@
                   "real": 29166.67,
                   "ideal": 18410.96,
                   "diferenca": "+R$ 11 mil · 1,6×",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 },
                 {
@@ -3271,7 +3286,7 @@
                   "real": 28508.77,
                   "ideal": 21369.86,
                   "diferenca": "+R$ 7 mil · 1,3×",
-                  "status": "atencao",
+                  "status": "saudavel",
                   "itens": null
                 }
               ],
@@ -3284,7 +3299,7 @@
               "real": 59134.92,
               "ideal": 67989.04,
               "diferenca": "−R$ 9 mil · 0,9×",
-              "status": "saudavel",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1033",
@@ -3316,7 +3331,7 @@
               "real": 22283.14,
               "ideal": 32235.62,
               "diferenca": "−R$ 10 mil · 0,7×",
-              "status": "saudavel",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1037",
@@ -3348,7 +3363,7 @@
               "real": 10833.33,
               "ideal": 25643.84,
               "diferenca": "abaixo do mínimo",
-              "status": "critico",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1038",
@@ -3357,7 +3372,7 @@
                   "real": 10833.33,
                   "ideal": 25643.84,
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 }
               ],
@@ -3370,7 +3385,7 @@
               "real": 78751.75,
               "ideal": 137095.89,
               "diferenca": "−R$ 58 mil · 0,6×",
-              "status": "saudavel",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1030",
@@ -3412,7 +3427,7 @@
               "real": 339066.66,
               "ideal": 110672.88,
               "diferenca": "+R$ 228 mil · 3,1×",
-              "status": "critico",
+              "status": "atencao",
               "outros": true,
               "itens": null
             }
@@ -3427,7 +3442,7 @@
           "ideal": 456371.51,
           "quantidade": "20.256 kg",
           "diferenca": "−R$ 92 mil · 0,8×",
-          "status": "saudavel",
+          "status": "atencao",
           "itens": [
             {
               "id": "familia-bacon-e-defumados",
@@ -3437,7 +3452,7 @@
               "ideal": 48493.15,
               "quantidade": "2.822 kg",
               "diferenca": "+R$ 2 mil · 1,0×",
-              "status": "atencao",
+              "status": "saudavel",
               "itens": [
                 {
                   "id": "1020",
@@ -3447,7 +3462,7 @@
                   "ideal": 19890.41,
                   "quantidade": "1.273 kg",
                   "diferenca": "+R$ 3 mil · 1,2×",
-                  "status": "atencao",
+                  "status": "saudavel",
                   "itens": null
                 },
                 {
@@ -3472,7 +3487,7 @@
               "ideal": 153468.49,
               "quantidade": "5.504 kg",
               "diferenca": "−R$ 54 mil · 0,6×",
-              "status": "saudavel",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1015",
@@ -3518,7 +3533,7 @@
               "ideal": 165830.14,
               "quantidade": "4.623 kg",
               "diferenca": "−R$ 83 mil · 0,5×",
-              "status": "saudavel",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1017",
@@ -3539,7 +3554,7 @@
                   "ideal": 47342.47,
                   "quantidade": "1.130 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 },
                 {
@@ -3550,7 +3565,7 @@
                   "ideal": 68350.68,
                   "quantidade": "1.851 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 }
               ],
@@ -3579,7 +3594,7 @@
           "ideal": 1072316.71,
           "quantidade": "25.794 kg",
           "diferenca": "−R$ 247 mil · 0,8×",
-          "status": "saudavel",
+          "status": "atencao",
           "itens": [
             {
               "id": "familia-miudos",
@@ -3599,7 +3614,7 @@
                   "ideal": 17260.27,
                   "quantidade": "760 kg",
                   "diferenca": "+R$ 7 mil · 1,4×",
-                  "status": "atencao",
+                  "status": "saudavel",
                   "itens": null
                 },
                 {
@@ -3610,7 +3625,7 @@
                   "ideal": 23079.45,
                   "quantidade": "871 kg",
                   "diferenca": "+R$ 5 mil · 1,2×",
-                  "status": "atencao",
+                  "status": "saudavel",
                   "itens": null
                 }
               ],
@@ -3624,7 +3639,7 @@
               "ideal": 113950.68,
               "quantidade": "1.298 kg",
               "diferenca": "abaixo do mínimo",
-              "status": "critico",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1010",
@@ -3634,7 +3649,7 @@
                   "ideal": 54969.86,
                   "quantidade": "640 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 },
                 {
@@ -3645,7 +3660,7 @@
                   "ideal": 58980.82,
                   "quantidade": "658 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 }
               ],
@@ -3659,7 +3674,7 @@
               "ideal": 222706.85,
               "quantidade": "3.269 kg",
               "diferenca": "abaixo do mínimo",
-              "status": "critico",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1008",
@@ -3680,7 +3695,7 @@
                   "ideal": 75419.18,
                   "quantidade": "1.106 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 },
                 {
@@ -3691,7 +3706,7 @@
                   "ideal": 93600.0,
                   "quantidade": "1.196 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 }
               ],
@@ -3705,7 +3720,7 @@
               "ideal": 474180.82,
               "quantidade": "6.264 kg",
               "diferenca": "abaixo do mínimo",
-              "status": "critico",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1005",
@@ -3748,7 +3763,7 @@
                   "ideal": 109413.7,
                   "quantidade": "1.548 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 },
                 {
@@ -3759,7 +3774,7 @@
                   "ideal": 138608.22,
                   "quantidade": "0 kg",
                   "diferenca": "zerado",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 }
               ],
@@ -3773,7 +3788,7 @@
               "ideal": 221138.63,
               "quantidade": "13.333 kg",
               "diferenca": "+R$ 206 mil · 1,9×",
-              "status": "critico",
+              "status": "atencao",
               "outros": true,
               "itens": null
             }
@@ -3788,7 +3803,7 @@
           "ideal": 602498.63,
           "quantidade": "32.012 kg",
           "diferenca": "−R$ 250 mil · 0,6×",
-          "status": "saudavel",
+          "status": "atencao",
           "itens": [
             {
               "id": "familia-empanados",
@@ -3798,7 +3813,7 @@
               "ideal": 43989.04,
               "quantidade": "4.576 kg",
               "diferenca": "+R$ 6 mil · 1,1×",
-              "status": "atencao",
+              "status": "saudavel",
               "itens": [
                 {
                   "id": "1028",
@@ -3808,7 +3823,7 @@
                   "ideal": 18345.21,
                   "quantidade": "2.114 kg",
                   "diferenca": "+R$ 5 mil · 1,3×",
-                  "status": "atencao",
+                  "status": "saudavel",
                   "itens": null
                 },
                 {
@@ -3819,7 +3834,7 @@
                   "ideal": 25643.84,
                   "quantidade": "2.462 kg",
                   "diferenca": "+R$ 1 mil · 1,1×",
-                  "status": "atencao",
+                  "status": "saudavel",
                   "itens": null
                 }
               ],
@@ -3833,7 +3848,7 @@
               "ideal": 240263.01,
               "quantidade": "11.948 kg",
               "diferenca": "−R$ 109 mil · 0,5×",
-              "status": "saudavel",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1026",
@@ -3865,7 +3880,7 @@
                   "ideal": 72460.27,
                   "quantidade": "3.036 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 },
                 {
@@ -3890,7 +3905,7 @@
               "ideal": 229873.97,
               "quantidade": "7.257 kg",
               "diferenca": "abaixo do mínimo",
-              "status": "critico",
+              "status": "atencao",
               "itens": [
                 {
                   "id": "1022",
@@ -3900,7 +3915,7 @@
                   "ideal": 78904.11,
                   "quantidade": "2.797 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 },
                 {
@@ -3911,7 +3926,7 @@
                   "ideal": 150969.86,
                   "quantidade": "4.460 kg",
                   "diferenca": "abaixo do mínimo",
-                  "status": "critico",
+                  "status": "atencao",
                   "itens": null
                 }
               ],
@@ -3925,7 +3940,7 @@
               "ideal": 88372.6,
               "quantidade": "8.230 kg",
               "diferenca": "+R$ 2 mil · 1,0×",
-              "status": "atencao",
+              "status": "saudavel",
               "outros": true,
               "itens": null
             }
@@ -3940,7 +3955,8 @@
       "largura": 5,
       "titulo": "Saúde do estoque",
       "subtitulo": "Onde está cada real e cada produto",
-      "explicacao": "Zerado: sem saldo. Abaixo do mínimo: cobertura abaixo de metade dos dias ideais. Ideal: entre o mínimo e 1,5 vez o ideal. Excesso: acima de 1,5 vez o ideal. Parado: 90 dias ou mais sem venda. Conta todos os produtos com estoque ou venda, não só os principais.",
+      "explicacao": "Pense no estoque como uma prateleira dividida em três: o que falta, o que está no ponto e o que sobra. A barra de cima pesa pelo dinheiro e a de baixo conta os produtos com estoque ou venda, não só os principais. Vermelho é falta (zerado ou abaixo do mínimo, metade do ideal); azul está no ponto; laranja é sobra (acima de 1,5 vez o ideal, ou parado há 90 dias ou mais, no tom mais escuro). Preocupe-se quando o vermelho cresce nos produtos ou o laranja no dinheiro.",
+      "cabecalho": "vgx",
       "tipo": "saude-estoque",
       "barras": [
         {
@@ -4020,7 +4036,7 @@
             {
               "id": "abaixo",
               "rotulo": "Abaixo do mínimo",
-              "sub": "cobertura abaixo de metade do ideal",
+              "sub": "menos da metade do ideal",
               "estilo": "critico-claro",
               "produtos": {
                 "valor": 11.0,
@@ -4099,9 +4115,10 @@
       "id": "criticos",
       "largura": 12,
       "titulo": "Críticos: comprar já",
-      "subtitulo": "Principais produtos zerados ou abaixo do mínimo, contando o que já está em trânsito",
+      "subtitulo": "Principais produtos zerados ou abaixo do mínimo",
       "nota": "Em trânsito: o DW ainda não tem os pedidos de compra sem recebimento.",
-      "explicacao": "Os principais produtos (curva A do faturamento) com cobertura abaixo de metade dos dias ideais. O em trânsito são os pedidos de compra ainda sem recebimento; a segunda linha diz para quantos dias de cobertura o produto vai quando eles chegarem.",
+      "explicacao": "É a lista de compras urgentes: os principais produtos (os que fazem 80% do faturamento) sem estoque ou com estoque para menos da metade dos dias ideais. Os zerados vêm primeiro, depois a menor cobertura, que diz para quantos dias de venda o estoque de hoje dá. Vermelho é zerado; laranja, abaixo do mínimo. Preocupe-se com qualquer zerado: é venda perdida; em Compras está quanto pedir.",
+      "cabecalho": "vgx",
       "tipo": "tabela",
       "colunas": [
         {
@@ -4144,7 +4161,7 @@
           "celulas": [
             {
               "valor": "Picanha",
-              "sub": "Cortes nobres · Bovinos",
+              "sub": "zerado · Cortes nobres",
               "ordem": "Picanha"
             },
             {
@@ -4176,7 +4193,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 0.0
             },
@@ -4202,7 +4218,7 @@
           "celulas": [
             {
               "valor": "Frango congelado",
-              "sub": "Frango inteiro · Aves",
+              "sub": "abaixo do mínimo · Frango inteiro",
               "ordem": "Frango congelado"
             },
             {
@@ -4234,7 +4250,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 3.8996
             },
@@ -4260,7 +4275,7 @@
           "celulas": [
             {
               "valor": "Patinho moído",
-              "sub": "Moídas · Bovinos",
+              "sub": "abaixo do mínimo · Moídas",
               "ordem": "Patinho moído"
             },
             {
@@ -4292,7 +4307,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 4.284
             },
@@ -4318,7 +4332,7 @@
           "celulas": [
             {
               "valor": "Carne moída de 2ª",
-              "sub": "Moídas · Bovinos",
+              "sub": "abaixo do mínimo · Moídas",
               "ordem": "Carne moída de 2ª"
             },
             {
@@ -4350,7 +4364,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 4.473
             },
@@ -4376,7 +4389,7 @@
           "celulas": [
             {
               "valor": "Frango resfriado",
-              "sub": "Frango inteiro · Aves",
+              "sub": "abaixo do mínimo · Frango inteiro",
               "ordem": "Frango resfriado"
             },
             {
@@ -4408,7 +4421,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 4.6795
             },
@@ -4434,7 +4446,7 @@
           "celulas": [
             {
               "valor": "Acém",
-              "sub": "Cortes dianteiros · Bovinos",
+              "sub": "abaixo do mínimo · Cortes dianteiros",
               "ordem": "Acém"
             },
             {
@@ -4466,7 +4478,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 4.9059
             },
@@ -4492,7 +4503,7 @@
           "celulas": [
             {
               "valor": "Refrigerante 2 l",
-              "sub": "Bebidas · Mercearia",
+              "sub": "abaixo do mínimo · Bebidas",
               "ordem": "Refrigerante 2 l"
             },
             {
@@ -4523,7 +4534,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 5.0694
             },
@@ -4549,7 +4559,7 @@
           "celulas": [
             {
               "valor": "Salsicha",
-              "sub": "Embutidos · Suínos",
+              "sub": "abaixo do mínimo · Embutidos",
               "ordem": "Salsicha"
             },
             {
@@ -4581,7 +4591,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 5.1554
             },
@@ -4607,7 +4616,7 @@
           "celulas": [
             {
               "valor": "Contrafilé",
-              "sub": "Cortes nobres · Bovinos",
+              "sub": "abaixo do mínimo · Cortes nobres",
               "ordem": "Contrafilé"
             },
             {
@@ -4639,7 +4648,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 5.4315
             },
@@ -4665,7 +4673,7 @@
           "celulas": [
             {
               "valor": "Coxa e sobrecoxa",
-              "sub": "Cortes de frango · Aves",
+              "sub": "abaixo do mínimo · Cortes de frango",
               "ordem": "Coxa e sobrecoxa"
             },
             {
@@ -4697,7 +4705,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 5.5303
             },
@@ -4723,7 +4730,7 @@
           "celulas": [
             {
               "valor": "Paleta",
-              "sub": "Cortes dianteiros · Bovinos",
+              "sub": "abaixo do mínimo · Cortes dianteiros",
               "ordem": "Paleta"
             },
             {
@@ -4755,7 +4762,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 5.6327
             },
@@ -4781,7 +4787,7 @@
           "celulas": [
             {
               "valor": "Linguiça toscana",
-              "sub": "Embutidos · Suínos",
+              "sub": "abaixo do mínimo · Embutidos",
               "ordem": "Linguiça toscana"
             },
             {
@@ -4813,7 +4819,6 @@
                 "casas": 1
               },
               "sub": "mínimo 6 · ideal 12",
-              "tom": "critico",
               "negrito": true,
               "ordem": 5.8494
             },
@@ -4839,6 +4844,13 @@
       "vazio": "Nenhum produto crítico neste recorte.",
       "rodape": [
         {
+          "texto": "12 principais produtos para comprar já",
+          "destaque": true
+        },
+        {
+          "texto": ", 1 zerado. "
+        },
+        {
           "texto": "Mais 6 produtos abaixo do mínimo fora dos principais "
         },
         {
@@ -4855,7 +4867,8 @@
       "largura": 12,
       "titulo": "Excesso e parados: o dinheiro preso",
       "subtitulo": "Valor acima do ideal e produtos sem venda há 90 dias ou mais",
-      "explicacao": "Excesso: principal produto com mais de 1,5 vez o ideal; o dinheiro preso é o que passa do ideal, em reais a custo. Parado: produto com estoque e sem venda há 90 dias ou mais (vale o estoque inteiro). A ação sai da Classe BCG do produto.",
+      "explicacao": "Pense no dinheiro que ficou na prateleira em vez de no caixa. Excesso: principal produto com mais de 1,5 vez o ideal; conta só o que passa do ideal. Parado: produto com estoque e sem venda há 90 dias ou mais; conta o estoque inteiro, na barra laranja mais escura. A ação sugerida sai da Classe BCG do produto; comece pelos maiores valores, no topo.",
+      "cabecalho": "vgx",
       "tipo": "tabela",
       "colunas": [
         {
@@ -4893,7 +4906,7 @@
           "celulas": [
             {
               "valor": "Charque ponta de agulha",
-              "sub": "fora dos principais · Bovinos",
+              "sub": "parado · fora dos principais",
               "ordem": "Charque ponta de agulha"
             },
             {
@@ -4940,7 +4953,7 @@
           "celulas": [
             {
               "valor": "Queijo coalho em barra",
-              "sub": "fora dos principais · Mercearia",
+              "sub": "parado · fora dos principais",
               "ordem": "Queijo coalho em barra"
             },
             {
@@ -4986,7 +4999,7 @@
           "celulas": [
             {
               "valor": "Kani-kama",
-              "sub": "fora dos principais · Mercearia",
+              "sub": "parado · fora dos principais",
               "ordem": "Kani-kama"
             },
             {
@@ -5028,7 +5041,7 @@
           "celulas": [
             {
               "valor": "Paio",
-              "sub": "fora dos principais · Suínos",
+              "sub": "parado · fora dos principais",
               "ordem": "Paio"
             },
             {
@@ -5075,7 +5088,7 @@
           "celulas": [
             {
               "valor": "Merluza",
-              "sub": "Pescados · Mercearia",
+              "sub": "excesso · Pescados",
               "ordem": "Merluza"
             },
             {
@@ -5121,14 +5134,11 @@
       "limite": 10,
       "rodape": [
         {
-          "texto": "5 produtos somam "
-        },
-        {
-          "texto": "R$ 478 mil",
+          "texto": "R$ 478 mil presos em 5 produtos",
           "destaque": true
         },
         {
-          "texto": " presos. Mais 6 produtos com excesso fora dos principais: R$ 74 mil."
+          "texto": ". Mais 6 produtos com excesso fora dos principais: R$ 74 mil."
         }
       ]
     }

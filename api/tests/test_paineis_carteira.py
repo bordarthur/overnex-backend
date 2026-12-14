@@ -16,6 +16,7 @@ from app.seguranca.auth import UsuarioToken
 from app.telas import preleitura
 from app.telas.moldura import Cliente as ClienteMoldura
 from app.telas.moldura import MesComDados, UltimaCarga
+from app.telas.padrao import ItemVgx
 from app.telas.paineis import carteira
 from app.telas.paineis import router as paineis
 from app.telas.paineis.carteira import (
@@ -45,7 +46,12 @@ from app.telas.paineis.carteira import (
     tabela_retencao,
     um_ano_antes,
 )
-from app.telas.paineis.contrato import CartaoLista, CartaoTabela, PainelPayload
+from app.telas.paineis.contrato import (
+    CartaoBarrasHorizontais,
+    CartaoLista,
+    CartaoTabela,
+    PainelPayload,
+)
 from app.telas.preleitura import Inicio
 from app.telas.visao_geral.texto import moeda
 
@@ -226,7 +232,7 @@ def test_meses_validos_comecam_90_dias_depois_da_primeira_venda() -> None:
     assert meses_validos(None, REF) == []
 
 
-def test_entra_sai_com_a_chamada_da_sequencia_negativa() -> None:
+def test_entra_sai_com_a_leitura_da_sequencia_negativa() -> None:
     validos = [date(2026, m, 1) for m in range(1, 10)]
     ev = Eventos(
         entradas=[("x", date(2026, 9, 2))],
@@ -240,12 +246,15 @@ def test_entra_sai_com_a_chamada_da_sequencia_negativa() -> None:
         ("ago-26", 0, 2, -2),
         ("set-26", 1, 3, -2),
     ]
-    assert cartao.chamada is not None
-    assert cartao.chamada.status == "atencao"
-    assert _texto(cartao.chamada.texto) == (
+    # padrão M3.8: o status só no sinal do cartão e a leitura no rodapé, sem a chamada
+    assert (cartao.cabecalho, cartao.status, cartao.chamada) == ("vgx", "atencao", None)
+    assert _texto(cartao.rodape) == (
         "Desde agosto saem mais clientes do que entram. Em setembro saíram 3 e entraram 1: "
         "saldo de −2."
     )
+    assert [t.texto for t in cartao.rodape or [] if t.destaque] == [
+        "saem mais clientes do que entram"
+    ]
 
 
 def _cliente(codigo: str, ciclo: int, sem: int, valor: int = 1200) -> Cliente:
@@ -273,10 +282,10 @@ def test_sem_comprar_ligar_hoje_primeiro_e_so_ativos() -> None:
     assert hoje.celulas[2].fundo == "critico"
     assert semana.celulas[4].pill is not None
     assert semana.celulas[4].pill.rotulo == "Esta semana"  # type: ignore[union-attr]
-    assert cartao.chamada is not None
-    assert cartao.chamada.status == "critico"
+    # alguém para ligar hoje: o sinal do cartão é crítico; a leitura vai na nota
+    assert (cartao.status, cartao.chamada) == ("critico", None)
     soma = clientes[0].compra_mensal + clientes[1].compra_mensal
-    assert _texto(cartao.chamada.texto) == (
+    assert cartao.nota == (
         f"2 clientes que compravam {moeda(soma)} por mês estão parados há 2 vezes o próprio "
         "ciclo ou mais. 1 pede ligação hoje."
     )
@@ -286,6 +295,13 @@ def test_sem_comprar_ligar_hoje_primeiro_e_so_ativos() -> None:
     assert len(grupos) == 12
     assert grupos[-1].titulo == "outubro de 2026 (até 12/10)"
     assert grupos[-2].barras[0].estilo == "serie"
+    # abaixo da metade da média: laranja, nunca vermelho (barra contra a referência)
+    assert grupos[-1].barras[0].estilo == "atencao"
+    assert [i.nome for i in hoje.abre.legenda or []] == [
+        "Compras do mês",
+        "Abaixo de meia média",
+        "Compra média por mês",
+    ]
     assert hoje.abre.subtitulo == (
         "Fortaleza · vendedor Ana Lima · compra a cada 10 dias · outubro até 12/10"
     )
@@ -328,11 +344,13 @@ def test_retencao_por_safra_contra_a_media_da_idade() -> None:
     cartao = tabela_retencao(linhas)
     assert isinstance(cartao, CartaoTabela)
     assert [c.rotulo for c in cartao.colunas] == ["Safra", "Entraram", "M1", "M2"]
+    # a legenda só com as cores que aparecem
+    assert [i.nome for i in cartao.legenda or []] == ["Na média ou acima", "Mais de 4 p.p. abaixo"]
     jan, fev = cartao.linhas
     # M1 de janeiro: 50% contra a média de 75%
     assert [c.fundo for c in jan.celulas[2:]] == ["critico", "saudavel"]
     assert fev.celulas[3].valor is None
-    assert cartao.nota is None
+    assert (cartao.nota, cartao.rodape) == (None, None)
     # as safras ficam em sequência: o cabeçalho não ordena
     assert cartao.ordenar is False
 
@@ -355,7 +373,28 @@ def test_ativos_compara_as_safras_antigas_com_as_recentes() -> None:
     antigas, recentes = grafico.series  # type: ignore[union-attr]
     assert antigas.valores == [50, 50, 0, 0, 0, None]
     assert recentes.valores == [50, 50, 0, None, None, None]
-    assert cartao.chamada is None
+    assert (cartao.rodape, cartao.status) == (None, None)
+
+
+def test_ativos_com_as_safras_recentes_abaixo_no_3o_mes() -> None:
+    def compras(*dias: date) -> dict[date, MesCliente]:
+        return {d.replace(day=1): MesCliente(D(1), d, d) for d in dias}
+
+    # as antigas seguem comprando; as recentes param logo
+    historico = {
+        "a": compras(date(2026, 1, 10), date(2026, 3, 10), date(2026, 4, 10)),
+        "b": compras(date(2026, 2, 10), date(2026, 4, 10), date(2026, 5, 10)),
+        "c": compras(date(2026, 3, 5)),
+        "d": compras(date(2026, 4, 2)),
+    }
+    lista = [Safra(date(2026, m, 1), (x,)) for m, x in zip((1, 2, 3, 4), "abcd", strict=True)]
+    cartao = grafico_ativos(lista, historico, date(2026, 8, 31))
+    assert cartao is not None
+    assert cartao.status == "atencao"
+    assert _texto(cartao.rodape) == (
+        "As safras recentes ficam menos: no 3º mês, 0% das de março a abril seguiam ativas, "
+        "contra 100% das de janeiro a fevereiro."
+    )
 
 
 def test_presenca_por_cidade_com_a_nota_dos_sem_cidade() -> None:
@@ -409,13 +448,14 @@ def test_devolucoes_contra_as_compras_do_cliente_e_o_motivo_que_mais_aparece() -
     # cliente sem venda nos 3 meses: sem percentual
     assert nove.celulas[2].valor == "—"
     assert dois.chaves == {"motivo": "avaria-no-transporte", "vendedor": "bruno"}
-    assert cartao.chamada is not None
-    assert _texto(cartao.chamada.texto) == (
+    # a leitura (era a chamada) e o total da empresa, que conta também a devolução sem
+    # cliente, na nota
+    assert cartao.chamada is None
+    assert cartao.nota == (
         "Avaria no transporte é o motivo principal de 2 dos 3 clientes que mais devolveram: "
-        "R$ 3,1 mil em 3 meses."
+        "R$ 3,1 mil em 3 meses. Devoluções da empresa nos últimos 3 meses: R$ 4 mil, 2,0% das "
+        "vendas."
     )
-    # o total da empresa conta também a devolução sem cliente
-    assert cartao.nota == "Devoluções da empresa nos últimos 3 meses: R$ 4 mil, 2,0% das vendas."
 
 
 def test_referencia_e_a_carga_ou_o_fim_do_mes_fechado() -> None:
@@ -441,12 +481,38 @@ def test_painel_inteiro_com_a_carteira_ficticia() -> None:
     ]
     # os pares da grade: 7 + 5
     assert [c.largura for c in conteudo.cartoes] == [12, 12, 12, 7, 5, 7, 5, 12, 12]
-    assert [k.rotulo for k in conteudo.kpis] == [
-        "Clientes ativos",
-        "Valiosos em risco",
-        "Campeões",
-        "Hibernando ou perdidos",
+    # o topo no padrão M3.8: 4 cartões pequenos, sem os kpis antigos
+    assert conteudo.kpis == []
+    assert [(i.rotulo, i.status) for i in conteudo.destaques] == [
+        ("Clientes ativos", "atencao"),
+        ("Valiosos em risco", "critico"),
+        ("Campeões", None),
+        ("Hibernando ou perdidos", None),
     ]
+    for item in conteudo.destaques:
+        assert isinstance(item, ItemVgx)
+        assert len(item.rotulo) <= 24
+        assert len(f"{item.delta or ''} {item.curto or ''}") <= 34
+        assert item.explicacao
+        # regra só onde há status
+        assert (item.regra is not None) == (item.status is not None)
+    ativos = conteudo.destaques[0]
+    assert isinstance(ativos, ItemVgx)
+    assert (ativos.delta, ativos.delta_ruim, ativos.curto) == ("−1", True, "em 30/09 eram 49")
+    assert ativos.tendencia is not None
+    assert ativos.tendencia.rotulos == ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"]
+    assert ativos.tendencia.real[-1] == ativos.valor.valor  # type: ignore[union-attr]
+    # todos os cartões no cabeçalho do padrão, com a explicação e sem a caixa colorida
+    for c in conteudo.cartoes:
+        assert (c.cabecalho, c.chamada) == ("vgx", None)
+        assert c.explicacao
+        assert len(c.titulo) <= (34 if c.largura <= 5 else 48 if c.largura <= 8 else 72)
+        assert c.subtitulo is None or len(c.subtitulo) <= 90
+        assert all(len(i.nome) <= 22 for i in c.legenda or [])
+    # barras sem vermelho no tempo sem comprar
+    inatividade = next(c for c in conteudo.cartoes if c.id == "inatividade")
+    assert isinstance(inatividade, CartaoBarrasHorizontais)
+    assert [i.status for i in inatividade.itens] == ["atencao", "atencao", None, None]
     rfv = conteudo.cartoes[0]
     # a grade conta todos os clientes da análise
     total = sum(q.clientes.valor for linha in rfv.grade for q in linha)  # type: ignore[union-attr]
@@ -569,10 +635,10 @@ def test_rota_monta_a_carteira_com_o_escopo(client: TestClient, estado: dict[str
     assert [(f.id, f.cartao, f.padrao) for f in corpo.filtros] == [
         ("retencao", "retencao", "safra")
     ]
-    # o "i" só nos cartões em que o texto do front bate com a regra
-    com_i = {c.id for c in corpo.cartoes if c.explicacao}
-    assert "matriz-rfv" in com_i
-    assert {"entraram-sairam", "retencao"}.isdisjoint(com_i)
+    # padrão M3.8: todos os cartões com o "i"
+    assert all(c.explicacao for c in corpo.cartoes)
+    assert corpo.kpis == []
+    assert len(corpo.destaques) == 4
 
 
 def test_mes_fechado_termina_no_ultimo_dia(client: TestClient, estado: dict[str, Any]) -> None:

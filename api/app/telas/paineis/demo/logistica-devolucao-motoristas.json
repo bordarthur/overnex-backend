@@ -4,9 +4,10 @@
     "tipo": "tabela",
     "variante": "compacta",
     "largura": 7,
+    "cabecalho": "vgx",
     "titulo": "Onde mais volta",
-    "explicacao": "Valor devolvido nas entregas ÷ faturamento entregue no período. Âmbar a partir de 1%; vermelho a partir de 2%. Média da empresa: 1,2%.",
     "subtitulo": "Os 5 motoristas com mais devolução sobre o entregue, últimos 30 dias",
+    "explicacao": "Pense numa sacola que volta da casa do cliente: aqui estão as rotas, ou os motoristas pela chave Ver, em que isso mais acontece. A porcentagem é o valor devolvido sobre o faturamento entregue nos últimos 30 dias; a média da empresa é 1,2%. Em laranja, de 1% a 2%; em vermelho, a partir de 2%. Preocupe-se com quem fica no vermelho mês após mês e confira o motivo principal.",
     "colunas": [
       {
         "rotulo": "Motorista",
@@ -19,7 +20,7 @@
         "rotulo": "% do entregue"
       },
       {
-        "rotulo": "Entregas com devolução",
+        "rotulo": "Com devolução",
         "ocultarNoCelular": true
       },
       {

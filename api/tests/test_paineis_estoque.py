@@ -230,10 +230,7 @@ def test_classe_mostra_os_produtos_dela_sem_abrir() -> None:
     )
     assert all(p.rotular and not p.apagado for p in estrelas.pontos)
     assert estrelas.trilha == "3 produtos Estrela"
-    assert estrelas.subtitulo == (
-        "Só os produtos Estrela, 12 meses. Para voltar às famílias, toque de novo no "
-        "quadrante escolhido."
-    )
+    assert estrelas.subtitulo == "Só os produtos Estrela, 12 meses. Toque no quadrante para voltar."
     # a nota só com um produto sem estoque entre os mostrados
     assert estrelas.nota == "1 produto sem estoque hoje fica na borda direita, como giro alto."
     abacaxis, _ = _bcg(lista, classe=ABACAXI)
@@ -284,6 +281,8 @@ def test_acoes_respeitam_a_secao_e_ignoram_a_classe() -> None:
     # o produto 1 (Estrela) cobre 30,4 ÷ 6 ≈ 5 dias, abaixo da metade de 12
     assert por_quad[ESTRELA].nota == "1 abaixo do mínimo"
     assert por_quad[ESTRELA].numeros[2].status == "critico"
+    # o alerta vira o sinal do cartão; padrão M3.8: cabeçalho e explicação
+    assert (acoes.status, acoes.cabecalho, bool(acoes.explicacao)) == ("critico", "vgx", True)
     # vaca: 250 de 1000 faturados (os quatro somam 1000; 27 + 26 + 25 = 78%: todos são A)
     assert por_quad[VACA].nota == "25% do faturamento"
     assert por_quad[INTERROGACAO].nota == "26% do faturamento"
@@ -445,12 +444,17 @@ def test_rota_monta_a_bcg_com_os_filtros_e_o_frescor(client: TestClient) -> None
     ]
     # com a seção, o real contra ideal vem aberto nela
     assert r.json()["cartoes"][2]["aberto"] == ["aves"]
-    assert [k.rotulo for k in corpo.kpis] == [
-        "Valor em estoque",
-        "Acima do ideal",
-        "Abaixo do mínimo",
-        "Cobertura média",
+    # padrão M3.8: o topo em destaques (ItemVgx), kpis vazio
+    assert corpo.kpis == []
+    assert [
+        (k.rotulo, r.json()["destaques"][i]["padrao"]) for i, k in enumerate(corpo.destaques)
+    ] == [
+        ("Valor em estoque", "vgx"),
+        ("Acima do ideal", "vgx"),
+        ("Abaixo do mínimo", "vgx"),
+        ("Cobertura média", "vgx"),
     ]
+    assert all(c.cabecalho == "vgx" for c in corpo.cartoes)
     assert corpo.aviso is not None
     # o "i" vem pronto
     assert all(c.explicacao for c in corpo.cartoes)

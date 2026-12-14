@@ -1,6 +1,7 @@
 """Painel Logística (LOG-01): acesso, filtros e o demo — sem banco.
 
-O DW ainda não tem as tabelas de entregas: fora do demo, a tela sai vazia (logistica.py).
+Sem fonte de entregas do cliente, fora do demo a tela sai vazia, só com o aviso. A regra
+com dado está em test_paineis_logistica_regra.py (sem banco) e _db.py (com banco).
 """
 
 from datetime import UTC, date, datetime
@@ -28,11 +29,14 @@ LOJA = UUID("e1000000-0000-4000-8000-0000000000a2")
 
 
 class _Resultado:
-    def __init__(self, linha: dict[str, Any]) -> None:
+    def __init__(self, linha: dict[str, Any] | None) -> None:
         self.linha = linha
 
-    def fetchone(self) -> dict[str, Any]:
+    def fetchone(self) -> dict[str, Any] | None:
         return self.linha
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return [] if self.linha is None else [self.linha]
 
 
 class _Conexao:
@@ -40,6 +44,9 @@ class _Conexao:
         self.estado = estado
 
     def execute(self, consulta: str, params: Any = None) -> _Resultado:
+        if "cfg.fonte_carga" in consulta:
+            # as fontes do cliente: nenhuma (o painel sai vazio, só com o aviso)
+            return _Resultado(None)
         assert "seg.contexto_acesso" in consulta
         unidades: dict[UUID, str | None] = self.estado["unidades"]
         return _Resultado(
@@ -211,7 +218,11 @@ def test_demo_e_o_mockup(demo: TestClient) -> None:
         ("o-que-fazer", "destaques", 12),
     ]
     assert [f.id for f in corpo.filtros] == ["rota", "veiculo", "motorista", "cidade", "devolucao"]
-    assert len(corpo.kpis) == 4
+    # padrão M3.8: o topo em cartões pequenos (destaques) e linha de números (apoios)
+    assert corpo.kpis == []
+    assert len(corpo.destaques) == 4
+    assert all(r.json()["destaques"][i]["padrao"] == "vgx" for i in range(4))
+    assert all(c["cabecalho"] == "vgx" and c["explicacao"] for c in r.json()["cartoes"])
     assert r.json()["escopo"]["setores"] == ["distribuidora"]
     # a rota abre as viagens, e a viagem abre os pedidos
     rotas = r.json()["cartoes"][2]

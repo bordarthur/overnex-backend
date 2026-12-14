@@ -114,15 +114,18 @@ def test_visao_geral_so_soma_o_que_o_plano_poe_na_dre() -> None:
 
 
 def test_lancamentos_nao_pegam_a_tabela_de_agrupados(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.tabelas import da_familia
     from app.telas.visao_geral import resultado
     from app.telas.visao_geral.vendas import TabelaDoCliente
 
+    # a mesma regra de tabelas_do_cliente: o nome da DW compartilhada (sem sufixo, migration
+    # 43) e o de um cliente só
     def tabelas(conn: Any, cliente: Any, prefixo: str, padrao: Any) -> list[TabelaDoCliente]:
-        nomes = ["f_lancamentos_pj_cortes", "f_lancamentos_agrupados_pj"]
+        nomes = ["f_lancamentos_pj_cortes", "f_lancamentos_agrupados"]
         return [
             TabelaDoCliente(n, dict(padrao), frozenset(), frozenset(padrao.values()))
             for n in nomes
-            if n.startswith(prefixo)
+            if da_familia(n, prefixo)
         ]
 
     monkeypatch.setattr(resultado, "tabelas_do_cliente", tabelas)
@@ -131,5 +134,5 @@ def test_lancamentos_nao_pegam_a_tabela_de_agrupados(monkeypatch: pytest.MonkeyP
         "f_lancamentos_pj_cortes"
     ]
     assert [t.tabela for t in resultado.tabelas_agrupados(None, ctx)] == [  # type: ignore[arg-type]
-        "f_lancamentos_agrupados_pj"
+        "f_lancamentos_agrupados"
     ]

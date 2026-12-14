@@ -1,4 +1,4 @@
-"""Fluxo de caixa realizado (f_fluxo_pj) desde INICIO_FLUXO, com o saldo dia a dia.
+"""Fluxo de caixa realizado (f_fluxo) desde INICIO_FLUXO, com o saldo dia a dia.
 
 Entra o que foi pago e recebido nos títulos (recebimento aberto pelas linhas do pedido; juros
 à parte), os empréstimos tomados e três movimentos sem título que dependem do saldo:
@@ -152,7 +152,7 @@ def gerar_fluxo(receber: list[TituloReceber], pagar: list[TituloPagar], hoje: da
 
 @dataclass(frozen=True)
 class LinhaFluxo:
-    """Uma linha de f_fluxo_pj: a soma do dia por filial, conta do plano e conta do ERP."""
+    """Uma linha de f_fluxo: a soma do dia por filial, conta do plano e conta do ERP."""
 
     data: date
     empresa: Empresa
