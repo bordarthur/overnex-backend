@@ -55,8 +55,19 @@ ficha 6.2 do manual M3.1; confirmar com a LANN, ver TODO.md):
 - **Devoluções:** 3 meses, por cliente: devolvido, % das compras do cliente nos mesmos 3
   meses (âmbar a partir de 2%, vermelho a partir de 5%), documentos e o motivo de maior
   valor.
-- **KPIs:** ativos hoje contra o fim do mês anterior (abaixo, atenção); valiosos em risco
-  (Em risco e Não posso perdê-los; crítico com algum); Campeões; Hibernando ou perdidos.
+- **Topo (padrão M3.8, `destaques` em ItemVgx, sem `kpis`):** ativos hoje contra o fim do
+  mês anterior (menos, atenção: REGRA_ATIVOS), com a tendência dos ativos no fim de cada um
+  dos últimos 6 meses (do histórico já lido, sem ida nova ao banco); valiosos em risco (Em
+  risco e Não posso perdê-los; crítico com algum: REGRA_RISCO); Campeões; Hibernando ou
+  perdidos (os dois neutros).
+- **Cartões (padrão M3.8):** todos com `cabecalho="vgx"` e a `explicacao`; a leitura que era
+  a `chamada` vai no `rodape` (gráficos e tabela) ou na `nota` (lista e barras, que não têm
+  rodapé). O sinal do cartão: Clientes sem comprar (crítico com alguém para ligar hoje;
+  atenção só com os da semana), Entraram e saíram (saldo negativo no último mês, atenção; 3
+  meses seguidos ou mais, crítico) e a retenção na chave Ativos (as safras recentes abaixo
+  das antigas no 3º mês, atenção). Barras sem vermelho: no tempo sem comprar, laranja quem
+  ainda está na carteira (31 a 90 dias) e neutro quem já saiu; na compra mês a mês do
+  cliente, laranja o mês abaixo da metade da média. As curvas ABC sem cor de status.
 """
 
 import math
@@ -75,6 +86,7 @@ from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import menos_meses, mes_parcial, ultimo_dia_do_mes, um_ano_antes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
+from app.telas.padrao import ItemVgx, NomesTendencia, TendenciaVgx
 from app.telas.paineis.base import (
     CAMPOS_VENDAS,
     COLUNAS_VENDAS_PAINEL,
@@ -109,7 +121,6 @@ from app.telas.paineis.contrato import (
     CartaoRfv,
     CartaoTabela,
     Celula,
-    Chamada,
     ClasseAbc,
     ColunaLista,
     ColunaTabela,
@@ -129,6 +140,7 @@ from app.telas.paineis.contrato import (
     LinhaLista,
     LinhaTabela,
     Marcador,
+    MarcaLegenda,
     NomesEntraSai,
     OpcaoFiltro,
     OrdenacaoLista,
@@ -154,7 +166,7 @@ from app.telas.paineis.formato import (
     qtd,
 )
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS, rotulo_eixo
-from app.telas.visao_geral.contrato import Kpi, Trecho, Valor
+from app.telas.visao_geral.contrato import Trecho, Valor
 from app.telas.visao_geral.texto import moeda, numero
 from app.telas.visao_geral.vendas import filtro_empresa, mes_menos, tabelas_do_cliente
 
@@ -203,13 +215,29 @@ IDADES = 8
 IDADE_ATIVOS = 3
 TOLERANCIA_SAFRA = Decimal(4)
 CIDADES = 7
+# nome de item de legenda: até 22 caracteres, para não quebrar (padrão M3.8)
+MAX_LEGENDA = 22
 DIAS_MES = 30.4375
 SEM_ORDEM = -1.0
-FAIXAS_INATIVIDADE: tuple[tuple[str, int, int | None, Status], ...] = (
+# barras sem vermelho (padrão M3.8): laranja quem ainda está na carteira, neutro quem já saiu
+FAIXAS_INATIVIDADE: tuple[tuple[str, int, int | None, Status | None], ...] = (
     ("31 a 60 dias", 31, 60, "atencao"),
     ("61 a 90 dias", 61, 90, "atencao"),
-    ("91 a 180 dias", 91, 180, "critico"),
-    ("Mais de 180 dias", 181, None, "critico"),
+    ("91 a 180 dias", 91, 180, None),
+    ("Mais de 180 dias", 181, None, None),
+)
+# pontos da tendência do topo (os ativos no fim de cada mês)
+MESES_TENDENCIA = 6
+
+# REGRAS PROVISÓRIAS do padrão M3.8 (o texto vai na caixa "Como o status é dado:"); mudou
+# a regra, mude o texto no mesmo lugar
+REGRA_ATIVOS = (
+    "Contra o fim do mês anterior: saudável com o mesmo número de clientes ativos ou mais; "
+    "atenção com menos. Regra provisória do mockup: vai ser ajustável por empresa."
+)
+REGRA_RISCO = (
+    "Crítico com algum cliente nos segmentos Em risco ou Não posso perdê-los da Matriz RFV; "
+    "saudável com nenhum. Regra provisória do mockup: vai ser ajustável por empresa."
 )
 
 
@@ -575,10 +603,17 @@ def cartao_rfv(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv]) -> CartaoRfv
         tipo="rfv",
         largura=12,
         titulo="Matriz RFV e o que fazer",
-        subtitulo=(
-            "Recência da última compra contra frequência e valor, últimos 12 meses. Clique "
-            "num quadro ou num segmento para filtrar a lista de clientes."
+        subtitulo="Recência contra frequência e valor, 12 meses. Clique num quadro para filtrar.",
+        explicacao=(
+            "Pense numa feira: o freguês que veio ontem, vem toda semana e leva bastante é o "
+            "que você não pode perder. Cada cliente ganha uma nota de 1 a 5 em recência (dias "
+            "desde a última compra) e em frequência e valor (pedidos e compras de 12 meses), "
+            "pela posição entre todos: os 20% melhores levam 5. As linhas são frequência e "
+            "valor; as colunas, a recência; cada quadro cai num segmento com a sua ação. Os "
+            "tons de azul vão bem, laranja e vermelho estão esfriando e cinza já pararam: "
+            "preocupe-se quando Em risco e Não posso perdê-los crescem."
         ),
+        cabecalho="vgx",
         eixos=EixosRfv(
             linhas="Frequência e valor",
             colunas="Recência",
@@ -708,10 +743,15 @@ def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: da
         tipo="lista",
         largura=12,
         titulo="Clientes por segmento",
-        subtitulo=(
-            "Do que mais comprou em 12 meses para o que menos comprou, com o vendedor do "
-            "cliente e o que fazer."
+        subtitulo="Do que mais comprou em 12 meses para o que menos comprou, com o que fazer.",
+        explicacao=(
+            "Pense numa agenda de visitas: cada cliente com o seu segmento e o que fazer com "
+            "ele. O segmento e a ação vêm da Matriz RFV; o vendedor é o do cadastro do cliente "
+            "(vazio, o da última venda). Sem comprar fica laranja a partir de 2 vezes o ciclo "
+            "normal do cliente e vermelho a partir de 3 vezes. Comece pelos clientes grandes em "
+            "laranja ou vermelho."
         ),
+        cabecalho="vgx",
         colunas=COLUNAS_SEGMENTO,
         linhas=linhas,
         ordenacao=OrdenacaoLista(coluna=2, direcao="desc"),
@@ -755,7 +795,8 @@ def abertura_sem_comprar(
                     Barra(
                         nome="Compras",
                         valor=q(valor),
-                        estilo="critico" if valor < media / 2 else "serie",
+                        # sem vermelho em barra contra a referência (padrão M3.8)
+                        estilo="atencao" if valor < media / 2 else "serie",
                     )
                 ],
             )
@@ -799,9 +840,14 @@ def abertura_sem_comprar(
     return AberturaLista(
         titulo=f"{c.nome}: compras mês a mês",
         subtitulo=" · ".join(partes) or None,
+        # só o que está desenhado
         legenda=[
             ItemLegenda(nome="Compras do mês", marca="quadrado-escuro"),
-            ItemLegenda(nome="abaixo da metade da média", marca="quadrado-critico"),
+            *(
+                [ItemLegenda(nome="Abaixo de meia média", marca="quadrado-atencao")]
+                if any(b.estilo == "atencao" for g in grupos for b in g.barras)
+                else []
+            ),
             ItemLegenda(nome="Compra média por mês", marca="media"),
         ],
         grafico=GraficoBarras(
@@ -825,7 +871,7 @@ COLUNAS_SEM_COMPRAR = [
     ColunaLista(rotulo="Cliente", alinhar="esquerda", ordenavel=True),
     ColunaLista(rotulo="Sem comprar", ordenavel=True),
     ColunaLista(rotulo="Atraso no ciclo", ordenavel=True),
-    ColunaLista(rotulo="Compra média por mês", ocultar_no_celular=True, ordenavel=True),
+    ColunaLista(rotulo="Média por mês", ocultar_no_celular=True, ordenavel=True),
     ColunaLista(rotulo="O que fazer", alinhar="esquerda", ocultar_no_celular=True, ordenavel=True),
     ColunaLista(rotulo="Vendedor", alinhar="esquerda", ocultar_no_celular=True, ordenavel=True),
 ]
@@ -890,37 +936,38 @@ def lista_sem_comprar(
                 abre=abertura_sem_comprar(c, s, historico.get(c.codigo, {}), ref),
             )
         )
-    chamada = None
+    # a leitura (era a chamada): na nota, porque a lista não tem rodapé
+    nota = None
     if lista:
         n = len(lista)
         soma = sum((c.compra_mensal for c in lista), ZERO)
-        fim = " está parado" if n == 1 else " estão parados"
-        fim += " há 2 vezes o próprio ciclo ou mais."
+        nota = (
+            f"{plural(n, 'cliente', 'clientes')} que "
+            f"{'comprava' if n == 1 else 'compravam'} {moeda(soma)} por mês "
+            f"{'está parado' if n == 1 else 'estão parados'} há 2 vezes o próprio ciclo ou mais."
+        )
         if n_hoje:
-            fim += (
+            nota += (
                 " Ele pede ligação hoje."
                 if n == 1
                 else f" {numero(Decimal(n_hoje))} {'pede' if n_hoje == 1 else 'pedem'} "
                 "ligação hoje."
             )
-        chamada = Chamada(
-            status="critico" if n_hoje else "atencao",
-            texto=[
-                Trecho(texto=plural(n, "cliente", "clientes"), destaque=True),
-                Trecho(texto=" que comprava " if n == 1 else " que compravam "),
-                Trecho(texto=f"{moeda(soma)} por mês", destaque=True),
-                Trecho(texto=fim),
-            ],
-        )
     return CartaoLista(
         id="sem-comprar",
         tipo="lista",
         largura=12,
         titulo="Clientes sem comprar",
-        subtitulo=(
-            "Quem passou de 2 vezes o próprio ciclo de compra e ainda não completou 90 dias "
-            "parado. Clique num cliente para ver as compras de 12 meses."
+        subtitulo="Passaram de 2 vezes o ciclo e têm menos de 90 dias parados. Clique para abrir.",
+        explicacao=(
+            "Pense no cliente que passava toda semana e sumiu há um mês: ainda dá tempo de "
+            "ligar. O ciclo é a média de dias entre as compras do cliente em 12 meses (só com 3 "
+            "compras ou mais). Laranja: parado há 2 vezes o ciclo ou mais, ligar nesta semana; "
+            "vermelho: 3 vezes ou mais, ligar hoje. O sinal do cartão fica crítico com alguém "
+            "para ligar hoje; com 90 dias parado, o cliente sai da carteira ativa."
         ),
+        cabecalho="vgx",
+        status=("critico" if n_hoje else "atencao") if lista else None,
         colunas=COLUNAS_SEM_COMPRAR,
         linhas=linhas,
         busca=BuscaLista(rotulo="Buscar cliente ou cidade"),
@@ -937,7 +984,7 @@ def lista_sem_comprar(
             _filtro_vendedor(lista),
         ),
         rotulo_total="clientes",
-        chamada=chamada,
+        nota=nota,
         vazio="Nenhum cliente atrasado com esses filtros.",
     )
 
@@ -958,35 +1005,47 @@ def cartao_entra_sai(ev: Eventos, validos: Sequence[date]) -> CartaoGraficos | N
         )
         for m in meses
     ]
-    chamada = None
+    # a leitura (era a chamada) vai no rodapé; o status, só no sinal do cartão
+    rodape = None
+    status: Status | None = None
     if pontos[-1].saldo < 0:
         inicio = len(pontos) - 1
         while inicio > 0 and pontos[inicio - 1].saldo < 0:
             inicio -= 1
         ultimo = pontos[-1]
-        texto = [
+        rodape = [
             Trecho(texto=f"Em {nome_mes(meses[-1])} saíram {numero(ultimo.sairam)} e entraram "),
             Trecho(texto=f"{numero(ultimo.entraram)}: "),
             Trecho(texto=f"saldo de −{numero(-ultimo.saldo)}", destaque=True),
             Trecho(texto="."),
         ]
         if inicio < len(pontos) - 1:
-            texto = [
+            rodape = [
                 Trecho(texto=f"Desde {nome_mes(meses[inicio])} "),
                 Trecho(texto="saem mais clientes do que entram", destaque=True),
-                Trecho(texto=". "),
-                *texto,
+                Trecho(
+                    texto=(
+                        f". Em {nome_mes(meses[-1])} saíram {numero(ultimo.sairam)} e entraram "
+                        f"{numero(ultimo.entraram)}: saldo de −{numero(-ultimo.saldo)}."
+                    )
+                ),
             ]
-        chamada = Chamada(status="critico" if len(pontos) - inicio >= 3 else "atencao", texto=texto)
+        status = "critico" if len(pontos) - inicio >= 3 else "atencao"
     return CartaoGraficos(
         id="entraram-sairam",
         tipo="graficos",
         largura=7,
         titulo=f"Entraram e saíram, {len(meses)} meses",
-        subtitulo=(
-            "Entrou quem comprou depois de 90 dias ou mais sem comprar (novo ou de volta); "
-            "saiu quem completou 90 dias sem comprar"
+        subtitulo="Entrou: comprou após 90 dias ou mais parado. Saiu: completou 90 dias parado.",
+        explicacao=(
+            "Pense numa porta giratória: uns clientes entram, outros saem. Azul é quem entrou "
+            "no mês (comprou depois de 90 dias ou mais sem comprar: novo ou de volta); laranja "
+            "é quem completou 90 dias sem comprar. A linha é o saldo, entraram menos saíram. "
+            "Preocupe-se quando o saldo fica abaixo de zero mês após mês: o sinal do cartão "
+            "fica em atenção com saldo negativo no último mês e crítico com 3 meses seguidos."
         ),
+        cabecalho="vgx",
+        status=status,
         legenda=[
             ItemLegenda(nome="Entraram", marca="quadrado-azul"),
             ItemLegenda(nome="Saíram", marca="quadrado-laranja"),
@@ -1002,7 +1061,7 @@ def cartao_entra_sai(ev: Eventos, validos: Sequence[date]) -> CartaoGraficos | N
                 )
             )
         ],
-        chamada=chamada,
+        rodape=rodape,
         nota=(
             "O sistema guarda 13 meses de vendas: um cliente que volta depois de 90 dias "
             "parado conta como entrada, como o novo."
@@ -1031,34 +1090,43 @@ def cartao_inatividade(clientes: Sequence[Cliente], ref: date) -> CartaoBarrasHo
             )
         )
     em_dia = sum(1 for c in clientes if c.dias_sem(ref) <= 30)
+    # a leitura (era a chamada) na nota, porque o tipo não tem rodapé
+    nota = (
+        f"Até 30 dias sem comprar: {plural(em_dia, 'cliente', 'clientes')}, comprando normalmente."
+    )
+    if parados > 0:
+        nota = (
+            f"{moeda(parados)} por mês estão em clientes parados de 31 a 90 dias, que ainda não "
+            f"saíram da carteira: é onde a ligação rende mais. {nota}"
+        )
+    # a legenda só com o que está desenhado
+    marcas: tuple[tuple[str, MarcaLegenda, Status | None], ...] = (
+        ("Ainda na carteira", "quadrado-atencao", "atencao"),
+        ("Já saíram", "quadrado-escuro", None),
+    )
+    legenda = [
+        ItemLegenda(nome=nome, marca=marca)
+        for nome, marca, status in marcas
+        if any(i.status == status and i.valor > 0 for i in itens)
+    ]
     return CartaoBarrasHorizontais(
         id="inatividade",
         tipo="barras-horizontais",
         largura=5,
-        titulo="Inatividade",
+        titulo="Tempo sem comprar",
         subtitulo="Clientes por tempo sem comprar e quanto compravam por mês",
+        explicacao=(
+            "Pense num amigo que some: quanto mais tempo sem notícia, mais difícil retomar o "
+            "contato. Cada barra soma quanto os clientes da faixa compravam por mês quando "
+            "estavam ativos. Laranja: parados de 31 a 90 dias, ainda na carteira, onde a "
+            "ligação rende mais; cinza escuro: mais de 90 dias, já saíram. Preocupe-se quando "
+            "as barras laranja crescem."
+        ),
+        cabecalho="vgx",
+        legenda=legenda or None,
         escala=Escala(unidade="brl"),
         itens=itens,
-        chamada=(
-            Chamada(
-                status="atencao",
-                texto=[
-                    Trecho(texto=f"{moeda(parados)} por mês", destaque=True),
-                    Trecho(
-                        texto=(
-                            " estão em clientes parados de 31 a 90 dias, que ainda não saíram "
-                            "da carteira. É onde a ligação rende mais."
-                        )
-                    ),
-                ],
-            )
-            if parados > 0
-            else None
-        ),
-        nota=(
-            f"Até 30 dias sem comprar: {plural(em_dia, 'cliente', 'clientes')}, comprando "
-            "normalmente."
-        ),
+        nota=nota,
     )
 
 
@@ -1115,31 +1183,48 @@ def tabela_retencao(linhas: Sequence[LinhaSafra]) -> CartaoTabela | None:
                 Celula() if r is None else Celula(valor=pct(r, 0), fundo=_fundo_safra(r, medias[k]))
             )
         corpo.append(LinhaTabela(celulas=celulas))
+    # a legenda só com as cores que aparecem, na ordem azul, laranja, vermelho
+    fundos = {c.fundo for x in corpo for c in x.celulas if c.fundo is not None}
+    marcas: tuple[tuple[str, MarcaLegenda, Status], ...] = (
+        ("Na média ou acima", "quadrado-saudavel", "saudavel"),
+        ("Até 4 p.p. abaixo", "quadrado-atencao", "atencao"),
+        ("Mais de 4 p.p. abaixo", "quadrado-critico", "critico"),
+    )
     return CartaoTabela(
         id="retencao",
         tipo="tabela",
         variante="calor",
         largura=7,
         titulo="Retenção dos clientes novos",
-        subtitulo=(
-            "Safra: de cada mês de entrada, quantos compraram de novo 1, 2, 3… meses depois"
+        subtitulo="De cada mês de entrada, quantos compraram de novo 1, 2, 3… meses depois",
+        explicacao=(
+            "Pense numa turma nova de alunos: quantos voltam no mês seguinte, e no outro. Cada "
+            "linha é uma safra, os clientes que entraram num mês (novos ou de volta depois de "
+            "90 dias parados); M1 é o mês seguinte, M2 o outro, e assim por diante. Cada quadro "
+            "compara a safra com a média das safras na mesma idade: azul na média ou acima, "
+            "laranja até 4 pontos abaixo, vermelho mais que isso. Preocupe-se quando as safras "
+            "mais recentes ficam vermelhas."
         ),
+        cabecalho="vgx",
+        legenda=[ItemLegenda(nome=n, marca=m) for n, m, st in marcas if st in fundos] or None,
         colunas=[
             ColunaTabela(rotulo="Safra"),
             ColunaTabela(rotulo="Entraram", ocultar_no_celular=True),
+            # no celular, a safra e as 3 primeiras idades
             *(
-                ColunaTabela(rotulo=f"M{k}", alinhar="centro", ocultar_no_celular=k > 4)
+                ColunaTabela(rotulo=f"M{k}", alinhar="centro", ocultar_no_celular=k > 3)
                 for k in range(1, idades + 1)
             ),
         ],
         linhas=corpo,
-        nota=_nota_retencao(linhas),
+        rodape=_rodape_retencao(linhas),
         # as safras em sequência
         ordenar=False,
     )
 
 
-def _nota_retencao(linhas: Sequence[LinhaSafra]) -> str | None:
+def _rodape_retencao(linhas: Sequence[LinhaSafra]) -> list[Trecho] | None:
+    """A leitura: as safras mais recentes contra as mais antigas, em 3 meses."""
     com_m3 = [x for x in linhas if IDADE_ATIVOS in x.retencao]
     if len(com_m3) < 2:
         return None
@@ -1152,19 +1237,23 @@ def _nota_retencao(linhas: Sequence[LinhaSafra]) -> str | None:
     b = [x for x in com_m3 if x.safra in recentes]
     ma, mb = q(media(a), 0), q(media(b), 0)
     comparacao = (
-        "as safras mais recentes retêm menos"
+        "As safras mais recentes retêm menos"
         if mb < ma
-        else "as safras mais recentes retêm mais"
+        else "As safras mais recentes retêm mais"
         if mb > ma
-        else "as safras mais recentes retêm o mesmo"
+        else "As safras mais recentes retêm o mesmo"
     )
-    return (
-        f"Retenção em 3 meses: {pct_texto(media(com_m3), 0)} na média das safras de "
-        f"{_periodo([x.safra.mes for x in com_m3], curto=False)}. As de "
-        f"{_periodo([s.mes for s in antigas], curto=False)} ficaram em {pct_texto(ma, 0)}; "
-        f"as de {_periodo([s.mes for s in recentes], curto=False)}, em {pct_texto(mb, 0)}: "
-        f"{comparacao}."
-    )
+    return [
+        Trecho(texto=comparacao, destaque=True),
+        Trecho(
+            texto=(
+                f": em 3 meses, {pct_texto(mb, 0)} nas de "
+                f"{_periodo([s.mes for s in recentes], curto=False)} contra {pct_texto(ma, 0)} "
+                f"nas de {_periodo([s.mes for s in antigas], curto=False)}. Média das safras: "
+                f"{pct_texto(media(com_m3), 0)}."
+            )
+        ),
+    ]
 
 
 def grafico_ativos(
@@ -1195,7 +1284,9 @@ def grafico_ativos(
 
     def nome(grupo: Sequence[Safra]) -> str:
         meses = [s.mes for s in grupo]
-        return f"{'Safra' if len(meses) == 1 else 'Safras'} de {_periodo(meses, curto=True)}"
+        texto = f"{'Safra' if len(meses) == 1 else 'Safras'} de {_periodo(meses, curto=True)}"
+        # a legenda não quebra: até 22 caracteres ("Safras dez-25 a fev-26")
+        return texto if len(texto) <= MAX_LEGENDA else texto.replace(" de ", " ", 1)
 
     a, b = curva(antigas), curva(recentes)
     todos = [v for v in (*a, *b) if v is not None]
@@ -1205,39 +1296,36 @@ def grafico_ativos(
         ultimos = [v for v in valores if v is not None]
         return pct_texto(ultimos[-1], 0) if ultimos else None
 
-    chamada = None
+    # a leitura (era a chamada) vai no rodapé; o status, só no sinal do cartão
+    rodape = None
     if a[0] is not None and b[0] is not None and b[0] < a[0]:
-        chamada = Chamada(
-            status="atencao",
-            texto=[
-                Trecho(texto=f"No {IDADE_ATIVOS}º mês, "),
-                Trecho(
-                    texto=(
-                        f"{pct_texto(b[0], 0)} das safras de "
-                        f"{_periodo([s.mes for s in recentes], curto=False)}"
-                    ),
-                    destaque=True,
-                ),
-                Trecho(texto=" seguiam ativas, contra "),
-                Trecho(
-                    texto=(
-                        f"{pct_texto(a[0], 0)} das de "
-                        f"{_periodo([s.mes for s in antigas], curto=False)}"
-                    ),
-                    destaque=True,
-                ),
-                Trecho(texto="."),
-            ],
-        )
+        rodape = [
+            Trecho(texto="As safras recentes ficam menos", destaque=True),
+            Trecho(
+                texto=(
+                    f": no {IDADE_ATIVOS}º mês, {pct_texto(b[0], 0)} das de "
+                    f"{_periodo([s.mes for s in recentes], curto=False)} seguiam ativas, contra "
+                    f"{pct_texto(a[0], 0)} das de "
+                    f"{_periodo([s.mes for s in antigas], curto=False)}."
+                )
+            ),
+        ]
     return CartaoGraficos(
         id="retencao",
         tipo="graficos",
         largura=7,
         titulo="Retenção dos clientes novos",
-        subtitulo=(
-            "Ativos: dos clientes novos, quantos seguem ativos (compraram nos últimos 90 dias) "
-            "N meses depois da primeira compra"
+        subtitulo="Dos que entraram, quantos seguem ativos (compra em 90 dias) N meses depois",
+        explicacao=(
+            "Pense numa turma nova de alunos: quantos ainda frequentam meses depois. Safra é o "
+            "mês em que o cliente entrou (novo ou de volta depois de 90 dias parado); cada "
+            "ponto é a parte da safra que seguia ativa, com compra nos 90 dias anteriores, N "
+            "meses depois. A linha escura são as safras mais antigas; a clara, as mais "
+            "recentes. Preocupe-se quando a clara fica abaixo da escura no 3º mês: é quando o "
+            "sinal do cartão fica em atenção."
         ),
+        cabecalho="vgx",
+        status="atencao" if rodape is not None else None,
         legenda=[
             ItemLegenda(nome=nome(antigas), marca="linha"),
             ItemLegenda(nome=nome(recentes), marca="linha-clara"),
@@ -1250,7 +1338,7 @@ def grafico_ativos(
                     casas=0,
                     piso=piso,
                     rotulos=[f"M{k}" for k in idades],
-                    titulos=[f"{k} meses depois da primeira compra" for k in idades],
+                    titulos=[f"{k} meses depois da entrada" for k in idades],
                     series=[
                         SerieLinha(
                             nome=nome(antigas), valores=a, estilo="principal", rotulo_fim=fim(a)
@@ -1265,7 +1353,7 @@ def grafico_ativos(
                 )
             )
         ],
-        chamada=chamada,
+        rodape=rodape,
     )
 
 
@@ -1308,9 +1396,15 @@ def cartao_cidades(clientes: Sequence[Cliente]) -> CartaoFaixas | None:
         tipo="faixas",
         largura=5,
         titulo="Presença por cidade",
-        subtitulo=(
-            "Participação de cada cidade nas vendas: últimos 3 meses contra os 3 anteriores"
+        subtitulo="Participação de cada cidade nas vendas: últimos 3 meses contra os 3 anteriores",
+        explicacao=(
+            "Pense num mapa com alfinetes: onde estão as vendas da empresa. Cada cidade tem duas "
+            "barras, a participação nas vendas dos 3 meses anteriores e a dos últimos 3 meses, "
+            "pelo endereço do cadastro do cliente. Compara só as vendas da própria empresa, não "
+            "o mercado da cidade. Preocupe-se quando uma cidade grande perde espaço de um "
+            "trimestre para o outro."
         ),
+        cabecalho="vgx",
         series=("3 meses anteriores", "Últimos 3 meses"),
         escala=Escala(unidade="pct", casas=1),
         linhas=linhas,
@@ -1346,10 +1440,11 @@ def curva_abc(clientes: Sequence[Cliente]) -> list[ClienteAbc] | None:
     return saida
 
 
-_CLASSES: Mapping[str, tuple[str, str | None, Status | None]] = {
-    "A": ("Proteger", None, "saudavel"),
-    "B": ("Desenvolver", "Dá para subir para A com mix e frequência.", "atencao"),
-    "C": ("Custo baixo", "Televendas e pedido mínimo.", None),
+# as curvas sem cor de status (padrão M3.8: sem borda colorida; curva não é saúde)
+_CLASSES: Mapping[str, tuple[str, str | None]] = {
+    "A": ("Proteger", None),
+    "B": ("Desenvolver", "Dá para subir para A com mix e frequência."),
+    "C": ("Custo baixo", "Televendas e pedido mínimo."),
 }
 
 
@@ -1359,7 +1454,7 @@ def cartao_curva(curva: Sequence[ClienteAbc]) -> CartaoCurvaAbc:
     com_custo = [i for i in curva if i.c.custo is not None]
     margem_total = sum((i.c.valor - (i.c.custo or ZERO) for i in com_custo), ZERO)
     classes = []
-    for letra, (acao, fim, status) in _CLASSES.items():
+    for letra, (acao, fim) in _CLASSES.items():
         dela = [i for i in curva if i.classe == letra]
         if not dela:
             continue
@@ -1394,7 +1489,6 @@ def cartao_curva(curva: Sequence[ClienteAbc]) -> CartaoCurvaAbc:
                 acao=acao,
                 quantidade=qtd(Decimal(len(dela)), sufixo="clientes"),
                 textos=[resumo, [Trecho(texto=texto)]],
-                status=status,
             )
         )
 
@@ -1411,10 +1505,15 @@ def cartao_curva(curva: Sequence[ClienteAbc]) -> CartaoCurvaAbc:
         tipo="curva-abc",
         largura=12,
         titulo="Curva ABC de clientes",
-        subtitulo=(
-            "Poucos clientes fazem a maior parte da receita de 12 meses: cada curva pede um "
-            "jeito de atender"
+        subtitulo="Poucos clientes fazem a maior parte da receita; cada curva pede um atendimento",
+        explicacao=(
+            "Pense numa loja em que poucos fregueses fazem a maior parte do caixa. Os clientes "
+            "vão do que mais comprou em 12 meses para o que menos comprou: a curva A são os "
+            "poucos que fazem 70% da receita, a B os que levam até 90% e a C os muitos que "
+            "fazem pouco. A linha é a receita acumulada contra a parte dos clientes. Preocupe-"
+            "se quando a curva A fica muito pequena: perder um cliente grande pesa demais."
         ),
+        cabecalho="vgx",
         classes=classes,
         grafico=GraficoLinhas(
             tipo="linhas",
@@ -1503,7 +1602,8 @@ def lista_devolucoes(
                 busca=_busca(c) if c else f"Cliente {codigo}",
             )
         )
-    chamada = None
+    # a leitura (era a chamada) e o total da empresa na nota, porque a lista não tem rodapé
+    frases: list[str] = []
     topo = mostradas[:LIMITE_LISTA]
     principais = Counter(rotulo(d.motivo) if d.motivo else SEM_MOTIVO for d in topo)
     if principais:
@@ -1513,23 +1613,15 @@ def lista_devolucoes(
                 (d.valor for d in topo if (rotulo(d.motivo) if d.motivo else SEM_MOTIVO) == motivo),
                 ZERO,
             )
-            chamada = Chamada(
-                status="atencao",
-                texto=[
-                    Trecho(texto=motivo, destaque=True),
-                    Trecho(
-                        texto=f" é o motivo principal de {vezes} dos {len(topo)} clientes que "
-                        "mais devolveram: "
-                    ),
-                    Trecho(texto=moeda_mil(soma), destaque=True),
-                    Trecho(texto=" em 3 meses."),
-                ],
+            frases.append(
+                f"{motivo} é o motivo principal de {vezes} dos {len(topo)} clientes que mais "
+                f"devolveram: {moeda_mil(soma)} em 3 meses."
             )
     total_dev = sum((d.valor for d in devolucoes), ZERO)
-    nota = None
     if total_dev > 0:
-        nota = f"Devoluções da empresa nos últimos 3 meses: {moeda(total_dev)}"
-        nota += f", {pct_texto(total_dev / total3 * CEM)} das vendas." if total3 > 0 else "."
+        total = f"Devoluções da empresa nos últimos 3 meses: {moeda(total_dev)}"
+        total += f", {pct_texto(total_dev / total3 * CEM)} das vendas." if total3 > 0 else "."
+        frases.append(total)
     filtro_motivo = (
         FiltroLista(
             id="motivo",
@@ -1547,7 +1639,15 @@ def lista_devolucoes(
         tipo="lista",
         largura=12,
         titulo="Devoluções por cliente",
-        subtitulo=("Os clientes que mais devolveram nos últimos 3 meses, com o motivo principal"),
+        subtitulo="Os clientes que mais devolveram nos últimos 3 meses, com o motivo principal",
+        explicacao=(
+            "Pense numa troca no balcão: cada devolução é venda que volta. A lista soma as "
+            "devoluções de cada cliente nos últimos 3 meses e compara com o que ele comprou no "
+            "mesmo período; o motivo principal é o que mais pesou em valor. Laranja a partir de "
+            "2% das compras do cliente; vermelho a partir de 5%. Preocupe-se quando um mesmo "
+            "motivo se repete entre os que mais devolveram."
+        ),
+        cabecalho="vgx",
         colunas=COLUNAS_DEVOLUCOES,
         linhas=linhas,
         ordenacao=OrdenacaoLista(coluna=1, direcao="desc"),
@@ -1556,23 +1656,58 @@ def lista_devolucoes(
         filtros=_filtros(filtro_motivo, _filtro_vendedor(vendedores)),
         rotulo_total="clientes",
         total=len(com_cliente) if len(com_cliente) > len(mostradas) else None,
-        chamada=chamada,
-        nota=nota,
+        nota=" ".join(frases) or None,
         vazio="Nenhuma devolução com esses filtros.",
     )
 
 
-def kpis(
-    clientes: Sequence[Cliente],
-    rfv: Mapping[str, Rfv],
+def _variacao(n: int) -> tuple[str, bool | None]:
+    """O desvio do cartão pequeno ("+25", "−25", "igual") e se ele é ruim."""
+    if n == 0:
+        return "igual", None
+    if n > 0:
+        return f"+{numero(Decimal(n))}", False
+    return f"−{numero(Decimal(-n))}", True
+
+
+def tendencia_ativos(
     historico: Mapping[str, Mapping[date, MesCliente]],
     ref: date,
-) -> list[Kpi]:
+    inicio: date | None,
+    atual: int,
+) -> TendenciaVgx | None:
+    """Os ativos no fim de cada um dos 5 meses anteriores e na referência, do histórico já
+    lido. Só os meses em que a régua de 90 dias cabe no histórico (o fim menos 90 dias depois
+    da primeira venda lida)."""
+    mes = ref.replace(day=1)
+    pontos: list[tuple[date, Decimal]] = []
+    for k in range(MESES_TENDENCIA - 1, 0, -1):
+        m = mes_menos(mes, k)
+        fim = ultimo_dia_do_mes(m)
+        if inicio is None or fim - timedelta(days=DIAS_ATIVO) < inicio:
+            continue
+        pontos.append((m, Decimal(ativos_no_fim(historico, fim))))
+    pontos.append((mes, Decimal(atual)))
+    if len(pontos) < 2:
+        return None
+    return TendenciaVgx(
+        rotulos=[rotulo_eixo(m) for m, _ in pontos],
+        real=[v for _, v in pontos],
+        unidade="qtd",
+        casas=0,
+        nomes=NomesTendencia(real="Clientes ativos no fim do mês"),
+        estilo="linha",
+    )
+
+
+def destaques(d: DadosCarteira, rfv: Mapping[str, Rfv]) -> list[ItemVgx]:
+    """Os 4 cartões pequenos do topo (padrão M3.8)."""
+    clientes, ref = d.clientes, d.ref
     n = len(clientes)
     total = sum((c.valor for c in clientes), ZERO)
     ativos = sum(1 for c in clientes if ativo(c.ultima, ref))
     fim_anterior = ref.replace(day=1) - timedelta(days=1)
-    antes = ativos_no_fim(historico, fim_anterior)
+    antes = ativos_no_fim(d.historico, fim_anterior)
     segmento = {c.codigo: rfv[c.codigo].segmento for c in clientes}
 
     def grupo(ids: Sequence[str]) -> tuple[int, Decimal]:
@@ -1590,32 +1725,60 @@ def kpis(
     fora, fora_valor = grupo(FORA)
     p_camp, r_camp = partes(camp, camp_valor)
     p_fora, r_fora = partes(fora, fora_valor)
-    nomes_risco = " e ".join(POR_ID[s].nome for s in EM_RISCO)
+    delta, ruim = _variacao(ativos - antes)
     return [
-        Kpi(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Clientes ativos",
             valor=qtd(Decimal(ativos)),
-            contexto=(
-                f"compraram nos últimos {DIAS_ATIVO} dias · {numero(Decimal(antes))} em "
-                f"{fim_anterior:%d/%m}"
-            ),
+            delta=delta,
+            delta_ruim=ruim,
+            curto=f"em {fim_anterior:%d/%m} eram {numero(Decimal(antes))}",
             status="saudavel" if ativos >= antes else "atencao",
+            explicacao=(
+                f"Clientes que compraram nos últimos {DIAS_ATIVO} dias: a carteira viva da "
+                f"empresa. No fim de {nome_mes(fim_anterior)} eram {numero(Decimal(antes))}; "
+                f"em {ref:%d/%m}, {numero(Decimal(ativos))}. O gráfico mostra os ativos no "
+                "fim de cada um dos últimos meses."
+            ),
+            regra=REGRA_ATIVOS,
+            tendencia=tendencia_ativos(d.historico, ref, d.inicio, ativos),
         ),
-        Kpi(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Valiosos em risco",
             valor=qtd(Decimal(risco)),
-            contexto=f"{moeda(risco_valor)} em 12 meses: {nomes_risco}",
+            curto=f"{moeda(risco_valor)} em 12 meses",
             status="critico" if risco else "saudavel",
+            explicacao=(
+                "Clientes que compravam bem e estão sumindo: os segmentos Em risco e Não posso "
+                f"perdê-los da Matriz RFV. Juntos, compraram {moeda(risco_valor)} em 12 meses. "
+                "Cada um pede visita, condição comercial ou a ligação do gestor."
+            ),
+            regra=REGRA_RISCO,
         ),
-        Kpi(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Campeões",
             valor=qtd(Decimal(camp)),
-            contexto=f"{p_camp} dos clientes, {r_camp} da receita de 12 meses",
+            curto=f"{p_camp} dos clientes, {r_camp} da receita",
+            explicacao=(
+                "Os clientes que compram muito, com frequência e há pouco tempo: o melhor "
+                f"segmento da Matriz RFV. São {p_camp} dos clientes e fazem {r_camp} da receita "
+                "de 12 meses. Proteger: atendimento prioritário e estoque garantido."
+            ),
         ),
-        Kpi(
+        ItemVgx(
+            padrao="vgx",
             rotulo="Hibernando ou perdidos",
             valor=qtd(Decimal(fora)),
-            contexto=f"{p_fora} dos clientes, {r_fora} da receita",
+            curto=f"{p_fora} dos clientes, {r_fora} da receita",
+            explicacao=(
+                "Clientes que pararam de comprar há tempo (Hibernando) ou que já se foram "
+                f"(Perdidos), pela Matriz RFV. São {p_fora} dos clientes e ficaram com "
+                f"{r_fora} da receita de 12 meses. Uma campanha de reativação traz parte deles "
+                "de volta."
+            ),
         ),
     ]
 
@@ -1668,7 +1831,7 @@ def montar_conteudo(d: DadosCarteira, pedidos: Mapping[str, str | None]) -> Cont
     return Conteudo(
         filtros=[FILTRO_RETENCAO.filtro] if retencao is not None else [],
         aviso=aviso(d),
-        kpis=kpis(d.clientes, rfv, d.historico, ref),
+        destaques=destaques(d, rfv),
         cartoes=em_fileiras([c for c in cartoes if c is not None]),
     )
 

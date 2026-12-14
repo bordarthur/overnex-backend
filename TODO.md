@@ -1,16 +1,20 @@
 # TODO — Overnex backend
 
-Última atualização: 09/12/2026.
+Última atualização: 14/12/2026.
 
 ## A fazer
 
 ### DW com as empresas de todos os clientes (09/12/2026)
 
-Carga e script prontos (migration 41, ver "Concluído"). Para a PJ Cortes voltar a atualizar, nesta ordem:
+Carga e script prontos (migration 41, ver "Concluído"). Em 09/12/2026, a migration 41 e o [pj_cortes_dw_compartilhado.sql](supabase/producao/pj_cortes_dw_compartilhado.sql) foram aplicados em produção e a carga nova rodou da máquina local: as 22 fontes da PJ `ok`, com as mesmas linhas de antes (vendas: 111.265 na janela; resumo mensal: 1.441 totais, antes 941 + 522 das duas tabelas). Falta:
 
-- [ ] **Migration 41** em produção (`supabase db push`), antes da carga nova chegar à `main`.
-- [ ] **Release** com a carga nova (`dev` → `main`).
-- [ ] **Script** [pj_cortes_dw_compartilhado.sql](supabase/producao/pj_cortes_dw_compartilhado.sql) no SQL Editor; Run workflow e conferir `mart.carga_fonte` (os avisos listam as empresas dos outros clientes: é esperado até elas serem cadastradas).
+- [ ] **Horário do `diario.yml`:** o cron é 12:00 UTC, mas as cargas rodaram em 10/12 às 02:37 UTC (todas em `erro` "snapshot não foi renovado", com o arquivo de 09/12 já carregado à mão; mart intacto) e em 11/12 às 05:31 UTC. Nenhuma rodou no dia 10/12. Ver no Actions se é atraso do agendador do GitHub, e se a das 12:00 UTC de 11/12 falha por o snapshot ser do mesmo dia.
+- [ ] **Release da migration 43:** a migration já foi aplicada em produção e a carga de 11/12/2026 rodou `ok` (a demo com o gerador novo rodado à mão). Falta levar a API, a carga e a demo novas à `main`: sem isso, a API publicada não acha as tabelas renomeadas e o `diario.yml` agendado gera os arquivos da demo com o nome antigo (a demo falha na carga). Depois, apagar do bucket os arquivos antigos da demo (`demo/distribuidora-overnex/*_pj*.parquet`).
+- [ ] **Logística (migration 44), em produção:** `supabase db push`; rodar de novo o `distribuidora_overnex_cadastro.sql` (18 fontes); gerar a demo com o código novo (`uv run python -m demo`) e rodar a carga; conferir as 4 fontes novas `ok`. Até o release, o `diario.yml` agendado não gera as entregas e as 4 fontes falham.
+- [ ] **Logística no DW (pedir):** as tabelas `dbo_f_entregas`, `dbo_d_rotas`, `dbo_d_veiculos` e `dbo_d_motorista` chegaram vazias em 11/12/2026, e as três dimensões sem `EMPRESA` (sem ela, o arquivo que junta os clientes não separa o motorista de um do de outro). Quando tiverem dado: fontes da PJ (arquivo compartilhado; dimensão sem `EMPRESA` usa `{"EMPRESA": null}` no `de_para_colunas` e fica só da PJ).
+- [ ] **Logística da PJ pela planilha (11/12/2026):** os arquivos de `manual/pj-cortes/` (f_entregas, d_rotas e d_veiculos, da "pj dados entregas.xlsx", com as datas um ano à frente) foram carregados em 11/12/2026 (as 3 fontes `ok`) e as fontes, desligadas (parte 2). Falta: ligar o LOG-01 da PJ na Gestão e publicar a API nova. Pendências: capacidade dos caminhões é de referência por tipo (VAN 2 t, 3/4 4 t, GENÉRICO 4 t, TOCO 8 t, BITRUCK 12 t; trocar pela real de cada placa); sem nome dos motoristas; 27.629 das 40.637 entregas ficam depois de 11/12/2026 e aparecem com o passar dos dias. A aba `bi_logistica` tem as devoluções por pedido (para os cartões de devolução) e a `Segmento_Logistica`, as contas do custo logístico da PJ (para fechar a regra com a LANN).
+- [ ] **Colunas novas do DW:** quando o DW preencher `en_datarecebimento`, `en_situacaopedido`, `en_UND` e `en_peso` (em 11/12/2026, vazias), decidir se algum painel as usa.
+- [ ] **Cadastrar os outros clientes** que os avisos da carga listam: Rap10, Fricol, Nilo Maia, Verdes Naturais, ELLO, VB, Casa do Pizzaiolo e AF Martins. Na `f_folha`, a Rap10 vem com outros nomes (`RAP10 ADM`, `RAP10 COM`, `RAP10 COMERC`, `RAP10 DIST`): o `cfg.mapa_empresa` dela precisa deles também.
 - [ ] **Conferir no painel da PJ:** a DRE da Visão geral e do Resultado (agrupados com unidade, sem a linha sem empresa), as vendas (sistema antigo agora dentro de `dbo_f_vendas`; 4.036 linhas sem `EMPRESA` ficam de fora: são da PJ?) e o Fluxo de caixa (estrutura nova do `dbo_f_fluxo`, sem `CodConta`).
 - [ ] **CodConta:** se voltar ao `dbo.f_Fluxo` no Azure, tirar `"CodConta": null` do `de_para_colunas` do `f_fluxo_pj`.
 - [ ] **Memória:** a carga lê cada arquivo inteiro (`f_Vendas` tem 4,5 milhões de linhas, `f_Receitas` 1,9 milhão) e filtra por cliente depois. Acompanhar o tempo e a memória do job no GitHub Actions.
@@ -113,13 +117,13 @@ Pedido do front em `C:\Users\arthur bord\.claude\plans\prompt-back-acesso-por-pe
 
 ### Logística (LOG-01, M3.2.0, "Módulo Distribuidora")
 
-Pedido do front em `C:\Users\arthur bord\.claude\plans\prompt-back-logistica.md`. Em 04/12/2026 entraram o catálogo, o acesso, o contrato e o demo (ver "Concluído"); a regra espera os dados. Falta:
+Pedido do front em `C:\Users\arthur bord\.claude\plans\prompt-back-logistica.md`. Em 04/12/2026 entraram o catálogo, o acesso, o contrato e o demo; em 11/12/2026, a regra com dado (ver "Concluído"). Falta:
 
-- [ ] **Front:** resumo do contrato entregue em 04/12/2026 (na resposta da sessão do back): a tela não usa `mes` (o front pode tirar o "Período"), e fora do demo ela vem vazia.
-- [ ] **Tabelas no DW:** `f_entregas_*` (pedido, carga/viagem, rota, veículo, motorista, cliente, data do pedido, saída e chegada, peso, valor), `d_rotas_*` (rota e cidades), `d_veiculos_*` (placa, tipo, capacidade em kg) e `d_motorista_*`; a PJ não alimenta entregas. Depois, a fonte em `cfg.fonte_carga` de cada cliente e a regra em [logistica.py](api/app/telas/paineis/logistica.py) (`ler_dados` → `montar_conteudo`, no padrão do Compras), com os textos do "i" da fixture em `explicacoes.py`.
-- [ ] **Devoluções e custo:** a devolução na entrega precisa ligar a devolução (`f_devolucao_*`) ao pedido entregue; o custo logístico precisa das contas de veículos, fretes, seguro de carga, armazenagem e diária no plano de contas (`f_lancamentos_*`) e do setor Logística na folha (`f_folha_*`).
-- [ ] **Demo (Distribuidora Overnex):** o gerador (`jobs/demo`) não faz entregas; sem elas, a Logística fica sem dado na empresa de demonstração (só o `VISAO_GERAL_DEMO=1` mostra o mockup).
-- [ ] **Tamanho da resposta:** a fixture, com as viagens das rotas e dos motoristas e os pedidos de cada viagem na mesma resposta, tem ~470 KB. Com dado de verdade, medir; se pesar, mandar só as viagens e servir os pedidos de uma viagem numa rota própria (o front já topou).
+- [ ] **Front:** desde 11/12/2026 a tela de verdade vem com dado (contrato igual ao do demo), sem os cartões `devolucoes-motivo` e `quem-devolve` e sem as colunas de devolução nas listas: conferir com o front que a tela funciona sem eles.
+- [ ] **Tabelas no DW:** chegaram vazias em 11/12/2026, sem `EMPRESA` nas dimensões (ver o item "Logística no DW" no topo). Com dado: as fontes da PJ.
+- [ ] **Devoluções:** os cartões `devolucoes-motivo` e `quem-devolve`, o apoio "Devolução na entrega" e as colunas de devolução das listas esperam a devolução ligada ao pedido entregue, com o motivo (`f_devolucao_*` tem `en_numpedido` e `en_motivo` na PJ; a demo não gera devoluções).
+- [ ] **Custo logístico (provisório, 11/12/2026):** contas 130.03 da DRE (Despesas com Transporte de Venda) + folha dos setores cujo nome tem logística, entrega, expedição, transporte, frota ou motorista, sobre a receita bruta; referência = média de 12 meses (sem orçado: o orçamento não tem a folha por setor). Confirmar com a LANN: armazenagem (sem conta no 130.03), contas de outros grupos e o orçado.
+- [ ] **Tamanho da resposta:** com a demo de 11/12/2026, 164 KB (as 4 viagens mais recentes de cada rota com os pedidos, e as 3 de cada motorista). Medir com a PJ; se pesar, servir os pedidos de uma viagem numa rota própria (o front já topou).
 
 ### Sprint S3: ajustes vistos na demonstração (#18025 a #18028)
 
@@ -271,6 +275,16 @@ Pedidos do front em `C:\Users\arthur bord\.claude\plans\prompt-back-clientes-m3_
 - [ ] **Front:** tratar `margem: null` no item da curva e `pctMargem: null` na classe (fonte sem custo; hoje o tipo do front é `number`), e o `verTodos` "Ver os 300 primeiros" (teto de 300 linhas por curva).
 - [ ] **Clientes, sem fonte:** orçado de atendimentos e de ticket (topo e séries contra a média de 12 meses; dá para tirar da meta de vendas como nos fatores de Vendas, a decidir); a curva de cada item 3 meses atrás (o mart guarda 13 meses de vendas), por isso sem "mudou" nas curvas A e B e nos itens, e sem o alerta da curva B ("caiu da A").
 - [ ] **Fluxo de caixa:** a "atenção" da FCO do mockup (geração bem abaixo do lucro do mês) precisa do lucro da DRE ao lado do caixa; hoje FCO e variação são só crítico (negativo) ou saudável.
+
+### Padrão visual M3.8: painéis da Distribuidora (Carteira, Estoque, Compras, Compra × preço, Logística)
+
+Pedido do usuário em 11/12/2026, pelo manual do padrão visual M3.8.2. Back pronto em 11/12/2026 (ver "Concluído"), sem mudar o contrato. Falta:
+
+- [ ] **Front, azul e laranja nos gráficos** (11/12/2026): o `combo` com azul e laranja como padrão em todo o app (fora do Resultado ele pinta o `critico` de vermelho e o resto de cinza), a barra do lançado de "Contas a pagar lançadas" em laranja também no crítico, e as colunas do Compras da Visão geral em azul dentro da mediana. No mesmo prompt.
+- [ ] **Front:** copiar os demos novos para as fixtures (`carteira.json`, `estoque.json`, `compras.json`, `compra-preco.json`, `logistica.json`, `logistica-devolucao-motoristas.json`; e os textos encurtados de `resultado.json`, `equipe-comercial.json` e `fluxo-caixa.json`); pintar de laranja as colunas `atencao` do gráfico `combo` (o Compras mês a mês não manda mais `critico`); conferir nas larguras do manual (390 a 1440 px) que nenhum texto sai do cartão e que nenhuma tabela rola para o lado. Prompt entregue em 11/12/2026.
+- [ ] **Publicar o back e o front juntos:** sem migration; o front de hoje desenha o formato novo (topo `ItemVgx` e `cabecalho: "vgx"` já existem), mas as fixtures dele ficam diferentes da API até a cópia.
+- [ ] **Regras provisórias novas, a confirmar com a LANN** (no próprio arquivo de cada painel): Carteira, ativos em queda contra o fim do mês anterior (atenção) e valiosos em risco (crítico com algum); Estoque, acima do ideal (até 10% saudável, até 20% atenção), abaixo do mínimo (atenção com algum), cobertura (saudável entre o mínimo e 15% acima do ideal) e real × ideal em duas cores (seção e família de 10% abaixo a 15% acima; produto entre o mínimo e 1,5× o ideal, decisão do usuário em 11/12/2026); Compras, comprado contra a mediana (atenção acima, crítico mais de 10% acima) e prazo de pagamento contra o dos clientes; Compra × preço, repasse da alta do custo (saudável a partir de 100%, atenção de 55% a 100%) e itens perdendo margem; Logística (só demo), custo logístico acima da média de 12 meses.
+- [ ] **Sem fonte ou sem campo no contrato:** projeção do mês corrente no Compras mês a mês (o `combo` não tem realizado + projeção); tendência de 6 meses no Estoque (o DW não guarda o estoque por mês) e nos segmentos RFV da Carteira; `regra` nos cartões grandes (foi para o fim da `explicacao`); `rodape` na lista e nas barras (a leitura foi para a `nota`).
 
 ### Ciclo de caixa no Receber e pagar (falta o prazo de estoque)
 
@@ -424,6 +438,7 @@ O front (`overnex-frontend`) já desenha a Visão geral a partir de um JSON fixo
 - [ ] **Mover o agendamento para um Container Apps Job no Azure.** Só o agendamento muda; o CLI (`uv run python -m carga`) fica igual.
 
 ## A decidir
+
 
 - [ ] **Clientes e Fluxo de caixa no padrão M3.8 (09/12/2026), regras provisórias em [regras_m38.py](api/app/telas/regras_m38.py):** margem baixa na curva A abaixo de 27%; sem venda há mais de 90 dias na curva C (até o fim do último mês fechado); dia da semana que caiu mais de 5%; faixas de ticket pelo ticket médio (o parâmetro `clientes.faixas_valor` vale por empresa; os outros limites ainda não). Os 7 dias da semana saem quando há venda neles (restaurante e loja). FCO e variação do caixa: negativo crítico, o resto saudável. Os textos das caixas foram escritos pelo back; o negócio deve revisar.
 
@@ -593,7 +608,28 @@ O front (`overnex-frontend`) já desenha a Visão geral a partir de um JSON fixo
 
 ## Concluído
 
-- **09/12/2026 — Carga do DW com as empresas de todos os clientes.** Migration 41 (`arquivo_compartilhado` e `de_para_colunas` em `cfg.fonte_carga`); [tabela.py](jobs/carga/carga/tabela.py) passa as colunas aos nomes do mart e separa as linhas das empresas do cliente antes do resumo e da janela; [main.py](jobs/carga/carga/main.py) baixa uma vez o arquivo de mais de uma fonte; script [pj_cortes_dw_compartilhado.sql](supabase/producao/pj_cortes_dw_compartilhado.sql) para a PJ, feito com o inventário de 09/12/2026. **Testado:** ruff, mypy, 99 testes sem banco e o SQL no pglast. **Não testado:** os 3 testes `integracao` novos (sem Docker), o SQL contra um banco e os arquivos novos na carga.
+- **14/12/2026 — Testes `db` do Compras e do Estoque no topo M3.8.** `test_compras_monta_com_os_dados_do_banco` e `test_estoque_monta_a_bcg_com_os_dados_do_banco` leem `destaques` (e conferem `kpis` vazio) no lugar dos kpis antigos. **Testado:** os 149 testes `db` num Postgres local (pgserver) com as 44 migrations. **Não testado:** pgTAP e `integracao` da carga.
+- **11/12/2026 — Painel Logística com dado real (pedido do usuário, opção 2).** A tela lê as entregas, os cadastros, o custo das vendas por pedido, a folha e a DRE: 4 destaques (entregas, prazo até D+1 útil, ocupação e custo logístico), 4 apoios e 9 cartões; sem os de devolução. Custo logístico = contas 130.03 + folha da logística, contra a média de 12 meses. Gerador da demo sem sobrecarga acima de 15%. **Testado:** API (1.214 sem banco; `db` com 147 passando e os 2 de sempre falhando), demo (63) e a montagem com os dados da demo. **Não testado:** com o front e em produção.
+
+- **11/12/2026 — Colunas do "Compras mês a mês" com `cor` (pedido do usuário).** `PontoCombo.cor` opcional (`azul` | `laranja`); no `compras-mes`, azul acima da régua e laranja na régua ou abaixo, legenda e explicação trocadas, demo `compras.json` e `openapi.json` atualizados; `status` igual e Resultado sem mudança. **Testado:** ruff e mypy nos arquivos mexidos; testes sem banco da API (1.200 passaram; os 3 do `test_paineis_logistica.py` falharam porque o `logistica.py` estava sendo reescrito por outra sessão, sem `montar`, e os testes rodaram com um `montar` provisório só no processo; o `openapi.json` foi gerado do mesmo jeito, e o diff tem só o `cor`). **Não testado:** testes `db` e o front.
+
+- **11/12/2026 — Tabelas da logística e entregas na demo (migration 44, pedido do usuário).** `mart.f_entregas`, `d_rotas`, `d_veiculos` e `d_motorista`; o gerador da demo faz uma entrega por pedido (rotas, caminhões, motoristas da folha, cargas pelo peso) e o cadastro da demo tem 18 fontes. A `d_cliente` da demo mostra o cliente desde o mês em que ele entra, como as vendas. **Testado:** demo (63 testes), migration num Postgres local. **Não testado:** carga real das 4 fontes e produção.
+
+- **11/12/2026 — Tabelas do DW compartilhado sem o sufixo do cliente (migration 43, pedido do usuário).** `d_bitem_pj` → `d_bitem`, `f_vendas_pj` → `f_vendas`, `f_folha_pj_cortes` → `f_folha` etc. (15 tabelas; as 7 de arquivos só da PJ ficam com o sufixo). API e carga acham as tabelas pela família do prefixo (`app.core.tabelas.da_familia`), com os nomes antigos e os novos; demo com os nomes novos e as colunas da migration 42. **Testado:** ruff, mypy e testes sem banco (API 1.203, carga 99, demo 49); a migration num Postgres local depois da 42, com fontes no formato de produção; testes `db` da API com as 43 migrations (146 passaram, 2 falharam pelo topo novo do Compras e do Estoque, item acima). **Não testado:** `integracao` da carga, pgTAP e produção.
+
+- **11/12/2026 — Migration 42 aplicada em produção e conferida.** Carga manual das 13:35 UTC: as 22 fontes da PJ e as 14 da demo `ok`, sem aviso de colunas novas nem de colunas faltando; 5 colunas novas no mart, 0 tabelas antigas, `Descritivo` preenchido em 69.192 linhas do fluxo da PJ. Consulta rodada pelo usuário no SQL Editor.
+
+- **11/12/2026 — Colunas novas do DW no mart e tabelas do sistema antigo apagadas (migration 42).** `Descritivo` no fluxo, `en_datarecebimento` e `en_situacaopedido` nas compras, `en_UND` e `en_peso` nos produtos; a demo as recebe como null no `de_para_colunas`. Saem `f_vendas_agile_pj_cortes`, `f_devolucao_pj_agile` e `f_lancamentos_pj_cortes`, com fontes, histórico, resumo mensal e permissões. **Testado:** pglast, testes `db` da API e checagem com as funções da carga num Postgres local. **Não testado:** `integracao` da carga, pgTAP e produção.
+
+- **11/12/2026 — Carga agendada com o DW compartilhado conferida.** Em 11/12/2026 (05:31 UTC), as 22 fontes da PJ e as 14 da Distribuidora Overnex `ok` em `mart.carga_fonte`; vendas da PJ com as mesmas 111.265 linhas na janela e 1.441 totais no resumo mensal de 09/12. Consulta rodada pelo usuário no SQL Editor.
+
+- **11/12/2026 — Uma regra só para o real × ideal do Estoque** (decisão do usuário). Seção, família e "Outros" (somas), no painel e na Visão geral: azul de 10% abaixo a 15% acima do ideal, laranja fora disso, sem vermelho (`regras_m38.status_real_ideal`, `REGRA_REAL_IDEAL_SOMA`); produto: o mínimo e 1,5× o ideal. Cobertura média saudável até 15% acima do ideal (era 1,25×). Demos do Estoque e da Visão geral atualizados. **Testado:** ruff, mypy e os 1.190 testes sem banco. **Não testado:** com o front e contra produção.
+
+- **11/12/2026 — Gráficos em azul e laranja no lugar de cinza e vermelho** (pedido do usuário). Resultado mês a mês só com a paleta azul e laranja, colunas piores que o orçado em `atencao`; sem vermelho nas barras do pago × lançado e do ponto de equilíbrio (`regras_m38.sem_vermelho`); Compras mês a mês com legenda azul e laranja. **Testado:** ruff, mypy e os 1.190 testes sem banco. **Não testado:** com o front (o `combo` precisa pintar azul e laranja fora do Resultado; está no prompt do front).
+
+- **11/12/2026 — Painéis da Distribuidora no padrão visual M3.8 e textos que saíam do enquadramento.** Carteira, Estoque, Compras e Compra × preço (e o demo da Logística): topo em `ItemVgx` (`kpis` vazio), todos os cartões com `cabecalho: "vgx"` e explicação nova, sem `chamada`, sem vermelho em barra contra referência, colunas de apoio fora do celular; a Visão geral usa os mesmos itens de topo do Estoque e do Compras. Textos do topo encurtados também no Resultado, na Equipe comercial e no Fluxo de caixa; teste novo [test_textos_enquadramento.py](api/tests/test_textos_enquadramento.py) com os limites nos demos. **Testado:** ruff, mypy e os 1.190 testes sem banco. **Não testado:** os testes `db` (sem banco), contra produção e com o front.
+
+- **09/12/2026 — Carga do DW com as empresas de todos os clientes** (release v2.0.2; migration 41 e script da PJ aplicados em produção no mesmo dia). Migration 41 (`arquivo_compartilhado` e `de_para_colunas` em `cfg.fonte_carga`); [tabela.py](jobs/carga/carga/tabela.py) passa as colunas aos nomes do mart e separa as linhas das empresas do cliente antes do resumo e da janela; [main.py](jobs/carga/carga/main.py) baixa uma vez o arquivo de mais de uma fonte; script [pj_cortes_dw_compartilhado.sql](supabase/producao/pj_cortes_dw_compartilhado.sql) para a PJ, feito com o inventário de 09/12/2026. **Testado:** ruff, mypy, 99 testes sem banco e o SQL no pglast. **Não testado:** os 3 testes `integracao` novos (sem Docker), o SQL contra um banco e os arquivos novos na carga.
 
 - **09/12/2026 — Rótulos de meta e projeção do gráfico mensal da Visão geral só com o valor** (pedido do front). Em [padrao.py](api/app/telas/visao_geral/padrao.py), `mensal.rotuloProjecao` e `mensal.rotuloMeta` do `vgx-andamento` saem sem o nome (que já vem na `legenda`); o front mostrava "Projeção Projeção R$ …". **Testado:** ruff, mypy e os 1.167 testes sem banco. **Não testado:** com o front.
 

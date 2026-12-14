@@ -1957,7 +1957,7 @@
           "telas"
         ],
         "summary": "Tela Logistica",
-        "description": "Só Distribuidora. Sem `mes`: os 30 dias até a carga e o último mês fechado dos custos\n(o `aviso` diz os dois). Por enquanto, com dado só no demo (ver logistica.py).",
+        "description": "Só Distribuidora. Sem `mes`: os 30 dias até a carga e o último mês fechado dos custos\n(o `aviso` diz os dois). Sem os cartões de devolução, que esperam o dado (ver\nlogistica.py).",
         "operationId": "tela_logistica_api_telas_logistica_get",
         "security": [
           {
@@ -24527,7 +24527,7 @@
           "rotulo"
         ],
         "title": "PaletaGrafico",
-        "description": "Uma opção de cores do gráfico: \"azul-laranja\" (no orçamento em azul, pior em laranja;\no padrão do app) ou \"cinza-vermelho\" (as cores de antes)."
+        "description": "Uma opção de cores do gráfico: \"azul-laranja\" (no orçamento em azul, pior em laranja;\no padrão do app) ou \"cinza-vermelho\" (as cores de antes; a API não manda mais desde\n11/12/2026, a pedido do usuário)."
       },
       "Pareto": {
         "properties": {
@@ -25249,6 +25249,21 @@
               }
             ],
             "title": "Linha"
+          },
+          "cor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "azul",
+                  "laranja"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cor"
           }
         },
         "additionalProperties": false,

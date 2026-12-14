@@ -389,10 +389,8 @@ def test_mes_fechado_contra_o_orcado(leituras: dict[str, Any]) -> None:
     assert all(a.status is None for a in apoios.values())
     assert apoios["Margem bruta"].valor.valor == D("38.78")  # type: ignore[union-attr]
     assert apoios["Ponto de equilíbrio"].valor.valor == 504  # type: ignore[union-attr]
-    assert apoios["Ponto de equilíbrio"].curto == (
-        "51% da receita líquida cobre os custos e as despesas"
-    )
-    assert apoios["Margem de segurança"].curto == "R$ 476 de receita acima do equilíbrio"
+    assert apoios["Ponto de equilíbrio"].curto == "51% da receita líquida"
+    assert apoios["Margem de segurança"].curto == "R$ 476 acima do equilíbrio"
 
     assert [x.id for x in c.cartoes] == [
         "resultado-12-meses",
@@ -525,7 +523,7 @@ def test_doze_meses_contra_o_orcado(leituras: dict[str, Any]) -> None:
     assert cartao.legenda is not None
     assert [x.marca for x in cartao.legenda] == ["quadrado-azul", "quadrado-laranja", "pontilhada"]
     assert cartao.paletas is not None
-    assert [x.id for x in cartao.paletas] == ["azul-laranja", "cinza-vermelho"]
+    assert [x.id for x in cartao.paletas] == ["azul-laranja"]
     assert cartao.rotulo_paletas == "Cores do gráfico mensal"
     assert cartao.explicacao is not None
     assert cartao.subtitulo is not None
@@ -538,10 +536,10 @@ def test_doze_meses_contra_o_orcado(leituras: dict[str, Any]) -> None:
     assert (pontos[0].rotulo, pontos[-1].rotulo) == ("out-25", "set-26")
     # 2025 sem orçado: sem traço
     assert pontos[0].referencia is None
-    # receita 1.000 contra 1.050: mais de 2% abaixo
-    assert pontos[-1].status == "critico"
+    # receita 1.000 contra 1.050: pior que o orçado, em laranja (sem vermelho em coluna)
+    assert pontos[-1].status == "atencao"
     # despesas fixas: setembro acima do orçado
-    assert fixas.grafico.pontos[-1].status == "critico"  # type: ignore[union-attr]
+    assert fixas.grafico.pontos[-1].status == "atencao"  # type: ignore[union-attr]
     # custos: o grupo 120 positivo, contra o orçado, e a linha em % da receita bruta
     assert custos.grafico.nomes.linha == "% da receita bruta"  # type: ignore[union-attr]
     assert custos.grafico.escala_linha.unidade == "pct"  # type: ignore[union-attr]
@@ -555,7 +553,7 @@ def test_doze_meses_contra_o_orcado(leituras: dict[str, Any]) -> None:
     )
 
 
-def test_custos_acima_do_orcado_ficam_criticos(leituras: dict[str, Any]) -> None:
+def test_custos_acima_do_orcado_ficam_em_laranja(leituras: dict[str, Any]) -> None:
     # setembro: custo de 700 contra 600 orçados (mais de 2% acima)
     for r in leituras["linhas"]["vendas"]:
         if r["mes"] == SETEMBRO and r["medida"] == "custo":
@@ -564,7 +562,7 @@ def test_custos_acima_do_orcado_ficam_criticos(leituras: dict[str, Any]) -> None
     setembro = custos.grafico.pontos[-1]  # type: ignore[union-attr]
 
     assert custos.titulo == "Custos"
-    assert (setembro.valor, setembro.status, setembro.linha) == (700, "critico", 70)
+    assert (setembro.valor, setembro.status, setembro.linha) == (700, "atencao", 70)
 
 
 def test_sem_orcado_compara_com_o_mes_anterior_e_avisa(leituras: dict[str, Any]) -> None:

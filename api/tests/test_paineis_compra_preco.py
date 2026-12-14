@@ -26,6 +26,7 @@ from app.telas.paineis.compra_preco import (
     cartao_preco_custo,
     cesta,
     compras_por_item,
+    destaques,
     filtro_recorte,
     fornecedores,
     itens,
@@ -155,19 +156,27 @@ def test_preco_custo_em_variacao_ou_em_reais() -> None:
     assert g.pontos[-1].parcial  # type: ignore[union-attr]
     assert todas.subtitulo is not None
     assert todas.subtitulo.startswith("Todas as seções · ")
-    assert todas.chamada is not None
-    assert "Bovinos é onde o custo mais passou do preço: custo +13,3% e preço +6,0%." in _texto(
-        todas.chamada.texto
+    # padrão M3.8: a leitura no rodapé (a ideia principal em destaque), sem chamada
+    assert todas.chamada is None
+    # custo +10,0% e preço +6,3% na cesta: repasse de 63%, atenção
+    assert (todas.cabecalho, todas.status) == ("vgx", "atencao")
+    assert todas.rodape is not None
+    assert [t.destaque for t in todas.rodape][:2] == [True, False]
+    assert "Bovinos é onde o custo mais passou do preço: custo +13,3%, preço +6,0%." in _texto(
+        todas.rodape
     )
+    assert [x.nome for x in todas.legenda or []][2] == "Custo não repassado"
     item = cartao_preco_custo(d, lista, "carne", compras)
     assert isinstance(item, CartaoGraficos)
     gi = item.graficos[0].grafico
     assert (gi.modo, gi.sufixo, gi.pontos[-1].preco) == ("reais", "por kg", D("42.40"))  # type: ignore[union-attr]
     assert [x.marca for x in item.legenda or []][2] == "area-margem"
-    assert item.chamada is not None
-    assert _texto(item.chamada.texto).endswith(
-        "O principal fornecedor é o Frigorífico Boi Bom: R$ 386 mil comprados em 12 meses."
+    assert item.subtitulo == "Contrafilé · Bovinos · em reais por kg"
+    assert _texto(item.rodape).endswith(
+        "Principal fornecedor: Frigorífico Boi Bom, R$ 386 mil em 12 meses."
     )
+    assert item.explicacao is not None
+    assert item.explicacao != todas.explicacao
 
 
 def test_fornecedores_pelo_repasse() -> None:
@@ -185,7 +194,11 @@ def test_lista_de_itens_abre_com_os_fornecedores() -> None:
     assert isinstance(lista, CartaoLista)
     carne = lista.linhas[0]
     assert carne.chaves == {"secao": "bovinos", "curva": "a"}
+    # o motivo do alerta embaixo do nome
+    assert carne.celulas[0].sub == "Bovinos · custo subiu mais que o preço"
     assert carne.celulas[1].tom == "critico"
+    # o frango: o preço subiu mais que o custo e a margem não caiu
+    assert lista.linhas[1].celulas[0].sub == "Aves · curva A"
     assert carne.abre is not None
     assert carne.abre.blocos is not None
     (fornecedor,) = carne.abre.blocos[0].linhas
@@ -205,9 +218,12 @@ def test_margem_alvo_pela_media_de_12_meses() -> None:
     assert isinstance(cartao, CartaoTabela)
     bovinos = cartao.linhas[0]
     assert bovinos.celulas[0].valor == "Bovinos"
-    assert bovinos.status == "critico"
-    assert cartao.chamada is not None
-    assert _texto(cartao.chamada.texto).startswith("Bovinos: ")
+    assert bovinos.celulas[1].tom == "critico"
+    # sem fundo na linha: o status do cartão é o sinal no canto
+    assert bovinos.status is None
+    assert cartao.status == "critico"
+    assert _texto(cartao.rodape).startswith("Bovinos: ")
+    assert " p.p. abaixo do alvo. Dá +" in _texto(cartao.rodape)
 
 
 def test_devolucoes_por_produto_contra_a_venda() -> None:
@@ -215,14 +231,15 @@ def test_devolucoes_por_produto_contra_a_venda() -> None:
     cartao = tabela_devolucoes(d, d.devolucoes or [], compras_por_item(d))
     assert isinstance(cartao, CartaoTabela)
     carne = cartao.linhas[0]
-    # 7 mil de 120 mil vendidos = 5,8%: vermelho; o motivo de maior valor
-    assert carne.celulas[2].fundo == "critico"
-    assert (carne.celulas[3].valor, carne.celulas[3].sub) == (
-        "Avaria no transporte",
-        "Frigorífico Boi Bom",
-    )
-    assert cartao.chamada is not None
-    assert "Leve ao Frigorífico Boi Bom" in _texto(cartao.chamada.texto)
+    # 7 mil de 120 mil vendidos = 5,8%: vermelho no número, sem fundo; o motivo de maior valor
+    # embaixo do nome e o fornecedor na coluna que some no celular
+    assert (carne.celulas[2].tom, carne.celulas[2].fundo) == ("critico", None)
+    assert carne.celulas[0].sub == "Bovinos · avaria no transporte"
+    assert carne.celulas[3].valor == "Frigorífico Boi Bom"
+    assert cartao.status == "critico"
+    assert cartao.chamada is None
+    assert _texto(cartao.rodape).startswith("Contrafilé volta 5,8% do que vende.")
+    assert "Leve ao Frigorífico Boi Bom" in _texto(cartao.rodape)
 
 
 def test_painel_inteiro() -> None:
@@ -236,14 +253,63 @@ def test_painel_inteiro() -> None:
         "devolucoes-produto",
     ]
     assert [c.largura for c in conteudo.cartoes] == [12, 12, 7, 5, 5, 7]
-    assert [k.rotulo for k in conteudo.kpis] == [
+    assert conteudo.kpis == []
+    assert [k.rotulo for k in conteudo.destaques] == [
         "Margem bruta",
-        "Alta do custo em 12 meses",
-        "Alta do preço em 12 meses",
-        "Itens que perderam margem",
+        "Custo em 12 meses",
+        "Preço em 12 meses",
+        "Itens perdendo margem",
     ]
     assert conteudo.cartoes[0].subtitulo is not None
     assert conteudo.cartoes[0].subtitulo.startswith("Aves · ")
+
+
+def test_destaques_do_topo_no_padrao() -> None:
+    d = dados()
+    margem, custo, preco, perderam = destaques(d, itens(d))
+    assert {x.padrao for x in (margem, custo, preco, perderam)} == {"vgx"}
+    # margem de out-26 contra a média dos 12 meses fechados, com o minigráfico de 6 meses
+    assert margem.tendencia is not None
+    assert len(margem.tendencia.rotulos) == 6
+    assert margem.status in ("atencao", "critico")
+    assert margem.delta_ruim is True
+    assert isinstance(margem.delta, str)
+    assert margem.delta.startswith("−")
+    assert margem.delta.endswith(" p.p.")
+    assert margem.regra is not None
+    # a alta do custo é neutra; o preço leva o repasse
+    assert (custo.status, custo.regra) == (None, None)
+    assert custo.curto == "mesma cesta; bovinos +13,3%"
+    assert preco.status == "atencao"
+    assert preco.curto is not None
+    assert preco.curto.startswith("repassou ")
+    assert preco.tendencia is not None
+    assert preco.tendencia.referencia is not None
+    assert perderam.status == "critico"
+    assert perderam.curto is not None
+    assert perderam.curto.endswith(" a menos por mês")
+
+
+def test_textos_cabem_no_padrao() -> None:
+    # padrão M3.8.2: rótulo do topo até 24, linha curta até 34, título pela largura, colunas
+    # até 16, legenda até 22, sem chamada e com o cabeçalho do padrão e a explicação
+    for recorte in ("todas", "bovinos", "carne"):
+        conteudo = montar_conteudo(dados(), {"recorte": recorte})
+        for x in conteudo.destaques:
+            assert len(x.rotulo) <= 24, x.rotulo
+            linha = " ".join(t for t in (x.delta, x.curto) if isinstance(t, str))
+            assert len(linha) <= 34, linha
+            assert x.explicacao
+        for c in conteudo.cartoes:
+            limite = 34 if c.largura <= 5 else 48 if c.largura <= 8 else 72
+            assert len(c.titulo) <= limite, c.titulo
+            assert c.subtitulo is None or len(c.subtitulo) <= 90, c.subtitulo
+            assert (c.cabecalho, c.chamada) == ("vgx", None), c.id
+            assert c.explicacao, c.id
+            assert all(len(x.nome) <= 22 for x in c.legenda or []), c.id
+            for coluna in getattr(c, "colunas", None) or []:
+                assert len(coluna.rotulo) <= 16, coluna.rotulo
+            assert "-" not in _texto(getattr(c, "rodape", None)).replace("margem-alvo", "")
 
 
 def test_sem_devolucoes_sem_os_dois_cartoes() -> None:

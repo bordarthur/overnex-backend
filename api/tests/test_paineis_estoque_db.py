@@ -37,15 +37,15 @@ def estoque_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
         insert into cfg.fonte_carga
             (cliente_id, tipo, caminho_bucket, ativo, tabela_destino, contem_dado_nominal,
              colunas_modelo)
-        values (%(c)s, 'tabela', %(v)s, false, 'f_vendas_pj', false, %(cols)s),
-               (%(c)s, 'tabela', %(b)s, false, 'd_bitem_pj', false, '{}')
+        values (%(c)s, 'tabela', %(v)s, false, 'f_vendas', false, %(cols)s),
+               (%(c)s, 'tabela', %(b)s, false, 'd_bitem', false, '{}')
         """,
         {"c": CLIENTE_A, "v": CAMINHOS[0], "b": CAMINHOS[1], "cols": COLUNAS_VENDAS},
     )
     # 12 meses até 12/10/2026: a venda de 01/09/2025 fica de fora
     admin_conn.execute(
         """
-        insert into mart.f_vendas_pj
+        insert into mart.f_vendas
             (_linha, _cliente_id, "en_dataemissao", "en_codigoproduto", "en_valortotal",
              "en_custototal")
         values (1, %(c)s, '2026-10-01', 'P001', 3600, 2160),
@@ -58,7 +58,7 @@ def estoque_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
     )
     admin_conn.execute(
         """
-        insert into mart.d_bitem_pj
+        insert into mart.d_bitem
             (_linha, _cliente_id, "en_codigoproduto", "en_nome", "en_grupo", "en_secao",
              "en_custounitario")
         values (1, %(c)s, 'P001', 'PICANHA', 'CORTES NOBRES', 'BOVINOS', 30),
@@ -81,7 +81,7 @@ def estoque_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
     yield
     admin_conn.execute("delete from cfg.perfil_tela where codigo_tela = 'EST-01'")
     admin_conn.execute("delete from cfg.cliente_tela where codigo_tela = 'EST-01'")
-    for tabela in ("f_vendas_pj", "d_bitem_pj"):
+    for tabela in ("f_vendas", "d_bitem"):
         admin_conn.execute(
             f"delete from mart.{tabela} where _cliente_id = %s",  # noqa: S608
             (CLIENTE_A,),
@@ -108,8 +108,10 @@ def test_estoque_monta_a_bcg_com_os_dados_do_banco(client: TestClient) -> None:
     assert [f["id"] for f in corpo["filtros"]] == ["secao", "classe", "lista"]
     assert [o["id"] for o in corpo["filtros"][0]["opcoes"]] == ["todas", "aves", "bovinos"]
     bcg, acoes, real_ideal, saude, criticos, preso = corpo["cartoes"]
-    # o resto do painel (27/11/2026): os 4 KPIs, o aviso e os quatro cartões, pela mesma leitura
-    assert [k["rotulo"] for k in corpo["kpis"]] == [
+    # o resto do painel: os 4 destaques do topo (padrão M3.8, sem `kpis`), o aviso e os quatro
+    # cartões, pela mesma leitura
+    assert corpo["kpis"] == []
+    assert [k["rotulo"] for k in corpo["destaques"]] == [
         "Valor em estoque",
         "Acima do ideal",
         "Abaixo do mínimo",
@@ -119,7 +121,7 @@ def test_estoque_monta_a_bcg_com_os_dados_do_banco(client: TestClient) -> None:
     assert (real_ideal["tipo"], saude["tipo"]) == ("real-ideal", "saude-estoque")
     assert (criticos["id"], preso["id"]) == ("criticos", "excesso-parados")
     # o estoque de hoje soma as duas unidades: P001 (135 × 30) e P002 (40 × 10)
-    assert corpo["kpis"][0]["valor"]["valor"] == 4050 + 400
+    assert corpo["destaques"][0]["valor"]["valor"] == 4050 + 400
     # giros: P001 = 3600 ÷ 12 ÷ (135 × 30) ≈ 0,07; P002 = 2400 ÷ 12 ÷ (40 × 10) = 0,5; P003 sem
     # estoque (o maior). Margens: 40%, 20% e 50%
     assert (bcg["corteX"]["rotulo"], bcg["corteY"]["rotulo"]) == ("mediana 0,5×", "mediana 40%")

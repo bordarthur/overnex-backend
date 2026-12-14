@@ -17,13 +17,17 @@
 -- Os dados vêm do gerador jobs/demo (todo dia, junto com o snapshot), não de um banco do
 -- cliente. Usam as mesmas tabelas do mart da PJ Cortes: a carga troca só as linhas deste
 -- cliente, e o RLS separa os dois. O que está aqui precisa bater com jobs/demo/demo/modelo.py
--- (valores de EMPRESA, contas do ERP e saldo inicial) e com jobs/demo/demo/tabelas.py (as 14
+-- (valores de EMPRESA, contas do ERP e saldo inicial) e com jobs/demo/demo/tabelas.py (as 18
 -- tabelas): o teste jobs/demo/tests/test_cadastro_sql.py confere.
 --
--- Desde 30/11/2026: a 14ª fonte, f_compras_pj (as compras por produto, para o painel Compras,
+-- Desde 11/12/2026 (migration 44): as fontes 15 a 18, da logística (f_entregas, com janela
+-- de 13 meses, d_rotas, d_veiculos e d_motorista), para o painel Logística. Quem já rodou
+-- antes roda de novo depois da migration 44 (o resto não muda).
+--
+-- Desde 30/11/2026: a 14ª fonte, f_compras (as compras por produto, para o painel Compras,
 -- com janela de 13 meses). Quem já rodou antes roda de novo (o resto não muda).
 --
--- Desde 25/11/2026: a 13ª fonte, f_estoque_pj (o estoque de hoje, para o painel Estoque), e o
+-- Desde 25/11/2026: a 13ª fonte, f_estoque (o estoque de hoje, para o painel Estoque), e o
 -- parâmetro estoque.dias_ideais. Quem já rodou antes roda de novo (o resto não muda).
 --
 -- Desde 27/11/2026 (migration 35): o setor, o segmento, o grupo e a cidade de cada unidade.
@@ -69,7 +73,7 @@ on conflict (cliente_id, empresa_origem) do update set empresa_id = excluded.emp
 -- coluna_empresa null: a tabela vale para o cliente inteiro (produtos, fornecedores, fluxo).
 -- vendas: as colunas da PJ, mais vendedor, linha e quantidade (o faturado por vendedor do
 -- resumo mensal, de que a rampa precisa). Janela de 13 meses nas vendas, como na PJ (o
--- resumo mensal sai do arquivo inteiro), e nas compras.
+-- resumo mensal sai do arquivo inteiro), nas compras e nas entregas.
 insert into cfg.fonte_carga
     (cliente_id, tipo, caminho_bucket, tabela_destino, coluna_empresa, contem_dado_nominal,
      colunas_modelo, coluna_data, meses_retidos, ativo)
@@ -86,26 +90,30 @@ select c.id,
   from cfg.cliente c
  cross join (values
         -- tabela                       coluna_empresa  nominal  colunas_modelo  janela
-        ('d_bitem_pj',                  null::text,     false,   '{}',      null::text,       null::smallint),
-        ('d_cliente_pj',                'EMPRESA',      true,    '{}',      null,             null),
-        ('d_fornecedor_pj',             null,           true,    '{}',      null,             null),
-        ('d_vendedor_pj',               'EMPRESA',      true,    '{}',      null,             null),
-        ('f_compras_pj',                'EMPRESA',      false,   '{}',      'en_dataemissao', 13),
-        ('f_despesas_pj',               'EMPRESA',      true,    '{}',      null,             null),
-        ('f_estoque_pj',                'EMPRESA',      false,   '{}',      null,             null),
-        ('f_folha_pj_cortes',           'EMPRESA',      true,    '{}',      null,             null),
-        ('f_fluxo_pj',                  null,           true,    '{}',      null,             null),
-        ('f_lancamentos_agrupados_pj',  'Empresa',      false,   '{}',      null,             null),
-        ('f_metas_comercial_pj',        'EMPRESA',      false,   '{"data": "Data"}', null,    null),
-        ('f_orcamento_pj',              'EMPRESA',      false,   '{}',      null,             null),
-        ('f_receitas_pj',               'EMPRESA',      true,    '{}',      null,             null),
-        ('f_vendas_pj',                 'EMPRESA',      true,
+        ('d_bitem',                  null::text,     false,   '{}',      null::text,       null::smallint),
+        ('d_cliente',                'EMPRESA',      true,    '{}',      null,             null),
+        ('d_fornecedor',             null,           true,    '{}',      null,             null),
+        ('d_vendedor',               'EMPRESA',      true,    '{}',      null,             null),
+        ('f_compras',                'EMPRESA',      false,   '{}',      'en_dataemissao', 13),
+        ('f_despesas',               'EMPRESA',      true,    '{}',      null,             null),
+        ('f_estoque',                'EMPRESA',      false,   '{}',      null,             null),
+        ('f_folha',                  'EMPRESA',      true,    '{}',      null,             null),
+        ('f_fluxo',                  null,           true,    '{}',      null,             null),
+        ('f_lancamentos_agrupados',  'Empresa',      false,   '{}',      null,             null),
+        ('f_metas_comercial',        'EMPRESA',      false,   '{"data": "Data"}', null,    null),
+        ('f_orcamento',              'EMPRESA',      false,   '{}',      null,             null),
+        ('f_receitas',               'EMPRESA',      true,    '{}',      null,             null),
+        ('f_vendas',                 'EMPRESA',      true,
             '{"data": "en_dataemissao", "valor": "en_valortotal", "custo": "en_custototal",'
             ' "pedido": "en_numpedido", "cliente": "en_codigocliente",'
             ' "produto": "en_codigoproduto", "abertura": "it_grupo",'
             ' "vendedor": "en_codigovendedor", "linha": "it_grupo",'
             ' "quantidade": "en_quantidade"}',
-                                                                        'en_dataemissao', 13)
+                                                                        'en_dataemissao', 13),
+        ('f_entregas',               'EMPRESA',      false,   '{}',      'en_datapedido',  13),
+        ('d_rotas',                  'EMPRESA',      false,   '{}',      null,             null),
+        ('d_veiculos',               'EMPRESA',      false,   '{}',      null,             null),
+        ('d_motorista',              'EMPRESA',      true,    '{}',      null,             null)
        ) v (tabela, coluna_empresa, nominal, colunas_modelo, coluna_data, meses)
  where c.slug = 'distribuidora-overnex'
 on conflict (cliente_id, tipo, caminho_bucket) do update
@@ -202,8 +210,8 @@ begin
         raise exception 'esperava 2 valores no mapa de empresas';
     end if;
     if (select count(*) from cfg.fonte_carga
-         where cliente_id = cliente and tipo = 'tabela' and ativo) <> 14 then
-        raise exception 'esperava 14 fontes ativas';
+         where cliente_id = cliente and tipo = 'tabela' and ativo) <> 18 then
+        raise exception 'esperava 18 fontes ativas';
     end if;
     if (select count(*) from cfg.conta_dre where cliente_id = cliente) <> 36 then
         raise exception 'esperava 36 contas no de-para';
@@ -223,6 +231,6 @@ commit;
 --
 -- Para parar de atualizar a demonstração (a carga deixa de ler os arquivos; as linhas que já
 -- estão no mart ficam, e para tirá-las é preciso apagar as linhas do cliente, `_cliente_id`,
--- em cada uma das 14 tabelas):
+-- em cada uma das 18 tabelas):
 --   update cfg.fonte_carga f set ativo = false
 --     from cfg.cliente c where c.id = f.cliente_id and c.slug = 'distribuidora-overnex';

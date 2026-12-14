@@ -35,7 +35,7 @@ COLUNAS_VENDAS = (
     ' "produto": "en_codigoproduto", "abertura": "it_grupo",'
     ' "vendedor": "en_codigovendedor", "linha": "it_grupo", "quantidade": "en_quantidade"}'
 )
-TABELAS = ("f_vendas_pj", "f_metas_comercial_pj", "d_vendedor_pj", "d_bitem_pj", "f_receitas_pj")
+TABELAS = ("f_vendas", "f_metas_comercial", "d_vendedor", "d_bitem", "f_receitas")
 
 
 @pytest.fixture
@@ -45,11 +45,11 @@ def paineis_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
         insert into cfg.fonte_carga
             (cliente_id, tipo, caminho_bucket, ativo, tabela_destino, contem_dado_nominal,
              colunas_modelo)
-        values (%(c)s, 'tabela', %(v)s, false, 'f_vendas_pj', true, %(cols)s),
-               (%(c)s, 'tabela', %(m)s, false, 'f_metas_comercial_pj', false, '{"data": "Data"}'),
-               (%(c)s, 'tabela', %(d)s, false, 'd_vendedor_pj', true, '{}'),
-               (%(c)s, 'tabela', %(b)s, false, 'd_bitem_pj', false, '{}'),
-               (%(c)s, 'tabela', %(r)s, false, 'f_receitas_pj', true, '{}')
+        values (%(c)s, 'tabela', %(v)s, false, 'f_vendas', true, %(cols)s),
+               (%(c)s, 'tabela', %(m)s, false, 'f_metas_comercial', false, '{"data": "Data"}'),
+               (%(c)s, 'tabela', %(d)s, false, 'd_vendedor', true, '{}'),
+               (%(c)s, 'tabela', %(b)s, false, 'd_bitem', false, '{}'),
+               (%(c)s, 'tabela', %(r)s, false, 'f_receitas', true, '{}')
         """,
         {
             "c": CLIENTE_B,
@@ -64,7 +64,7 @@ def paineis_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
     # outubro (até 09/10): V1 (atacado) 3 pedidos, V2 (varejo) 2; setembro: um pedido de cada
     admin_conn.execute(
         """
-        insert into mart.f_vendas_pj
+        insert into mart.f_vendas
             (_linha, _cliente_id, "en_dataemissao", "en_numpedido", "en_codigoproduto",
              "en_codigocliente", "en_quantidade", "en_valortotal", "en_custototal",
              "en_codigovendedor", "it_grupo")
@@ -81,7 +81,7 @@ def paineis_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
     )
     admin_conn.execute(
         """
-        insert into mart.f_metas_comercial_pj
+        insert into mart.f_metas_comercial
             (_linha, _cliente_id, "Data", "Valor", "NDeClientes", "en_vendedor")
         values (1, %(c)s, '2026-10-01', 6000, 4, 'V1'),
                (2, %(c)s, '2026-10-01', 4000, 3, 'V2'),
@@ -92,7 +92,7 @@ def paineis_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
     )
     admin_conn.execute(
         """
-        insert into mart.d_vendedor_pj
+        insert into mart.d_vendedor
             (_linha, _cliente_id, "en_codigovendedor", "en_nome", "Canal", "sp_supervisor")
         values (1, %(c)s, 'V1', 'ANA RIBEIRO', 'ATACADO', 'Paula'),
                (2, %(c)s, 'V2', 'BRUNO LIMA', 'Varejo', 'Marcos')
@@ -101,7 +101,7 @@ def paineis_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
     )
     admin_conn.execute(
         """
-        insert into mart.d_bitem_pj (_linha, _cliente_id, "en_codigoproduto", "en_nome")
+        insert into mart.d_bitem (_linha, _cliente_id, "en_codigoproduto", "en_nome")
         values (1, %(c)s, 'X', 'CONTRAFILE'), (2, %(c)s, 'Y', 'PEITO DE FRANGO'),
                (3, %(c)s, 'Z', 'COXA')
         """,
@@ -110,7 +110,7 @@ def paineis_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
     # V2: título de 800 vencido em 30/09 e em aberto
     admin_conn.execute(
         """
-        insert into mart.f_receitas_pj
+        insert into mart.f_receitas
             (_linha, _cliente_id, "en_dataemissao", "en_datavencimento", "en_datapagamento",
              "en_valor", "en_codigovendedor")
         values (1, %(c)s, '2026-09-01', '2026-09-30', null, 800, 'V2'),
@@ -123,11 +123,11 @@ def paineis_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterato
         """
         insert into mart.resumo_mensal
             (cliente_id, empresa_id, tabela, medida, dimensao, mes, valor, data_snapshot)
-        values (%(c)s, null, 'f_vendas_pj', 'faturado', '', '2026-09-01', 3000, '2026-10-11'),
-               (%(c)s, null, 'f_vendas_pj', 'faturado', '', '2026-10-01', 3500, '2026-10-11'),
-               (%(c)s, null, 'f_vendas_pj', 'faturado_vendedor', 'V1', '2026-09-01', 2000,
+        values (%(c)s, null, 'f_vendas', 'faturado', '', '2026-09-01', 3000, '2026-10-11'),
+               (%(c)s, null, 'f_vendas', 'faturado', '', '2026-10-01', 3500, '2026-10-11'),
+               (%(c)s, null, 'f_vendas', 'faturado_vendedor', 'V1', '2026-09-01', 2000,
                 '2026-10-11'),
-               (%(c)s, null, 'f_vendas_pj', 'faturado_vendedor', 'V2', '2026-09-01', 1000,
+               (%(c)s, null, 'f_vendas', 'faturado_vendedor', 'V2', '2026-09-01', 1000,
                 '2026-10-11')
         """,
         {"c": CLIENTE_B},
@@ -392,14 +392,14 @@ def folha_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
         """
         insert into cfg.fonte_carga
             (cliente_id, tipo, caminho_bucket, ativo, tabela_destino, contem_dado_nominal)
-        values (%s, 'tabela', %s, false, 'f_folha_pj_cortes', true)
+        values (%s, 'tabela', %s, false, 'f_folha', true)
         """,
         (CLIENTE_B, FOLHA),
     )
     # agosto: CARLOS (Logística) e DIANA (Comercial); setembro: DIANA e EDU (entra)
     admin_conn.execute(
         """
-        insert into mart.f_folha_pj_cortes
+        insert into mart.f_folha
             (_linha, _cliente_id, "NOME", "CARGO", "SETOR", "Data", "Lancamento", "Valor")
         values (1, %(c)s, 'CARLOS SOUZA', 'MOTORISTA', 'Logística', '2026-08-01', 'SALÁRIO', 2000),
                (2, %(c)s, 'CARLOS SOUZA', 'MOTORISTA', 'Logística', '2026-08-01', 'INSS', 500),
@@ -420,7 +420,7 @@ def folha_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
         "delete from cfg.perfil_tela "
         "where perfil_id = 'f1000000-0000-4000-8000-00000000000b' and codigo_tela = 'PES-01'"
     )
-    admin_conn.execute("delete from mart.f_folha_pj_cortes where _cliente_id = %s", (CLIENTE_B,))
+    admin_conn.execute("delete from mart.f_folha where _cliente_id = %s", (CLIENTE_B,))
     admin_conn.execute(
         "delete from cfg.fonte_carga where cliente_id = %s and caminho_bucket = %s",
         (CLIENTE_B, FOLHA),
@@ -547,14 +547,14 @@ def fluxo_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
         """
         insert into cfg.fonte_carga
             (cliente_id, tipo, caminho_bucket, ativo, tabela_destino, contem_dado_nominal)
-        values (%s, 'tabela', %s, false, 'f_fluxo_pj', true)
+        values (%s, 'tabela', %s, false, 'f_fluxo', true)
         """,
         (CLIENTE_B, CAMINHO_FLUXO),
     )
     # 100.01.01 Aves (FCO, entrada); 400.02.01 amortização (FCF, saída); sem conta (2300)
     admin_conn.execute(
         """
-        insert into mart.f_fluxo_pj
+        insert into mart.f_fluxo
             (_linha, _cliente_id, "Data", "Valor", "Id_Descritivo", "CodConta", "Origem")
         values (1, %(c)s, '2026-09-10', 1000, '100.01.01', '101', 'Bloco 1'),
                (2, %(c)s, '2026-09-20', -300, '400.02.01', '301013', 'Bloco 1'),
@@ -578,7 +578,7 @@ def fluxo_do_bruno(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
         "where perfil_id = 'f1000000-0000-4000-8000-00000000000b' and codigo_tela = 'FIN-04'"
     )
     admin_conn.execute("delete from cfg.saldo_inicial where cliente_id = %s", (CLIENTE_B,))
-    admin_conn.execute("delete from mart.f_fluxo_pj where _cliente_id = %s", (CLIENTE_B,))
+    admin_conn.execute("delete from mart.f_fluxo where _cliente_id = %s", (CLIENTE_B,))
     admin_conn.execute(
         "delete from cfg.fonte_carga where cliente_id = %s and caminho_bucket = %s",
         (CLIENTE_B, CAMINHO_FLUXO),

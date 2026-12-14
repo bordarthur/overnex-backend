@@ -567,9 +567,11 @@ Todos ficam em [paineis/](../api/app/telas/paineis/). Nos dados reais, um cartã
 | EST-01 Estoque | `/estoque` | [estoque.py](../api/app/telas/paineis/estoque.py) | Distribuidora | `matriz-bcg`, `acoes-bcg`, `real-ideal`, `saude-estoque`, `criticos`, `excesso-parados` | `secao`, `classe`, `lista` | `f_vendas_*`, `f_estoque_*`, `d_bitem_*` | Retrato do dia, **sem `mes`**. BCG pelas medianas de giro e margem. Dias ideais em `estoque.dias_ideais` (padrão 30) |
 | CMP-01 Compras | `/compras` | [compras.py](../api/app/telas/paineis/compras.py) | Distribuidora | `sugestao`, `compras-mes`, `concentracao`, `volume-prazo`, `negociar-prazo` | `horizonte`, `simular` | `f_compras_*`, `d_fornecedor_*`, `f_receitas_*`, `f_vendas_*` | Sugestão = venda/dia de 3 meses × simulação × (entrega + horizonte) − estoque − trânsito. Aviso de caixa contra `financeiro.caixa_minimo` |
 | CMP-02 Compra × preço | `/compra-preco` | [compra_preco.py](../api/app/telas/paineis/compra_preco.py) | Distribuidora | `preco-custo`, `itens`, `fornecedores`, `margem-alvo`, `devolucoes-motivo`, `devolucoes-produto` | `recorte` | `f_vendas_*`, `d_bitem_*`, `f_compras_*`, `d_fornecedor_*`, `f_devolucao_*` | 13 meses até a carga. Mesma cesta por Laspeyres. Toda quantidade conta como kg (pendente) |
-| LOG-01 Logística | `/logistica` | [logistica.py](../api/app/telas/paineis/logistica.py) | Distribuidora, nominal | Real: só `aviso` ("Ainda sem dado de entregas…"). Demo: 11 cartões | `rota`, `veiculo`, `motorista`, `cidade`, `devolucao` | nenhuma: o DW ainda não tem as entregas | **Regra a fazer** |
+| LOG-01 Logística | `/logistica` | [logistica.py](../api/app/telas/paineis/logistica.py) | Distribuidora, nominal | 4 destaques, 4 apoios e 9 cartões (sem os 2 de devolução, que esperam o dado); sem fonte de entregas, só o `aviso`. Demo: 11 cartões | `rota`, `veiculo`, `motorista`, `cidade`, `devolucao` | `f_entregas`, `d_rotas`, `d_veiculos`, `d_motorista`, `d_cliente`, `f_vendas` (custo por pedido), DRE (contas 130.03) e `f_folha` (setores de logística) | Provisórias (L-01 a L-05): prazo até D+1 útil, ocupação 80–100%, custo contra a média de 12 meses |
 
 Estoque, Compras, Compra × preço e Logística **não declaram `mes`** na rota.
+
+Carteira, Estoque, Compras e Compra × preço (e o demo da Logística) estão no padrão visual M3.8 desde 11/12/2026: topo em `ItemVgx` (`kpis` vazio) e cartões com `cabecalho: "vgx"` e a explicação de cada um (fora de [explicacoes.py](../api/app/telas/paineis/explicacoes.py)). Os limites de texto do manual (rótulo do topo, linha curta, títulos, legendas) são conferidos nos demos por [test_textos_enquadramento.py](../api/tests/test_textos_enquadramento.py).
 
 #### Projeção de 60 dias e provisões (FIN-04)
 
@@ -792,7 +794,10 @@ A **decisão** de acesso (as 6 etapas, o 403) é tomada na API. O banco devolve 
 - **`mart.lancamento`:** formato antigo do tipo de fonte `lancamento`. Hoje só a FIN-01 e o seed o usam.
 - **Tabelas de dados** (tipo `tabela`): uma por Parquet, com as colunas do arquivo, mais `_linha` (PK com `_cliente_id`), `_cliente_id` e `_empresa_id`. Toda tabela nova passa por `mart.preparar_tabela_dados()`. São 46 no estado final:
   - **Nilo Maia (21, migration 5):** `f_*_nilo_maia`. As migrations ainda as criam; em produção, `producao/nilo_maia_remover_tabelas.sql` as tirou.
-  - **PJ Cortes (25):** dimensões `d_banco_pj`, `d_bitem_pj`, `d_cliente_pj`, `d_custo_pj`, `d_fornecedor_pj`, `d_vendedor_pj`; fatos `f_compras_pj`, `f_despesas_pj`, `f_devolucao_pj`, `f_devolucao_pj_agile`, `f_estoque_pj`, `f_folha_pj_cortes`, `f_lancamentos_pj_cortes`, `f_meta_compras_pj_cortes`, `f_metas_comercial_pj`, `f_orcamento_comercial_pj_cortes`, `f_orcamento_pj`, `f_orcamento_ticket_pj_cortes`, `f_pagas_pj`, `f_recebidas_pj`, `f_receitas_pj`, `f_vendas_agile_pj_cortes`, `f_vendas_pj`, `f_lancamentos_agrupados_pj` (DRE) e `f_fluxo_pj` (fluxo de caixa realizado). A Distribuidora Overnex (demo) grava nessas mesmas tabelas, e o RLS separa os dois clientes.
+  - **DW compartilhado (15, sem sufixo desde a migration 43):** dimensões `d_bitem`, `d_cliente`, `d_fornecedor`, `d_vendedor`; fatos `f_compras`, `f_despesas`, `f_devolucao`, `f_estoque`, `f_folha`, `f_metas_comercial`, `f_orcamento`, `f_receitas`, `f_vendas`, `f_lancamentos_agrupados` (DRE) e `f_fluxo` (fluxo de caixa realizado). O nome é o do arquivo do DW (`dbo_f_vendas` → `f_vendas`). A PJ Cortes e a Distribuidora Overnex (demo) gravam nelas, e os próximos clientes também; o RLS separa os clientes por `_cliente_id`. As telas acham as tabelas pela família do prefixo (`f_vendas_` pega `f_vendas` e `f_vendas_<cliente>`; [app/core/tabelas.py](../api/app/core/tabelas.py)).
+  - **Logística (4, migration 44):** `f_entregas` (um pedido entregue por linha, com a carga), `d_rotas`, `d_veiculos` e `d_motorista`, no padrão do DW compartilhado, com os códigos em texto e `EMPRESA` também nas dimensões (o DW ainda não a tem). Só a demo grava nelas; a PJ entra quando o DW tiver dado. O painel LOG-01 ainda não as lê.
+  - **Só da PJ Cortes (7, de arquivos só dela):** `d_banco_pj`, `d_custo_pj`, `f_pagas_pj`, `f_recebidas_pj`, `f_meta_compras_pj_cortes`, `f_orcamento_comercial_pj_cortes` e `f_orcamento_ticket_pj_cortes`.
+  - Histórico: As tabelas do sistema antigo (`f_vendas_agile_pj_cortes`, `f_devolucao_pj_agile`, `f_lancamentos_pj_cortes`) saíram na migration 42: as vendas dele vêm em `dbo_f_vendas` desde 09/12/2026. As colunas novas do DW de 11/12/2026 (`Descritivo` no fluxo, `en_datarecebimento` e `en_situacaopedido` nas compras, `en_UND` e `en_peso` nos produtos) entraram na mesma migration; a demo as recebe vazias (null no `de_para_colunas`).
 
 #### Funções
 
@@ -926,7 +931,7 @@ Scripts para o **SQL Editor** de produção, rodados por uma pessoa. Não são m
 | `admin_bord.sql` | cadastra um Admin BORD ligado ao usuário do Auth pelo e-mail |
 | `usuario_dev_supabase_auth.sql` | troca o `id_autenticacao` provisório do usuário de desenvolvimento pelo real |
 | `modelo_unidades.sql` | modelo para carregar as unidades de um cliente e o mapa do DW |
-| `distribuidora_overnex_cadastro.sql` | empresa de demonstração: unidades, mapa, 14 fontes, parâmetros, de-para e saldo inicial (o cliente é criado antes pela Gestão) |
+| `distribuidora_overnex_cadastro.sql` | empresa de demonstração: unidades, mapa, 18 fontes, parâmetros, de-para e saldo inicial (o cliente é criado antes pela Gestão) |
 | `pj_cortes_cadastro.sql` | PJ Cortes: cliente, unidade, mapa, fontes, janelas |
 | `pj_cortes_contas_dre.sql`, `pj_cortes_grupos_pagamento.sql`, `pj_cortes_dre.sql` | de-para das contas, grupos de pagamento e parâmetros da DRE |
 | `pj_cortes_lancamentos_agrupados.sql`, `pj_cortes_fluxo_caixa.sql` | fontes da DRE e do fluxo (o segundo grava o saldo inicial) |
@@ -1079,7 +1084,7 @@ flowchart LR
 
 **Responsabilidade.** Gerar todo dia, sem nenhum dado real, os Parquet da empresa de demonstração (slug `distribuidora-overnex`): um atacadista com matriz em Fortaleza e filial em Recife, faturando perto de R$ 9 a 11 milhões por mês. A **mesma carga** dos clientes os leva ao mart.
 
-**Saída.** 14 Parquet em `<SUPABASE_BUCKET>/demo/distribuidora-overnex/<tabela>.parquet`, nas **mesmas tabelas da PJ Cortes** (`d_bitem_pj`, `d_cliente_pj`, `d_fornecedor_pj`, `d_vendedor_pj`, `f_compras_pj`, `f_despesas_pj`, `f_estoque_pj`, `f_folha_pj_cortes`, `f_fluxo_pj`, `f_lancamentos_agrupados_pj`, `f_metas_comercial_pj`, `f_orcamento_pj`, `f_receitas_pj`, `f_vendas_pj`). O cadastro de produção é [distribuidora_overnex_cadastro.sql](../supabase/producao/distribuidora_overnex_cadastro.sql).
+**Saída.** 18 Parquet em `<SUPABASE_BUCKET>/demo/distribuidora-overnex/<tabela>.parquet`, nas **mesmas tabelas da PJ Cortes**, as do DW compartilhado (`d_bitem`, `d_cliente`, `d_fornecedor`, `d_vendedor`, `f_compras`, `f_despesas`, `f_estoque`, `f_folha`, `f_fluxo`, `f_lancamentos_agrupados`, `f_metas_comercial`, `f_orcamento`, `f_receitas`, `f_vendas`), e as 4 da logística (`f_entregas`, `d_rotas`, `d_veiculos`, `d_motorista`, [logistica.py](../jobs/demo/demo/logistica.py)); o arquivo tem o nome da tabela (até a migration 43, com o sufixo `_pj`). O cadastro de produção é [distribuidora_overnex_cadastro.sql](../supabase/producao/distribuidora_overnex_cadastro.sql).
 
 **Módulos** ([jobs/demo/demo/](../jobs/demo/demo/))
 

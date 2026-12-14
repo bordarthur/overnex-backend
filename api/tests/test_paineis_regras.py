@@ -52,7 +52,7 @@ def _tabela(nome: str, papeis: dict[str, str]) -> TabelaDoCliente:
 FONTES = base.Fontes(
     vendas=[
         _tabela(
-            "f_vendas_pj",
+            "f_vendas",
             {
                 "data": "en_dataemissao",
                 "valor": "en_valortotal",
@@ -66,10 +66,10 @@ FONTES = base.Fontes(
             },
         )
     ],
-    metas=[_tabela("f_metas_comercial_pj", dict(base.COLUNAS_METAS_PAINEL))],
-    vendedores=[_tabela("d_vendedor_pj", dict(base.COLUNAS_VENDEDOR))],
-    produtos=[_tabela("d_bitem_pj", dict(base.COLUNAS_PRODUTO))],
-    receber=[_tabela("f_receitas_pj", dict(base.COLUNAS_RECEBER_PAINEL))],
+    metas=[_tabela("f_metas_comercial", dict(base.COLUNAS_METAS_PAINEL))],
+    vendedores=[_tabela("d_vendedor", dict(base.COLUNAS_VENDEDOR))],
+    produtos=[_tabela("d_bitem", dict(base.COLUNAS_PRODUTO))],
+    receber=[_tabela("f_receitas", dict(base.COLUNAS_RECEBER_PAINEL))],
 )
 
 VENDEDORES = {
@@ -641,7 +641,7 @@ def test_equipe_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.Mon
     assert [f["id"] for f in corpo["filtros"]] == ["canal", "supervisor"]
     ritmo = corpo["destaques"][0]
     assert ritmo["padrao"] == "vgx"
-    assert ritmo["rotulo"] == "Vendedores no ritmo da meta"
+    assert ritmo["rotulo"] == "No ritmo da meta"
     assert ritmo["explicacao"].startswith("Quantos vendedores projetam fechar o mês")
     assert ritmo["regra"].startswith("Saudável com todos")
     # 6 meses, o último é o da tela; a referência é a equipe com meta de cada mês

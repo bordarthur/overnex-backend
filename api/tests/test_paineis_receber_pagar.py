@@ -57,11 +57,11 @@ def _fontes(*, vendedor: bool = True, limite: bool = True, pagar: bool = True) -
     if not limite:
         clientes.pop("limite")
     return rp.Fontes(
-        receber=[_tabela("f_receitas_pj", receber)],
-        pagar=[_tabela("f_despesas_pj", dict(rp.COLUNAS_PAGAR_PAINEL))] if pagar else [],
-        clientes=[_tabela("d_cliente_pj", clientes)],
-        fornecedores=[_tabela("d_fornecedor_pj", dict(rp.COLUNAS_FORNECEDOR))],
-        vendedores=[_tabela("d_vendedor_pj", dict(rp.COLUNAS_VENDEDOR))],
+        receber=[_tabela("f_receitas", receber)],
+        pagar=[_tabela("f_despesas", dict(rp.COLUNAS_PAGAR_PAINEL))] if pagar else [],
+        clientes=[_tabela("d_cliente", clientes)],
+        fornecedores=[_tabela("d_fornecedor", dict(rp.COLUNAS_FORNECEDOR))],
+        vendedores=[_tabela("d_vendedor", dict(rp.COLUNAS_VENDEDOR))],
     )
 
 

@@ -147,7 +147,7 @@ def test_arquivos(tabela: str) -> None:
     assert set(t.column("_data_snapshot").to_pylist()) == {HOJE}
     origens = {e.origem for e in EMPRESAS}
     for coluna in ("EMPRESA", "Empresa"):
-        if coluna in t.column_names and tabela not in ("d_bitem_pj", "d_fornecedor_pj"):
+        if coluna in t.column_names and tabela not in ("d_bitem", "d_fornecedor"):
             assert set(t.column(coluna).to_pylist()) <= origens
 
 

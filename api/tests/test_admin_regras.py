@@ -336,15 +336,15 @@ def test_catalogo_tem_os_paineis_que_existem_e_a_matriz_padrao() -> None:
         "LOG-01",
     }
     # a folha do setor Logística entra no custo logístico
-    assert catalogo.usada_por("f_folha_pj_cortes") == ["Pessoas", "Logística"]
-    assert "Vendas" in catalogo.usada_por("f_vendas_pj")
+    assert catalogo.usada_por("f_folha") == ["Pessoas", "Logística"]
+    assert "Vendas" in catalogo.usada_por("f_vendas")
     assert catalogo.usada_por("f_estoque_nilo_maia") == ["Estoque", "Compras"]
     assert catalogo.usada_por("f_compras_nilo_maia") == ["Compras", "Compra × preço"]
     assert catalogo.usada_por("f_entregas_nilo_maia") == ["Logística"]
 
 
 def test_camadas_ativa_em_implantacao_e_desligada() -> None:
-    com_carga = frozenset({"f_vendas_pj", "f_receitas_pj"})
+    com_carga = frozenset({"f_vendas", "f_receitas"})
     ligadas = COMERCIAL | {"PES-01"}
 
     lista = {c.id: c for c in clientes.camadas(ligadas, com_carga)}
@@ -384,18 +384,19 @@ def test_financeiro_so_fica_ativo_com_os_tres_paineis_ligados_e_com_dado() -> No
         return k.estado, k.pendencias
 
     # Receber e pagar ligado e com dado; Resultado ligado sem dado; Fluxo de caixa desligado
-    assert financeiro(
-        frozenset({"FIN-02", "FIN-03"}), frozenset({"f_receitas_pj", "f_fluxo_pj"})
-    ) == ("implantacao", ["Resultado: sem dado", "Fluxo de caixa: desligado"])
+    assert financeiro(frozenset({"FIN-02", "FIN-03"}), frozenset({"f_receitas", "f_fluxo"})) == (
+        "implantacao",
+        ["Resultado: sem dado", "Fluxo de caixa: desligado"],
+    )
     # só o Receber e pagar ativo
-    assert financeiro(frozenset({"FIN-03"}), frozenset({"f_receitas_pj"})) == (
+    assert financeiro(frozenset({"FIN-03"}), frozenset({"f_receitas"})) == (
         "implantacao",
         ["Resultado: sem dado", "Fluxo de caixa: sem dado"],
     )
     # os três ligados e com dado
     assert financeiro(
         frozenset({"FIN-02", "FIN-03", "FIN-04"}),
-        frozenset({"f_lancamentos_pj", "f_despesas_pj", "f_fluxo_pj"}),
+        frozenset({"f_lancamentos_pj", "f_despesas", "f_fluxo"}),
     ) == ("ativa", [])
 
 
@@ -425,7 +426,7 @@ def test_secao_estoque_so_na_empresa_com_unidade_da_distribuidora() -> None:
 
 
 def test_paineis_disponivel_so_com_carga_da_fonte() -> None:
-    todos = clientes.paineis(COMERCIAL, frozenset({"f_vendas_pj"}))
+    todos = clientes.paineis(COMERCIAL, frozenset({"f_vendas"}))
     lista = {p.codigo: p for p in todos}
 
     # por seção e na ordem do menu, com a seção e o nível
@@ -680,7 +681,7 @@ def lido(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[dict[str, Any]]]:
             {"codigo_tela": "VG-01", "ligada": True},
             {"codigo_tela": "COM-01", "ligada": False},
         ],
-        "fontes": [_fonte("f_vendas_pj"), _fonte("f_folha_pj", ok=False)],
+        "fontes": [_fonte("f_vendas"), _fonte("f_folha_pj", ok=False)],
     }
     monkeypatch.setattr(clientes, "em_uma_ida", lambda conn, consultas: linhas)
     return linhas

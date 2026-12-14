@@ -121,6 +121,7 @@ from app.telas.paineis.contrato import (
 from app.telas.paineis.formato import CEM, brl, dias, nome_mes, pct, pct_texto, q
 from app.telas.paineis.receber_pagar import indicadores_mensais
 from app.telas.plano import Plano, ler_plano, normalizar
+from app.telas.regras_m38 import sem_vermelho
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS, rotulo_eixo, rotulos_meses
 from app.telas.visao_geral.contrato import Trecho, Valor
 from app.telas.visao_geral.resultado import (
@@ -1035,7 +1036,7 @@ def apoios(k: Calculo) -> list[ItemVgx]:
                 padrao="vgx",
                 rotulo="Margem bruta",
                 valor=pct(margem_bruta),
-                curto=f"{moeda(t.lucro_bruto)} de lucro bruto",
+                curto=f"lucro bruto {moeda(t.lucro_bruto)}",
                 explicacao=(
                     "Quanto sobra da receita líquida depois dos custos. Em "
                     f"{texto}, o lucro bruto foi de {_reais(t.lucro_bruto)}."
@@ -1049,9 +1050,7 @@ def apoios(k: Calculo) -> list[ItemVgx]:
                 padrao="vgx",
                 rotulo="Margem de contribuição",
                 valor=pct(margem_contribuicao),
-                curto=(
-                    f"{moeda(t.margem_contribuicao)} para cobrir despesas fixas e gerar resultado"
-                ),
+                curto=f"{moeda(t.margem_contribuicao)} para despesas fixas",
                 explicacao=(
                     "Quanto sobra depois dos custos e das despesas variáveis. Em "
                     f"{texto}, {_reais(t.margem_contribuicao)} ficaram para pagar as despesas "
@@ -1063,13 +1062,11 @@ def apoios(k: Calculo) -> list[ItemVgx]:
     if pe is not None:
         ponto, seguranca = pe
         if ponto <= rl:
-            curto_ponto = (
-                f"{pct_texto(ponto / rl * CEM, 0)} da receita líquida cobre os custos e as despesas"
-            )
-            curto_seguranca = f"{moeda(rl - ponto)} de receita acima do equilíbrio"
+            curto_ponto = f"{pct_texto(ponto / rl * CEM, 0)} da receita líquida"
+            curto_seguranca = f"{moeda(rl - ponto)} acima do equilíbrio"
         else:
             curto_ponto = f"{moeda(ponto - rl)} acima da receita líquida"
-            curto_seguranca = f"{moeda(ponto - rl)} de receita abaixo do equilíbrio"
+            curto_seguranca = f"{moeda(ponto - rl)} abaixo do equilíbrio"
         itens += [
             ItemVgx(
                 padrao="vgx",
@@ -1163,11 +1160,9 @@ def leitura_rapida(
     )
 
 
-# a chave de cores do mês a mês; a primeira é a padrão (só muda o desenho)
-PALETAS = [
-    PaletaGrafico(id="azul-laranja", rotulo="Azul e laranja"),
-    PaletaGrafico(id="cinza-vermelho", rotulo="Cinza e vermelho"),
-]
+# as cores do mês a mês: só azul e laranja (11/12/2026, a opção "Cinza e vermelho" saiu). A
+# lista continua no contrato porque o front reconhece o cartão por ela; com uma só, sem chave
+PALETAS = [PaletaGrafico(id="azul-laranja", rotulo="Azul e laranja")]
 
 
 def cartao_doze_meses(k: Calculo) -> CartaoGraficos | None:
@@ -1195,8 +1190,9 @@ def cartao_doze_meses(k: Calculo) -> CartaoGraficos | None:
                     titulo=titulo,
                     valor=q(v),
                     referencia=None if ref is None else q(ref),
+                    # pior que o orçado em laranja (sem vermelho em coluna, padrão M3.8)
                     status=(
-                        "critico"
+                        "atencao"
                         if ref is not None and pior(v, ref, metrica.maior_melhor)
                         else None
                     ),
@@ -1339,7 +1335,7 @@ def cartao_ponto_equilibrio(k: Calculo, f_seguranca: Farol) -> CartaoBarraPartes
             ParteBarra(
                 rotulo=f"Folga {numero(folga)}%",
                 proporcao=1 - proporcao,
-                estilo=f_seguranca.status(folga),
+                estilo=sem_vermelho(f_seguranca.status(folga)),
                 dica=(
                     f"Margem de segurança · {moeda_cheia(rl - ponto)} · {numero(folga)}% da "
                     "receita líquida"
@@ -1362,7 +1358,7 @@ def cartao_ponto_equilibrio(k: Calculo, f_seguranca: Farol) -> CartaoBarraPartes
             ParteBarra(
                 rotulo=f"Falta {moeda(ponto - rl)}",
                 proporcao=1 - proporcao,
-                estilo="critico",
+                estilo="atencao",
                 dica=(
                     f"Falta para o equilíbrio · {moeda_cheia(ponto - rl)} · "
                     f"{numero(CEM - rl / ponto * CEM)}% do ponto de equilíbrio"

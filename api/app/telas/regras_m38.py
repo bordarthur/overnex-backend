@@ -21,6 +21,12 @@ def arredondado(v: Decimal, casas: int) -> Decimal:
     return v.quantize(Decimal(1).scaleb(-casas), rounding=ROUND_HALF_UP)
 
 
+def sem_vermelho(status: Status) -> Status:
+    """O status de uma barra ou coluna contra a referência: só azul (saudável) e laranja
+    (atenção); o crítico também fica laranja (manual do padrão, 6.2)."""
+    return "atencao" if status == "critico" else status
+
+
 # ---------- contra a meta ou o orçado (Vendas, Visão geral) ----------
 
 # % pior que a referência: até ATENCAO, saudável; até CRITICO, atenção; além, crítico
@@ -166,19 +172,23 @@ def status_safra(valor: Decimal, media: Decimal, casas: int = 1) -> Status:
     return "atencao" if v <= arredondado(media * SAFRA_ATENCAO, casas) else "critico"
 
 
-# ---------- estoque real × ideal por seção (Visão geral) ----------
+# ---------- estoque real × ideal por seção (painel Estoque e Visão geral) ----------
 
-# desvio (real − ideal) ÷ ideal, em %: acima de MUITO_ACIMA, crítico; acima de ACIMA ou abaixo
-# de −ABAIXO, atenção; no meio, saudável
-REAL_IDEAL_MUITO_ACIMA = Decimal(50)
+# o desvio da soma (seção, família) contra o ideal, em %: azul de 10% abaixo a 15% acima;
+# laranja fora disso. Sem vermelho (barra contra referência). Decisão do usuário em 11/12/2026:
+# a soma de vários produtos compensa os de cima com os de baixo, por isso a faixa é mais
+# apertada que a do produto (mínimo e 1,5× o ideal, em app/telas/paineis/estoque.py)
 REAL_IDEAL_ACIMA = Decimal(15)
 REAL_IDEAL_ABAIXO = Decimal(10)
+REGRA_REAL_IDEAL_SOMA = (
+    "Seção e família: azul de 10% abaixo a 15% acima do ideal; laranja fora disso. Produto: "
+    "azul entre o mínimo (metade do ideal) e 1,5 vez o ideal; laranja zerado, abaixo do "
+    "mínimo ou acima de 1,5 vez. Regra provisória: ajustável por empresa."
+)
 
 
 def status_real_ideal(desvio: Decimal) -> Status:
-    """`desvio` em %, já arredondado como aparece."""
-    if desvio > REAL_IDEAL_MUITO_ACIMA:
-        return "critico"
+    """`desvio` em %, já arredondado como aparece: só azul ou laranja."""
     if desvio > REAL_IDEAL_ACIMA or desvio < -REAL_IDEAL_ABAIXO:
         return "atencao"
     return "saudavel"

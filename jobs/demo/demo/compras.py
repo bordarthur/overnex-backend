@@ -1,4 +1,4 @@
-"""Compras de mercadoria por produto (f_compras_pj), para o painel Compras.
+"""Compras de mercadoria por produto (f_compras), para o painel Compras.
 
 Saem das mesmas notas de compra dos títulos a pagar (titulos.notas_de_compra): cada nota de
 uma indústria é aberta nos produtos dela, pelo peso de cada produto nas vendas

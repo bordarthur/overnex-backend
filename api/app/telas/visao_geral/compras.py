@@ -27,7 +27,7 @@ from app.telas.calendario import mes_parcial, ultimo_dia_do_mes
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis import compras
-from app.telas.paineis.formato import CEM, brl, dia_mes, mes_ano, nome_mes, plural, q
+from app.telas.paineis.formato import CEM, dia_mes, mes_ano, nome_mes, plural, q
 from app.telas.regras_m38 import arredondado
 from app.telas.visao_geral.contra_referencia import rotulo_eixo
 from app.telas.visao_geral.contrato import (
@@ -38,29 +38,17 @@ from app.telas.visao_geral.contrato import (
     KpiVg,
     LegendaComprasMes,
     LinhaSugestaoVgx,
-    NomesTendencia,
     ResumoSugestaoVgx,
     Secao,
-    Tendencia,
-    Valor,
 )
 from app.telas.visao_geral.texto import moeda, numero
 from app.telas.visao_geral.vendas import SecaoDoMes
 
 ZERO = Decimal(0)
-MENOS = "−"
 # meses fechados no gráfico, antes do corrente
 MESES_GRAFICO = 5
 URGENTES = 4
-TELA = "compras"
-
-
-def _pct_sinal(d: Decimal) -> str:
-    """+27%, −52% (inteiro); zero: "na mediana"."""
-    v = arredondado(d, 0)
-    if v == 0:
-        return "na mediana"
-    return (MENOS if v < 0 else "+") + numero(abs(v)) + "%"
+TELA = compras.TELA
 
 
 def _dias(v: Decimal) -> str:
@@ -95,108 +83,13 @@ def kpis(
     lista: Sequence[compras.Sugestao],
     efeito: compras.EfeitoCaixa | None,
     horizonte: int,
-    fechado: bool,
-    med: Decimal,
 ) -> list[KpiVg]:
-    atual = d.meses.get(serie.atual, compras.MesCompras(ZERO, 0)).valor
-    desvio = (atual / med - 1) * CEM if med > 0 else ZERO
-    periodo = (
-        f"Compras de {nome_mes(serie.atual)}" if fechado else f"Compras de 1º a {dia_mes(d.ref)}"
-    )
-    meses_t = [*serie.meses[-MESES_GRAFICO:], serie.atual]
-    itens = [
-        KpiVg(
-            rotulo=f"Comprado em {nome_mes(serie.atual)}"
-            if fechado
-            else f"Comprado até {dia_mes(d.ref)}",
-            valor=brl(atual, compacto=False),
-            curto=f"mediana {moeda(med)}",
-            delta=_pct_sinal(desvio),
-            delta_ruim=arredondado(desvio, 0) > 0,
-            status=compras._status_mes(atual, med),
-            explicacao=(
-                f"{periodo}, contra a mediana do que a empresa comprou por mês nos últimos 12 "
-                f"meses fechados ({moeda(med)}). Ainda não há orçamento de compras: a mediana é "
-                "a régua, como no painel Compras."
-            ),
-            tendencia=Tendencia(
-                rotulos=[rotulo_eixo(m) for m in meses_t],
-                real=[q(d.meses.get(m, compras.MesCompras(ZERO, 0)).valor, 0) for m in meses_t],
-                referencia=[q(med, 0)] * len(meses_t),
-                unidade="brl",
-                casas=2,
-                nomes=NomesTendencia(real="Comprado", referencia="Mediana"),
-            ),
-            tela_destino=TELA,
-        )
+    """Os mesmos cartões pequenos do topo do painel Compras (compras.itens_topo), com o link
+    para o painel."""
+    return [
+        KpiVg(**campos)
+        for campos in compras.itens_topo(d, serie, lista, efeito, horizonte, painel=False)
     ]
-    com = [s for s in lista if s.valor > 0]
-    n = plural(len(com), "produto", "produtos")
-    itens.append(
-        KpiVg(
-            rotulo="Sugestão de compra",
-            valor=brl(sum((s.valor for s in com), ZERO), compacto=False),
-            curto=f"{n}, {horizonte} dias",
-            status=efeito.status if efeito is not None and com else None,
-            explicacao=(
-                f"O que comprar para repor o mínimo dos próximos {horizonte} dias, em {n}."
-                + (
-                    " O status é o do caixa: o menor saldo dos próximos 60 dias com os "
-                    "pagamentos desses pedidos, contra o caixa mínimo."
-                    if efeito is not None and com
-                    else ""
-                )
-            ),
-            tela_destino=TELA,
-        )
-    )
-    if d.prazo_recente is not None:
-        prazo = arredondado(d.prazo_recente, 0)
-        delta: str | None = None
-        ruim: bool | None = None
-        status: Status | None = None
-        if d.prazo_clientes is not None:
-            clientes = arredondado(d.prazo_clientes, 0)
-            curto = f"recebe em {_dias(clientes)}"
-            dif = prazo - clientes
-            delta = (MENOS if dif < 0 else "+") + _dias(abs(dif))
-            ruim = d.prazo_recente < d.prazo_clientes
-            status = "saudavel" if d.prazo_recente >= d.prazo_clientes else "atencao"
-        else:
-            curto = "nas compras dos últimos 3 meses"
-        itens.append(
-            KpiVg(
-                rotulo="Prazo de pagamento",
-                valor=Valor(valor=prazo, unidade="dias", casas=0),
-                curto=curto,
-                delta=delta,
-                delta_ruim=ruim,
-                status=status,
-                explicacao=(
-                    "Em quantos dias, em média, a empresa paga os fornecedores"
-                    + (
-                        ", contra o prazo em que os clientes pagam: a diferença sai do caixa."
-                        if d.prazo_clientes is not None
-                        else ", nas compras dos últimos 3 meses."
-                    )
-                ),
-                tela_destino=TELA,
-            )
-        )
-    if d.transito is not None:
-        itens.append(
-            KpiVg(
-                rotulo="Em trânsito",
-                valor=brl(sum(d.transito.values(), ZERO), compacto=False),
-                curto="pedidos não recebidos",
-                explicacao=(
-                    f"Pedidos de compra feitos nos últimos {compras.DIAS_TRANSITO} dias e ainda "
-                    "não recebidos."
-                ),
-                tela_destino=TELA,
-            )
-        )
-    return itens
 
 
 # ---------- blocos ----------
@@ -230,12 +123,12 @@ def bloco_mes(d: compras.DadosCompras, serie: compras.SerieMensal, med: Decimal)
         explicacao=(
             "Quanto a empresa comprou em cada mês contra a mediana mensal dos últimos 12 meses "
             "fechados (o traço tracejado), a régua enquanto não há orçamento de compras. Coluna "
-            "laranja: passou da mediana; cinza: ficou dentro." + detalhe
+            "laranja: passou da mediana; azul: ficou na mediana ou abaixo." + detalhe
         ),
         explicacao_simples=(
             "Cada coluna é quanto a empresa comprou num mês. O traço tracejado é quanto ela "
             "costuma comprar num mês (a mediana dos últimos 12). Coluna laranja passou desse "
-            "valor; cinza ficou dentro." + simples
+            "valor; azul ficou dentro." + simples
         ),
         rotulos=[rotulo_eixo(m) for m in [*meses, serie.atual]],
         real=[q(d.meses[m].valor, 0) for m in meses] + [q(atual, 0)],
@@ -368,7 +261,7 @@ def montar_secao(d: compras.DadosCompras, escopo: str | None) -> Secao | None:
         modulo="Distribuidora",
         escopo=escopo,
         resumo=resumo + ".",
-        kpis=kpis(d, serie, lista, efeito, horizonte, fechado, med),
+        kpis=kpis(d, serie, lista, efeito, horizonte),
         cartoes=[
             CartaoVgxPar(
                 tipo="vgx-par",

@@ -176,8 +176,7 @@
     "setores": ["distribuidora"],
     "rotulo": "Este painel soma só a Distribuidora"
   },
-  "destaques": [],
-  "kpis": [
+  "destaques": [
     {
       "rotulo": "Margem bruta",
       "valor": {
@@ -185,83 +184,97 @@
         "unidade": "pct",
         "casas": 1
       },
+      "curto": "média 12m 34,7%",
+      "delta": "−1,4 p.p.",
+      "deltaRuim": true,
       "status": "atencao",
-      "contexto": "até 12/10; média de 12 meses: 34,7%"
+      "explicacao": "De cada R$ 100 vendidos no mês, quanto sobra depois do custo da mercadoria. Até 12/10, o mês ainda está aberto. O tracejado do gráfico é a média dos 12 meses fechados (34,7%).",
+      "regra": "Margem do mês contra a média dos 12 meses fechados: saudável na média ou acima; atenção até 2 p.p. abaixo; crítico mais de 2 p.p. abaixo. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [34.6, 34.3, 34.2, 33.9, 33.6, 33.3],
+        "referencia": [34.7, 34.7, 34.7, 34.7, 34.7, 34.7],
+        "unidade": "pct",
+        "casas": 1,
+        "nomes": {
+          "real": "Margem bruta",
+          "referencia": "Média de 12 meses"
+        },
+        "estilo": "linha"
+      },
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Alta do custo em 12 meses",
+      "rotulo": "Custo em 12 meses",
       "valor": {
         "valor": 8.4,
         "unidade": "pct",
         "casas": 1
       },
-      "contexto": "mesma cesta de itens; bovinos +13,0%"
+      "curto": "mesma cesta; bovinos +13,0%",
+      "explicacao": "Quanto o custo médio por kg subiu desde out-25, na mesma cesta de itens: item novo ou que saiu fica fora, para a troca de mix não parecer reajuste. Bovinos é a seção em que o custo mais passou do preço: +13,0%. O gráfico mostra a alta acumulada nos últimos seis meses.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [4.1, 4.9, 5.7, 6.5, 7.5, 8.4],
+        "unidade": "pct",
+        "casas": 1,
+        "nomes": {
+          "real": "Alta do custo"
+        },
+        "estilo": "linha"
+      },
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Alta do preço em 12 meses",
+      "rotulo": "Preço em 12 meses",
       "valor": {
         "valor": 5.2,
         "unidade": "pct",
         "casas": 1
       },
+      "curto": "repassou 62% da alta",
+      "delta": "−3,2 p.p.",
+      "deltaRuim": true,
       "status": "atencao",
-      "contexto": "repassou 62% da alta do custo"
+      "explicacao": "Quanto o preço médio por kg subiu desde out-25, na mesma cesta de itens. O desvio é a diferença para a alta do custo, e o repasse, a alta do preço sobre a do custo. No gráfico, o tracejado é a alta do custo.",
+      "regra": "Quanto da alta do custo foi para o preço, na mesma cesta: saudável se o preço subiu tanto quanto o custo ou mais; atenção com repasse de 55% a 100%; crítico abaixo de 55%. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
+      "tendencia": {
+        "rotulos": ["mai-26", "jun-26", "jul-26", "ago-26", "set-26", "out-26"],
+        "real": [2.9, 3.3, 3.9, 4.3, 4.8, 5.2],
+        "referencia": [4.1, 4.9, 5.7, 6.5, 7.5, 8.4],
+        "unidade": "pct",
+        "casas": 1,
+        "nomes": {
+          "real": "Alta do preço",
+          "referencia": "Alta do custo"
+        },
+        "estilo": "linha"
+      },
+      "padrao": "vgx"
     },
     {
-      "rotulo": "Itens que perderam margem",
+      "rotulo": "Itens perdendo margem",
       "valor": {
         "valor": 47,
         "unidade": "qtd",
         "casas": 0
       },
+      "curto": "R$ 118 mil a menos por mês",
       "status": "critico",
-      "contexto": "R$ 118 mil a menos por mês; 21 são de bovinos"
+      "explicacao": "Itens vendidos em out-25 e no mês da carga cuja margem hoje é menor que a de um ano antes. Juntos, rendem R$ 118 mil a menos por mês, sobre a venda média dos últimos 3 meses. 21 são de bovinos. A lista Onde a margem caiu mostra cada um.",
+      "regra": "Crítico quando algum item tem margem menor que a do mesmo mês de um ano antes; saudável quando nenhum tem. Regra provisória do mockup: ajustável por empresa.",
+      "padrao": "vgx"
     }
   ],
+  "kpis": [],
   "apoios": [],
   "cartoes": [
     {
       "id": "preco-custo",
       "largura": 12,
       "titulo": "Preço e custo, mês a mês",
-      "explicacao": "Cada linha mostra quanto o preço médio e o custo médio subiram desde o primeiro mês do gráfico, sempre na mesma cesta de itens: item novo ou que saiu fica fora, para a troca de mix não parecer reajuste. Quando o custo sobe mais que o preço, a margem cai, e é isso que a faixa de baixo mostra. Escolhendo um item, o gráfico passa a mostrar o preço e o custo em reais. O último mês pode estar aberto: vai até o dia da carga.",
-      "subtitulo": "Todas as seções · quanto o preço médio e o custo médio subiram desde out-25, na mesma cesta de itens",
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "Em 12 meses o custo subiu "
-          },
-          {
-            "texto": "8,4%",
-            "destaque": true
-          },
-          {
-            "texto": " e o preço, "
-          },
-          {
-            "texto": "5,2%",
-            "destaque": true
-          },
-          {
-            "texto": ": a margem bruta foi de 35,3% para 33,3%. Bovinos puxam a queda, com custo "
-          },
-          {
-            "texto": "+13,0%",
-            "destaque": true
-          },
-          {
-            "texto": " e preço "
-          },
-          {
-            "texto": "+6,0%",
-            "destaque": true
-          },
-          {
-            "texto": "."
-          }
-        ]
-      },
+      "explicacao": "Pense no carrinho do mês: os mesmos itens, nas mesmas quantidades, comprados todo mês. As linhas mostram quanto o preço de venda (azul) e o custo (laranja) desse carrinho subiram desde out-25; item novo ou que saiu fica fora, para a troca de mix não parecer reajuste. A área entre as duas é a alta do custo que não foi para o preço, e a linha de baixo é a margem bruta, com o tracejado da média de 12 meses. O sinal no canto segue o repasse: azul se o preço subiu tanto quanto o custo, laranja de 55% a 100%, vermelho abaixo de 55%. Escolha uma seção ou um item no seletor para ver de perto.",
+      "subtitulo": "Todas as seções · alta desde out-25, na mesma cesta",
       "tipo": "graficos",
       "legenda": [
         {
@@ -273,7 +286,7 @@
           "marca": "linha-laranja"
         },
         {
-          "nome": "Alta do custo não repassada",
+          "nome": "Custo não repassado",
           "marca": "area-alta"
         },
         {
@@ -403,14 +416,28 @@
             ]
           }
         }
+      ],
+      "cabecalho": "vgx",
+      "status": "atencao",
+      "rodape": [
+        {
+          "texto": "Em 12 meses, custo +8,4% e preço +5,2%.",
+          "destaque": true
+        },
+        {
+          "texto": " A margem bruta foi de 35,3% para 33,3%."
+        },
+        {
+          "texto": " Bovinos é onde o custo mais passou do preço: custo +13,0%, preço +6,0%."
+        }
       ]
     },
     {
       "id": "itens",
       "largura": 12,
       "titulo": "Onde a margem caiu, item a item",
-      "subtitulo": "Alta do custo e do preço em 12 meses, a margem de hoje e o efeito em reais. Clique no item para ver o histórico e os fornecedores",
-      "explicacao": "Custo e preço médios do item no mês da carga contra o mesmo mês do ano anterior, e a variação dos últimos 3 meses. \"Efeito na margem\" é quanto a margem de hoje rende, por mês, a mais ou a menos que a de um ano antes, sobre a venda média dos últimos 3 meses. O fornecedor principal é o de quem o item foi mais comprado em 12 meses. A lista começa pelo item que mais perdeu em reais.",
+      "subtitulo": "Custo e preço em 12 meses, a margem de hoje e o efeito por mês. Clique no item",
+      "explicacao": "Pense numa feira em que cada barraca vende um produto: aqui está, item a item, quanto o custo e o preço subiram em 12 meses e o que isso fez com a margem. O custo fica em vermelho quando subiu mais que o preço; a margem, em vermelho quando caiu 2 p.p. ou mais e em laranja quando caiu menos. O efeito na margem é quanto a margem de hoje rende por mês a mais (azul) ou a menos (vermelho) que a de um ano antes, sobre a venda média dos últimos 3 meses. Comece pelo topo: a lista vem do item que mais perdeu em reais, com o motivo embaixo do nome; clique para ver o histórico e os fornecedores.",
       "total": 412,
       "rotuloTotal": "itens",
       "busca": {
@@ -469,12 +496,12 @@
           "ordenavel": true
         },
         {
-          "rotulo": "Custo em 12 meses",
+          "rotulo": "Custo, 12 meses",
           "subNoCelular": false,
           "ordenavel": true
         },
         {
-          "rotulo": "Preço em 12 meses",
+          "rotulo": "Preço, 12 meses",
           "subNoCelular": false,
           "ordenavel": true
         },
@@ -488,7 +515,7 @@
           "ordenavel": true
         },
         {
-          "rotulo": "Fornecedor principal",
+          "rotulo": "Fornecedor",
           "alinhar": "esquerda",
           "ocultarNoCelular": true,
           "ordenavel": true
@@ -500,7 +527,7 @@
           "celulas": [
             {
               "valor": "Contrafilé",
-              "sub": "Bovinos · curva A",
+              "sub": "Bovinos · custo subiu mais que o preço",
               "ordem": "Contrafilé"
             },
             {
@@ -782,7 +809,7 @@
           "celulas": [
             {
               "valor": "Picanha",
-              "sub": "Bovinos · curva A",
+              "sub": "Bovinos · custo subiu mais que o preço",
               "ordem": "Picanha"
             },
             {
@@ -1055,7 +1082,7 @@
           "celulas": [
             {
               "valor": "Alcatra",
-              "sub": "Bovinos · curva A",
+              "sub": "Bovinos · custo subiu mais que o preço",
               "ordem": "Alcatra"
             },
             {
@@ -1328,7 +1355,7 @@
           "celulas": [
             {
               "valor": "Patinho",
-              "sub": "Bovinos · curva A",
+              "sub": "Bovinos · custo subiu mais que o preço",
               "ordem": "Patinho"
             },
             {
@@ -1601,7 +1628,7 @@
           "celulas": [
             {
               "valor": "Acém",
-              "sub": "Bovinos · curva A",
+              "sub": "Bovinos · custo subiu mais que o preço",
               "ordem": "Acém"
             },
             {
@@ -1874,7 +1901,7 @@
           "celulas": [
             {
               "valor": "Pernil",
-              "sub": "Suínos · curva A",
+              "sub": "Suínos · custo subiu mais que o preço",
               "ordem": "Pernil"
             },
             {
@@ -2147,7 +2174,7 @@
           "celulas": [
             {
               "valor": "Muçarela",
-              "sub": "Laticínios · curva A",
+              "sub": "Laticínios · custo subiu mais que o preço",
               "ordem": "Muçarela"
             },
             {
@@ -2419,7 +2446,7 @@
           "celulas": [
             {
               "valor": "Costela bovina",
-              "sub": "Bovinos · curva A",
+              "sub": "Bovinos · custo subiu mais que o preço",
               "ordem": "Costela bovina"
             },
             {
@@ -2691,7 +2718,7 @@
           "celulas": [
             {
               "valor": "Fraldinha",
-              "sub": "Bovinos · curva A",
+              "sub": "Bovinos · custo subiu mais que o preço",
               "ordem": "Fraldinha"
             },
             {
@@ -2964,7 +2991,7 @@
           "celulas": [
             {
               "valor": "Frango inteiro",
-              "sub": "Aves · curva A",
+              "sub": "Aves · custo subiu mais que o preço",
               "ordem": "Frango inteiro"
             },
             {
@@ -2974,6 +3001,7 @@
                 "casas": 1
               },
               "comSinal": true,
+              "tom": "critico",
               "sub": "R$ 7,33 por kg · 3 meses: +1,8%",
               "ordem": 6
             },
@@ -3222,7 +3250,7 @@
           "celulas": [
             {
               "valor": "Costelinha suína",
-              "sub": "Suínos",
+              "sub": "Suínos · custo subiu mais que o preço",
               "ordem": "Costelinha suína"
             },
             {
@@ -3485,7 +3513,7 @@
           "celulas": [
             {
               "valor": "Queijo coalho",
-              "sub": "Laticínios",
+              "sub": "Laticínios · custo subiu mais que o preço",
               "ordem": "Queijo coalho"
             },
             {
@@ -3495,6 +3523,7 @@
                 "casas": 1
               },
               "comSinal": true,
+              "tom": "critico",
               "sub": "R$ 25,21 por kg · 3 meses: +1,8%",
               "ordem": 6
             },
@@ -3735,7 +3764,7 @@
           "celulas": [
             {
               "valor": "Linguiça toscana",
-              "sub": "Embutidos · curva A",
+              "sub": "Embutidos · custo subiu mais que o preço",
               "ordem": "Linguiça toscana"
             },
             {
@@ -3745,6 +3774,7 @@
                 "casas": 1
               },
               "comSinal": true,
+              "tom": "critico",
               "sub": "R$ 11,25 por kg · 3 meses: +1,4%",
               "ordem": 4.4
             },
@@ -4763,27 +4793,28 @@
           }
         }
       ],
-      "limite": 10
+      "limite": 10,
+      "cabecalho": "vgx"
     },
     {
       "id": "fornecedores",
       "tipo": "graficos",
       "largura": 7,
-      "titulo": "Fornecedores: quanto comprei e quanto o custo subiu",
-      "subtitulo": "12 meses. O tamanho é o volume comprado; a cor, quanto da alta foi repassado ao preço",
-      "explicacao": "Cada bolha é um fornecedor. Para a direita, mais comprado em 12 meses; para cima, maior alta do custo de compra dos itens que vêm dele. A linha vertical é a mediana do volume; a horizontal, a alta do custo da empresa no mesmo período. Vermelho: repassou menos de 55% da alta ao preço; âmbar: de 55% a 90%; azul: 90% ou mais.",
+      "titulo": "Fornecedores: compra e alta do custo",
+      "subtitulo": "12 meses. Tamanho: o volume comprado; cor: quanto da alta foi ao preço",
+      "explicacao": "Pense nos fornecedores como as bancas onde você faz a feira: quanto mais à direita, mais você compra ali; quanto mais alto, mais o custo dos itens que vêm dela subiu em 12 meses. O tamanho da bolha é o volume comprado e a cor diz quanto dessa alta foi para o seu preço de venda: azul, 90% ou mais; laranja, de 55% a 90%; vermelho, menos de 55%. As linhas cruzadas são a mediana do volume e a alta do custo da empresa. Preocupe-se com as bolhas vermelhas grandes no alto à direita: é com elas que se negocia primeiro.",
       "legenda": [
         {
-          "nome": "Repassou menos de 55%",
-          "marca": "ponto-critico"
+          "nome": "90% ou mais",
+          "marca": "ponto-saudavel"
         },
         {
           "nome": "De 55% a 90%",
           "marca": "ponto-atencao"
         },
         {
-          "nome": "90% ou mais",
-          "marca": "ponto-saudavel"
+          "nome": "Repassou menos de 55%",
+          "marca": "ponto-critico"
         }
       ],
       "graficos": [
@@ -5502,32 +5533,16 @@
           }
         }
       ],
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "Frigorífico Boi Bom",
-            "destaque": true
-          },
-          {
-            "texto": " e "
-          },
-          {
-            "texto": "Frigorífico Norte",
-            "destaque": true
-          },
-          {
-            "texto": ": "
-          },
-          {
-            "texto": "R$ 10,80 mi",
-            "destaque": true
-          },
-          {
-            "texto": " comprados em 12 meses, custo +13,1% e +12,4% e só metade da alta repassada. É com eles que se negocia primeiro."
-          }
-        ]
-      }
+      "cabecalho": "vgx",
+      "rodape": [
+        {
+          "texto": "Frigorífico Boi Bom e Frigorífico Norte: negociar primeiro.",
+          "destaque": true
+        },
+        {
+          "texto": " R$ 10,80 mi comprados em 12 meses, custo +13,1% e +12,4% e menos de 55% da alta repassada ao preço."
+        }
+      ]
     },
     {
       "id": "margem-alvo",
@@ -5535,8 +5550,8 @@
       "variante": "compacta",
       "largura": 5,
       "titulo": "Preço contra a margem-alvo",
-      "subtitulo": "Quanto o preço médio precisa subir, ou o custo cair, para cada seção chegar à margem-alvo",
-      "explicacao": "Preço para o alvo = custo de hoje ÷ (1 − margem-alvo). A margem-alvo de cada seção é a média dos seus últimos 12 meses. A coluna do custo mostra o caminho inverso: quanto o custo de compra teria de cair com o preço de hoje. A ordem começa pela seção mais longe do alvo.",
+      "subtitulo": "Quanto o preço sobe, ou o custo cai, para cada seção voltar ao alvo",
+      "explicacao": "Pense no alvo como o nível de sempre: a margem-alvo de cada seção é a média dos seus últimos 12 meses, e a tabela diz o caminho para voltar a ela. Preço sobe é quanto o preço médio teria de subir com o custo de hoje; ou custo cai, quanto o custo de compra teria de cair com o preço de hoje. A margem fica em vermelho com 2 p.p. ou mais abaixo do alvo, em laranja abaixo por menos e em azul no alvo ou acima. A tabela começa pela seção mais longe do alvo, e o sinal no canto é o dela.",
       "colunas": [
         {
           "rotulo": "Seção",
@@ -5585,8 +5600,7 @@
                 "casas": 1
               }
             }
-          ],
-          "status": "critico"
+          ]
         },
         {
           "celulas": [
@@ -5744,32 +5758,17 @@
           ]
         }
       ],
-      "chamada": {
-        "status": "critico",
-        "texto": [
-          {
-            "texto": "Bovinos",
-            "destaque": true
-          },
-          {
-            "texto": " estão 3,4 p.p. abaixo do alvo: "
-          },
-          {
-            "texto": "+5,0% no preço",
-            "destaque": true
-          },
-          {
-            "texto": " ou "
-          },
-          {
-            "texto": "−4,8% no custo",
-            "destaque": true
-          },
-          {
-            "texto": " de compra."
-          }
-        ]
-      }
+      "cabecalho": "vgx",
+      "status": "critico",
+      "rodape": [
+        {
+          "texto": "Bovinos: 3,4 p.p. abaixo do alvo.",
+          "destaque": true
+        },
+        {
+          "texto": " Dá +5,0% no preço ou −4,8% no custo de compra."
+        }
+      ]
     },
     {
       "id": "devolucoes-motivo",
@@ -5777,7 +5776,7 @@
       "largura": 5,
       "titulo": "Devoluções por motivo",
       "subtitulo": "Últimos 3 meses · R$ 214 mil devolvidos, 1,1% das vendas",
-      "explicacao": "Soma o valor das notas de devolução dos últimos 3 meses pelo motivo registrado na devolução.",
+      "explicacao": "Pense na troca de um produto na loja: cada nota de devolução dos últimos 3 meses entra aqui pelo motivo registrado nela. As barras são cinza e só comparam os motivos entre si; a maior ocupa a largura toda. Preocupe-se quando crescem os motivos que são do fornecedor, como temperatura ou peso: eles entram na conversa de preço.",
       "escala": {
         "unidade": "brl"
       },
@@ -5803,7 +5802,8 @@
           "valor": 25000
         }
       ],
-      "nota": "Erro no peso e temperatura fora do padrão costumam ser do fornecedor: entram na conversa de preço."
+      "nota": "Erro no peso e temperatura fora do padrão costumam ser do fornecedor: entram na conversa de preço.",
+      "cabecalho": "vgx"
     },
     {
       "id": "devolucoes-produto",
@@ -5811,8 +5811,8 @@
       "variante": "compacta",
       "largura": 7,
       "titulo": "Os produtos que mais voltam",
-      "subtitulo": "Últimos 3 meses, do maior valor devolvido para o menor, com o motivo principal e o fornecedor",
-      "explicacao": "Valor devolvido de cada produto nos últimos 3 meses e quanto isso é do que ele vendeu no período. Âmbar a partir de 2% das vendas; vermelho a partir de 5%. O motivo principal é o que mais pesou em valor.",
+      "subtitulo": "Últimos 3 meses, do maior valor devolvido ao menor; embaixo, o motivo",
+      "explicacao": "Pense num cliente que devolve parte do que comprou: aqui está, produto a produto, quanto voltou nos últimos 3 meses e quanto isso é do que ele vendeu. O percentual fica em laranja a partir de 2% das vendas e em vermelho a partir de 5%; o sinal no canto é o do pior produto. Embaixo do nome vem o motivo que mais pesou em valor, e a última coluna é o fornecedor principal. Preocupe-se com o produto que volta muito pelo mesmo motivo: leve o caso ao fornecedor junto com o preço.",
       "colunas": [
         {
           "rotulo": "Produto",
@@ -5825,7 +5825,7 @@
           "rotulo": "% das vendas"
         },
         {
-          "rotulo": "Motivo principal e fornecedor",
+          "rotulo": "Fornecedor",
           "alinhar": "esquerda",
           "ocultarNoCelular": true
         }
@@ -5835,7 +5835,7 @@
           "celulas": [
             {
               "valor": "Filé de tilápia",
-              "sub": "Peixes"
+              "sub": "Peixes · temperatura fora do padrão"
             },
             {
               "valor": {
@@ -5851,11 +5851,10 @@
                 "unidade": "pct",
                 "casas": 1
               },
-              "fundo": "critico"
+              "tom": "critico"
             },
             {
-              "valor": "Temperatura fora do padrão",
-              "sub": "Pescados do Mar"
+              "valor": "Pescados do Mar"
             }
           ]
         },
@@ -5863,7 +5862,7 @@
           "celulas": [
             {
               "valor": "Picanha",
-              "sub": "Bovinos"
+              "sub": "Bovinos · erro no peso"
             },
             {
               "valor": {
@@ -5881,8 +5880,7 @@
               }
             },
             {
-              "valor": "Erro no peso",
-              "sub": "Frigorífico Boi Bom"
+              "valor": "Frigorífico Boi Bom"
             }
           ]
         },
@@ -5890,7 +5888,7 @@
           "celulas": [
             {
               "valor": "Peito de frango",
-              "sub": "Aves"
+              "sub": "Aves · avaria no transporte"
             },
             {
               "valor": {
@@ -5908,8 +5906,7 @@
               }
             },
             {
-              "valor": "Avaria no transporte",
-              "sub": "Avícola Sertão"
+              "valor": "Avícola Sertão"
             }
           ]
         },
@@ -5917,7 +5914,7 @@
           "celulas": [
             {
               "valor": "Contrafilé",
-              "sub": "Bovinos"
+              "sub": "Bovinos · erro no peso"
             },
             {
               "valor": {
@@ -5935,8 +5932,7 @@
               }
             },
             {
-              "valor": "Erro no peso",
-              "sub": "Frigorífico Boi Bom"
+              "valor": "Frigorífico Boi Bom"
             }
           ]
         },
@@ -5944,7 +5940,7 @@
           "celulas": [
             {
               "valor": "Linguiça toscana",
-              "sub": "Embutidos"
+              "sub": "Embutidos · validade curta"
             },
             {
               "valor": {
@@ -5960,11 +5956,10 @@
                 "unidade": "pct",
                 "casas": 1
               },
-              "fundo": "atencao"
+              "tom": "atencao"
             },
             {
-              "valor": "Validade curta",
-              "sub": "Embutidos Real"
+              "valor": "Embutidos Real"
             }
           ]
         },
@@ -5972,7 +5967,7 @@
           "celulas": [
             {
               "valor": "Muçarela",
-              "sub": "Laticínios"
+              "sub": "Laticínios · validade curta"
             },
             {
               "valor": {
@@ -5990,8 +5985,7 @@
               }
             },
             {
-              "valor": "Validade curta",
-              "sub": "Laticínios Serra"
+              "valor": "Laticínios Serra"
             }
           ]
         },
@@ -5999,7 +5993,7 @@
           "celulas": [
             {
               "valor": "Costela bovina",
-              "sub": "Bovinos"
+              "sub": "Bovinos · avaria no transporte"
             },
             {
               "valor": {
@@ -6017,8 +6011,7 @@
               }
             },
             {
-              "valor": "Avaria no transporte",
-              "sub": "Carnes Sertanejas"
+              "valor": "Carnes Sertanejas"
             }
           ]
         },
@@ -6026,7 +6019,7 @@
           "celulas": [
             {
               "valor": "Queijo coalho",
-              "sub": "Laticínios"
+              "sub": "Laticínios · temperatura fora do padrão"
             },
             {
               "valor": {
@@ -6042,34 +6035,28 @@
                 "unidade": "pct",
                 "casas": 1
               },
-              "fundo": "atencao"
+              "tom": "atencao"
             },
             {
-              "valor": "Temperatura fora do padrão",
-              "sub": "Queijaria Jaguaribe"
+              "valor": "Queijaria Jaguaribe"
             }
           ]
         }
       ],
-      "chamada": {
-        "status": "atencao",
-        "texto": [
-          {
-            "texto": "Filé de tilápia",
-            "destaque": true
-          },
-          {
-            "texto": " volta 5,1% do que vende, quase tudo por temperatura: "
-          },
-          {
-            "texto": "R$ 21,4 mil",
-            "destaque": true
-          },
-          {
-            "texto": " em 3 meses. Leve ao Pescados do Mar junto com o preço."
-          }
-        ]
-      }
+      "cabecalho": "vgx",
+      "status": "critico",
+      "rodape": [
+        {
+          "texto": "Filé de tilápia volta 5,1% do que vende.",
+          "destaque": true
+        },
+        {
+          "texto": " Principalmente por temperatura fora do padrão: R$ 21,4 mil em 3 meses."
+        },
+        {
+          "texto": " Leve ao Pescados do Mar junto com o preço."
+        }
+      ]
     }
   ]
 }

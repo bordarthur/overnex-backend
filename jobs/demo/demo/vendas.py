@@ -1,4 +1,4 @@
-"""Vendas (f_vendas_pj) e metas comerciais (f_metas_comercial_pj).
+"""Vendas (f_vendas) e metas comerciais (f_metas_comercial).
 
 Cada dia útil, em cada filial, sai um número de pedidos em torno do faturamento esperado do
 dia ÷ o valor médio do pedido. O cliente é sorteado entre os ativos, com chance maior para

@@ -1,6 +1,10 @@
 -- PJ Cortes — cliente, empresa, mapa de empresas, fontes das 23 tabelas, janela de datas e
 -- parâmetros (produção).
 --
+-- HISTÓRICO: depois da migration 42 (11/12/2026), não rode de novo. f_vendas_agile_pj_cortes,
+-- f_devolucao_pj_agile e f_lancamentos_pj_cortes não existem mais, e as outras fontes leem
+-- os arquivos compartilhados do DW (pj_cortes_dw_compartilhado.sql).
+--
 -- NÃO é migration: rode uma vez no SQL Editor do Supabase, DEPOIS de aplicar as migrations
 -- 11 (colunas_modelo) e 12 (tabelas da PJ) com `supabase db push`.
 --

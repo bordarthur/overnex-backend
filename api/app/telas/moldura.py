@@ -129,5 +129,5 @@ SQL_MESES = """
     select distinct mes
       from mart.resumo_mensal
      where cliente_id = %s and medida = 'faturado'
-       and starts_with(tabela, 'f_vendas_')
+       and (tabela = 'f_vendas' or starts_with(tabela, 'f_vendas_'))
 """

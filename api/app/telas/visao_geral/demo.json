@@ -3729,14 +3729,13 @@
             {
               "tipo": "real-ideal",
               "titulo": "Estoque real × ideal",
-              "explicacao": "Quanto há em estoque em cada seção (a barra) contra o ideal (o traço preto), a preço de custo. O ideal é a cobertura de 15 dias pela venda média dos últimos 3 meses. À direita, quanto a seção está acima ou abaixo do ideal. Azul: no ideal (até 15% acima ou 10% abaixo). Laranja: fora do ideal (mais de 15% acima ou mais de 10% abaixo, risco de faltar). Vermelho: muito acima (mais de 50%).",
-              "explicacaoSimples": "Cada linha é uma seção do estoque. A barra é quanto dinheiro está parado em mercadoria; o traço preto é quanto deveria ter para atender 15 dias de venda. Barra passando do traço é dinheiro parado a mais; barra antes do traço é risco de faltar produto. Laranja: fora do ponto. Vermelho: muito acima. Uma seção no ponto ficaria azul.",
+              "explicacao": "Quanto há em estoque em cada seção (a barra) contra o ideal (o traço preto), a preço de custo. O ideal é a cobertura de 15 dias pela venda média dos últimos 3 meses. À direita, quanto a seção está acima ou abaixo do ideal. Azul: no ideal (até 15% acima ou 10% abaixo). Laranja: fora do ideal (mais de 15% acima ou mais de 10% abaixo, risco de faltar).",
+              "explicacaoSimples": "Cada linha é uma seção do estoque. A barra é quanto dinheiro está parado em mercadoria; o traço preto é quanto deveria ter para atender 15 dias de venda. Barra passando do traço é dinheiro parado a mais; barra antes do traço é risco de faltar produto. Laranja: fora do ponto. Uma seção no ponto ficaria azul.",
               "unidade": "brl",
               "rotuloIdeal": "ideal",
               "legenda": {
                 "saudavel": "No ideal",
                 "atencao": "Fora do ideal",
-                "critico": "Muito acima",
                 "ideal": "Ideal"
               },
               "linhas": [
@@ -3744,7 +3743,7 @@
                   "nome": "Bovinos",
                   "real": 1850000.0,
                   "ideal": 1100000.0,
-                  "status": "critico",
+                  "status": "atencao",
                   "desvio": "+68%",
                   "desvioTexto": "acima"
                 },
@@ -3776,7 +3775,7 @@
                   "nome": "Embutidos",
                   "real": 380000.0,
                   "ideal": 250000.0,
-                  "status": "critico",
+                  "status": "atencao",
                   "desvio": "+52%",
                   "desvioTexto": "acima"
                 },
@@ -3784,7 +3783,7 @@
                   "nome": "Outros",
                   "real": 250000.0,
                   "ideal": 100000.0,
-                  "status": "critico",
+                  "status": "atencao",
                   "desvio": "+150%",
                   "desvioTexto": "acima"
                 }
@@ -4012,7 +4011,7 @@
             {
               "tipo": "compras-mes",
               "titulo": "Compras em 6 meses",
-              "explicacao": "Quanto a empresa comprou em cada mês contra a mediana mensal dos últimos 12 meses fechados (o traço tracejado), a régua enquanto não há orçamento de compras. Coluna laranja: passou da mediana; cinza: ficou dentro. Em outubro, a parte cheia é o comprado até 12/10 (R$ 2,53 mi) e a listrada é a projeção: o comprado mais a parte da mediana dos 19 dias que faltam (R$ 1,23 mi), R$ 3,76 mi no mês, contra a mediana de R$ 2,00 mi.",
+              "explicacao": "Quanto a empresa comprou em cada mês contra a mediana mensal dos últimos 12 meses fechados (o traço tracejado), a régua enquanto não há orçamento de compras. Coluna laranja: passou da mediana; azul: ficou na mediana ou abaixo. Em outubro, a parte cheia é o comprado até 12/10 (R$ 2,53 mi) e a listrada é a projeção: o comprado mais a parte da mediana dos 19 dias que faltam (R$ 1,23 mi), R$ 3,76 mi no mês, contra a mediana de R$ 2,00 mi.",
               "rotulos": [
                 "mai-26",
                 "jun-26",
@@ -4040,7 +4039,7 @@
               "parcial": true,
               "rotuloParcial": "até 12/10",
               "projetado": 3760000,
-              "explicacaoSimples": "Cada coluna é quanto a empresa comprou num mês. O traço tracejado é quanto ela costuma comprar num mês (a mediana dos últimos 12). Coluna laranja passou desse valor; cinza ficou dentro. Em outubro, a parte cheia é o que já foi comprado e a listrada é onde o mês deve fechar.",
+              "explicacaoSimples": "Cada coluna é quanto a empresa comprou num mês. O traço tracejado é quanto ela costuma comprar num mês (a mediana dos últimos 12). Coluna laranja passou desse valor; azul ficou dentro. Em outubro, a parte cheia é o que já foi comprado e a listrada é onde o mês deve fechar.",
               "acima": [
                 false,
                 true,
