@@ -1,6 +1,6 @@
 # TODO — Overnex backend
 
-Última atualização: 11/12/2026.
+Última atualização: 14/12/2026.
 
 ## A fazer
 
@@ -14,7 +14,6 @@ Carga e script prontos (migration 41, ver "Concluído"). Em 09/12/2026, a migrat
 - [ ] **Logística no DW (pedir):** as tabelas `dbo_f_entregas`, `dbo_d_rotas`, `dbo_d_veiculos` e `dbo_d_motorista` chegaram vazias em 11/12/2026, e as três dimensões sem `EMPRESA` (sem ela, o arquivo que junta os clientes não separa o motorista de um do de outro). Quando tiverem dado: fontes da PJ (arquivo compartilhado; dimensão sem `EMPRESA` usa `{"EMPRESA": null}` no `de_para_colunas` e fica só da PJ).
 - [ ] **Logística da PJ pela planilha (11/12/2026):** os arquivos de `manual/pj-cortes/` (f_entregas, d_rotas e d_veiculos, da "pj dados entregas.xlsx", com as datas um ano à frente) foram carregados em 11/12/2026 (as 3 fontes `ok`) e as fontes, desligadas (parte 2). Falta: ligar o LOG-01 da PJ na Gestão e publicar a API nova. Pendências: capacidade dos caminhões é de referência por tipo (VAN 2 t, 3/4 4 t, GENÉRICO 4 t, TOCO 8 t, BITRUCK 12 t; trocar pela real de cada placa); sem nome dos motoristas; 27.629 das 40.637 entregas ficam depois de 11/12/2026 e aparecem com o passar dos dias. A aba `bi_logistica` tem as devoluções por pedido (para os cartões de devolução) e a `Segmento_Logistica`, as contas do custo logístico da PJ (para fechar a regra com a LANN).
 - [ ] **Colunas novas do DW:** quando o DW preencher `en_datarecebimento`, `en_situacaopedido`, `en_UND` e `en_peso` (em 11/12/2026, vazias), decidir se algum painel as usa.
-- [ ] **Testes `db` do Compras e do Estoque:** `test_compras_monta_com_os_dados_do_banco` e `test_estoque_monta_a_bcg_com_os_dados_do_banco` esperam os kpis antigos do topo (rodados em 11/12/2026 com pgserver): atualizar para o topo `ItemVgx` do padrão M3.8.
 - [ ] **Cadastrar os outros clientes** que os avisos da carga listam: Rap10, Fricol, Nilo Maia, Verdes Naturais, ELLO, VB, Casa do Pizzaiolo e AF Martins. Na `f_folha`, a Rap10 vem com outros nomes (`RAP10 ADM`, `RAP10 COM`, `RAP10 COMERC`, `RAP10 DIST`): o `cfg.mapa_empresa` dela precisa deles também.
 - [ ] **Conferir no painel da PJ:** a DRE da Visão geral e do Resultado (agrupados com unidade, sem a linha sem empresa), as vendas (sistema antigo agora dentro de `dbo_f_vendas`; 4.036 linhas sem `EMPRESA` ficam de fora: são da PJ?) e o Fluxo de caixa (estrutura nova do `dbo_f_fluxo`, sem `CodConta`).
 - [ ] **CodConta:** se voltar ao `dbo.f_Fluxo` no Azure, tirar `"CodConta": null` do `de_para_colunas` do `f_fluxo_pj`.
@@ -609,6 +608,7 @@ O front (`overnex-frontend`) já desenha a Visão geral a partir de um JSON fixo
 
 ## Concluído
 
+- **14/12/2026 — Testes `db` do Compras e do Estoque no topo M3.8.** `test_compras_monta_com_os_dados_do_banco` e `test_estoque_monta_a_bcg_com_os_dados_do_banco` leem `destaques` (e conferem `kpis` vazio) no lugar dos kpis antigos. **Testado:** os 149 testes `db` num Postgres local (pgserver) com as 44 migrations. **Não testado:** pgTAP e `integracao` da carga.
 - **11/12/2026 — Painel Logística com dado real (pedido do usuário, opção 2).** A tela lê as entregas, os cadastros, o custo das vendas por pedido, a folha e a DRE: 4 destaques (entregas, prazo até D+1 útil, ocupação e custo logístico), 4 apoios e 9 cartões; sem os de devolução. Custo logístico = contas 130.03 + folha da logística, contra a média de 12 meses. Gerador da demo sem sobrecarga acima de 15%. **Testado:** API (1.214 sem banco; `db` com 147 passando e os 2 de sempre falhando), demo (63) e a montagem com os dados da demo. **Não testado:** com o front e em produção.
 
 - **11/12/2026 — Colunas do "Compras mês a mês" com `cor` (pedido do usuário).** `PontoCombo.cor` opcional (`azul` | `laranja`); no `compras-mes`, azul acima da régua e laranja na régua ou abaixo, legenda e explicação trocadas, demo `compras.json` e `openapi.json` atualizados; `status` igual e Resultado sem mudança. **Testado:** ruff e mypy nos arquivos mexidos; testes sem banco da API (1.200 passaram; os 3 do `test_paineis_logistica.py` falharam porque o `logistica.py` estava sendo reescrito por outra sessão, sem `montar`, e os testes rodaram com um `montar` provisório só no processo; o `openapi.json` foi gerado do mesmo jeito, e o diff tem só o `cor`). **Não testado:** testes `db` e o front.

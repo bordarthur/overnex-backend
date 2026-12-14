@@ -108,8 +108,10 @@ def test_estoque_monta_a_bcg_com_os_dados_do_banco(client: TestClient) -> None:
     assert [f["id"] for f in corpo["filtros"]] == ["secao", "classe", "lista"]
     assert [o["id"] for o in corpo["filtros"][0]["opcoes"]] == ["todas", "aves", "bovinos"]
     bcg, acoes, real_ideal, saude, criticos, preso = corpo["cartoes"]
-    # o resto do painel (27/11/2026): os 4 KPIs, o aviso e os quatro cartões, pela mesma leitura
-    assert [k["rotulo"] for k in corpo["kpis"]] == [
+    # o resto do painel: os 4 destaques do topo (padrão M3.8, sem `kpis`), o aviso e os quatro
+    # cartões, pela mesma leitura
+    assert corpo["kpis"] == []
+    assert [k["rotulo"] for k in corpo["destaques"]] == [
         "Valor em estoque",
         "Acima do ideal",
         "Abaixo do mínimo",
@@ -119,7 +121,7 @@ def test_estoque_monta_a_bcg_com_os_dados_do_banco(client: TestClient) -> None:
     assert (real_ideal["tipo"], saude["tipo"]) == ("real-ideal", "saude-estoque")
     assert (criticos["id"], preso["id"]) == ("criticos", "excesso-parados")
     # o estoque de hoje soma as duas unidades: P001 (135 × 30) e P002 (40 × 10)
-    assert corpo["kpis"][0]["valor"]["valor"] == 4050 + 400
+    assert corpo["destaques"][0]["valor"]["valor"] == 4050 + 400
     # giros: P001 = 3600 ÷ 12 ÷ (135 × 30) ≈ 0,07; P002 = 2400 ÷ 12 ÷ (40 × 10) = 0,5; P003 sem
     # estoque (o maior). Margens: 40%, 20% e 50%
     assert (bcg["corteX"]["rotulo"], bcg["corteY"]["rotulo"]) == ("mediana 0,5×", "mediana 40%")

@@ -13,6 +13,13 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 14/12/2026 — Testes `db` do Compras e do Estoque no topo M3.8
+
+- **O que mudou:** [test_paineis_compras_db.py](../api/tests/test_paineis_compras_db.py) e [test_paineis_estoque_db.py](../api/tests/test_paineis_estoque_db.py) conferem o topo em `destaques` (e `kpis` vazio). No Compras: "Comprado até 12/10" com `curto` "mediana R$ 2 mil" e `delta` "−25%", e "Prazo de pagamento" (era "Prazo médio de pagamento") com `curto` no lugar do `contexto`. Só testes; a API não muda.
+- **Por quê:** pedido do usuário: os dois testes ainda esperavam os kpis de antes do padrão visual M3.8 e falhavam.
+- **Produção:** nada.
+- **Testado / não testado:** os 149 testes `db` da API passaram num Postgres local (pgserver) com as 44 migrations, o seed e o plano de contas padrão; ruff nos testes. Não rodaram: pgTAP, `integracao` da carga e nada contra produção.
+
 ## 11/12/2026 — Logística da PJ pela planilha do Power BI
 
 - **O que mudou:** scripts novos [pj_cortes_logistica_planilha_1.sql](../supabase/producao/pj_cortes_logistica_planilha_1.sql) e [_2.sql](../supabase/producao/pj_cortes_logistica_planilha_2.sql): as fontes da PJ para `f_entregas`, `d_rotas` e `d_veiculos`, lendo `manual/pj-cortes/*.parquet`. Os arquivos foram gerados da "pj dados entregas.xlsx" (abas `pf_Entregas` e `pf_rotas`; 40.637 pedidos em 2.704 viagens, 496 rotas, 34 veículos), com as datas um ano à frente, e enviados ao bucket de produção em 11/12/2026. Capacidade dos caminhões de referência por tipo; sem nomes de motorista.
