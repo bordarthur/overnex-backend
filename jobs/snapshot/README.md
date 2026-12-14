@@ -12,7 +12,7 @@ Cada tabela vira um único arquivo, que é sobrescrito a cada execução. O buck
 │  dbo.Vendas          │ ───► │  SELECT *, adiciona   │ ───► │  bucket privado          │
 │  dbo.Clientes ...    │      │  coluna, gera Parquet │      │  .../<tabela>.parquet    │
 └──────────────────────┘      └───────────────────────┘      └──────────────────────────┘
-                                  agendado no GitHub Actions (1x/dia)
+                       GitHub Actions, disparado 1x/dia pelo pg_cron do Supabase
 ```
 
 O script faz o seguinte:
@@ -142,7 +142,7 @@ OK  dbo.Vendas: 152,340 linhas, 4.2 MB -> snapshots/dataflow/dbo_vendas/dbo_vend
    - na aba **Secrets**, cadastre `SUPABASE_SECRET_KEY` e as credenciais do banco: `SQL_USER` e `SQL_PASSWORD`, **ou** `AZURE_CLIENT_ID` e `AZURE_CLIENT_SECRET`;
    - na aba **Variables**, cadastre `SQL_SERVER`, `SQL_DATABASE`, `TABELAS`, `SUPABASE_URL`, `SUPABASE_BUCKET` e, se quiser, `PREFIXO` e `FUSO`.
 4. Libere o acesso do GitHub Actions no firewall do Azure SQL (seção 9).
-5. Revise o horário. O cron `0 12 * * *` corresponde a 12:00 UTC, ou seja, **09:00 em Fortaleza**. Ele precisa cair **depois da carga das tabelas** que você quer copiar. Lembre que o cron do GitHub é sempre em UTC e que execuções agendadas podem atrasar alguns minutos.
+5. Revise o horário. Quem dispara o workflow às 12:00 UTC, ou seja, **09:00 em Fortaleza**, é o `pg_cron` do Supabase ([agendar_diario.sql](../../supabase/producao/agendar_diario.sql)): desde 14/11/2026 o `schedule` do GitHub atrasava até 17 h e descartava rodadas. O horário precisa cair **depois da carga das tabelas** que você quer copiar. O cron `17 14 * * *` do workflow (11:17 em Fortaleza) é só reserva: o job `verificar` a pula se a carga já deu certo nas últimas 20 h. Os dois crons são em UTC.
 6. Faça o primeiro teste manual: abra a aba **Actions**, escolha **snapshot-dataflow**, clique em **Run workflow** e confira no log as linhas `OK ...`. Depois verifique os arquivos no bucket.
 
 Quando uma execução falha, o GitHub avisa por e-mail quem configurou o agendamento (conforme as preferências de notificação da conta).

@@ -961,14 +961,17 @@ Esta seção cobre o que roda fora da API: os três jobs de dados ([jobs/snapsho
 
 ### Fluxo de dados diário, ponta a ponta
 
-Um único workflow, [diario.yml](../.github/workflows/diario.yml) (nome `snapshot-dataflow` na aba Actions), dispara às **12:00 UTC = 09:00 em Fortaleza** (o GitHub pode atrasar alguns minutos).
+Um único workflow, [diario.yml](../.github/workflows/diario.yml) (nome `snapshot-dataflow` na aba Actions), dispara às **12:00 UTC = 09:00 em Fortaleza**, chamado pelo `pg_cron` do Supabase.
+
+**Quem dispara.** Desde 14/11/2026 o agendador do GitHub (`schedule`) atrasa as rodadas em até 17 h e descarta algumas. Por isso o disparo vem de fora: o job `overnex-diario` do `pg_cron` no banco de produção ([agendar_diario.sql](../supabase/producao/agendar_diario.sql), rodado à mão) chama às 12:00 UTC, pelo `pg_net`, a API do GitHub (`workflow_dispatch` na `main`, com o input `origem=agendado`, que faz a carga tratar a rodada como agendada). O token do GitHub (fine-grained, só este repositório, *Actions: Read and write*) fica no Vault, como `github_actions_token`. A chamada é assíncrona: o cron dá `succeeded` quando o pedido entra na fila, e a resposta do GitHub (204 = aceito) fica em `net._http_response` por ~6 h. O `schedule` do GitHub continua no workflow como **reserva**, às 14:17 UTC (11:17 em Fortaleza). O primeiro job, `verificar` ([diario_ja_rodou.py](../.github/scripts/diario_ja_rodou.py), com `actions: read`), só age nessa rodada da reserva: se alguma rodada das últimas 20 h teve o job `carga` em sucesso, os outros jobs ficam `skipped`, com um aviso "Rodada pulada" no resumo. Se o GitHub não responder, ele segue: carga em dobro é melhor que nenhuma. O disparo do `pg_cron` e o manual sempre seguem.
 
 ```mermaid
 flowchart LR
     subgraph Azure["Azure SQL Database (DW dos clientes)"]
         T["tabelas e views<br/>(TABELAS)"]
     end
-    subgraph GH["GitHub Actions: diario.yml, 09:00 Fortaleza"]
+    subgraph GH["GitHub Actions: diario.yml, 09:00 Fortaleza (pg_cron)"]
+        V["job verificar<br/>trava da reserva"]
         S["job snapshot<br/>timeout 60 min"]
         D["job demo<br/>timeout 15 min"]
         C["job carga<br/>timeout 30 min"]
@@ -979,12 +982,15 @@ flowchart LR
     end
     T -->|SELECT * + _data_snapshot| S --> ST
     D -->|dados fictícios + _data_snapshot| ST
+    V -. seguir .-> S
+    V -. seguir .-> D
     S -. needs: success .-> C
     D -. needs: qualquer resultado .-> C
     ST -->|GET + validação| C -->|role carga, pooler modo sessão| M
     M --> API["API (FastAPI)"]
 ```
 
+0. **`verificar`** decide se a rodada segue (só pula a rodada do `schedule` quando a carga já deu certo nas últimas 20 h).
 1. **`snapshot` e `demo` rodam em paralelo.** O snapshot copia cada tabela de `TABELAS` do Azure SQL para um Parquet no Storage. A demo gera as 14 tabelas fictícias da Distribuidora Overnex e as envia ao mesmo bucket.
 2. **`carga`** espera os dois e só roda com `!cancelled() && needs.snapshot.result == 'success'`. Ela lê as fontes ativas de `cfg.fonte_carga`, baixa cada Parquet e troca os dados do cliente no `mart`.
 3. A API lê o `mart`. O "dados atualizados em" vem da `data_snapshot` da última `mart.carga_fonte` `ok` do cliente, e o cache das telas usa a última carga na chave.
@@ -998,10 +1004,11 @@ flowchart LR
 | Uma tabela do snapshot falha | O script segue com as outras e termina com erro. O job `snapshot` falha, **a `carga` inteira não roda** e nenhum cliente é atualizado no dia. Rode o workflow de novo à mão |
 | Azure SQL serverless pausado | 5 tentativas de conexão, 30 s entre elas. Esgotadas, o snapshot falha |
 | 5xx ou queda de rede no envio ao Storage | Duas novas tentativas (10 s e 30 s). 4xx falha na hora |
-| A `demo` falha | A `carga` roda assim mesmo. No cron, as fontes da demo terminam `erro` ("snapshot não foi renovado") e o mart da demo fica como estava |
+| A `demo` falha | A `carga` roda assim mesmo. Na rodada agendada, as fontes da demo terminam `erro` ("snapshot não foi renovado") e o mart da demo fica como estava |
 | Uma fonte da carga falha | Só a transação dela é desfeita; as outras seguem. `mart.carga` termina `erro` e o processo sai com código 1 (job vermelho, e-mail do GitHub) |
 | Banco sem disco ou só leitura | A carga inteira para (código 2) |
 | Configuração inválida ou banco inacessível | A carga sai com código 2 e não grava nada |
+| O `pg_cron` não dispara (token vencido ou errado, extensão desligada, banco fora) | Nenhuma rodada às 09:00. A reserva do GitHub roda quando o agendador dele quiser (11:17 ou horas depois) e, sem carga `ok` nas últimas 20 h, segue. Veja `cron.job_run_details` e `net._http_response` (consultas no fim do `agendar_diario.sql`) |
 | Job morto por timeout | As linhas de controle em andamento ficam `rodando`; os dados não mudam |
 
 **Rodada manual** (Actions → snapshot-dataflow → Run workflow): roda os três jobs com `EXIGIR_SNAPSHOT_NOVO=false`. O input opcional `data_esperada` vira `DATA_ESPERADA` na carga e `DATA_SNAPSHOT` na demo. O snapshot **não** recebe esse input e sempre grava a data de hoje; com uma `data_esperada` diferente de hoje, as fontes do snapshot falham na carga.
@@ -1074,7 +1081,7 @@ flowchart LR
 
 **Idempotência:** rodar de novo com o mesmo arquivo deixa o mart igual. **Conexão:** o role `carga` entra pelo **pooler em modo sessão** (a conexão direta é só IPv6, e o runner não tem IPv6; o modo transação quebra o COPY).
 
-**Configuração:** `DATABASE_URL_CARGA`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_BUCKET` (padrão `overnex-bucket`), `EXIGIR_SNAPSHOT_NOVO` (o workflow passa `true` só no cron), `DATA_ESPERADA`.
+**Configuração:** `DATABASE_URL_CARGA`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_BUCKET` (padrão `overnex-bucket`), `EXIGIR_SNAPSHOT_NOVO` (o workflow passa `true` na rodada agendada: o disparo do `pg_cron`, que manda o input `origem=agendado`, e o `schedule` de reserva), `DATA_ESPERADA`.
 
 **Rodar local:** `supabase start && supabase db reset` na raiz; em `jobs/carga`, `cp .env.example .env`, `uv sync` e `uv run python -m carga`. O bucket local começa vazio. Inventário: `uv run python -m carga.inspecionar [prefixo] [saída.md]` (o `inventario_bucket.md` fica fora do git porque traz nomes de empresas).
 
@@ -1121,7 +1128,7 @@ flowchart LR
 | Workflow | Gatilho | Jobs | Segredos (S) e variáveis (V) | O que faz |
 |---|---|---|---|---|
 | [ci.yml](../.github/workflows/ci.yml) | push em `main`/`dev`; qualquer PR | `api`, `carga`, `demo` | nenhum | `ruff format --check`, `ruff check`, `mypy` e `pytest` (sem `db`/`integracao`). `api` e `carga` são checks obrigatórios; `demo` ainda não |
-| [diario.yml](../.github/workflows/diario.yml) | cron 12:00 UTC; manual com `data_esperada` | `snapshot`, `demo`, `carga` | V: `SQL_SERVER`, `SQL_DATABASE`, `TABELAS`, `SUPABASE_URL`, `SUPABASE_BUCKET`, `PREFIXO`, `FUSO`. S: `SUPABASE_SECRET_KEY`, `SQL_USER`, `SQL_PASSWORD`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `DATABASE_URL_CARGA` | o fluxo diário |
+| [diario.yml](../.github/workflows/diario.yml) | `workflow_dispatch` do `pg_cron` do Supabase às 12:00 UTC; reserva no cron 14:17 UTC (pulada se a carga já deu certo em 20 h); manual com `data_esperada` | `verificar`, `snapshot`, `demo`, `carga` | V: `SQL_SERVER`, `SQL_DATABASE`, `TABELAS`, `SUPABASE_URL`, `SUPABASE_BUCKET`, `PREFIXO`, `FUSO`. S: `SUPABASE_SECRET_KEY`, `SQL_USER`, `SQL_PASSWORD`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `DATABASE_URL_CARGA` | o fluxo diário |
 | [convites.yml](../.github/workflows/convites.yml) | cron `17 11-21 * * 1-5` (8h17 a 18h17 em Fortaleza, dias úteis); `workflow_dispatch` acionado pela API | `enviar` | S: `DATABASE_URL_CARGA`, `SUPABASE_SECRET_KEY`. V: `SUPABASE_URL`, `FRONT_URL` | `python -m app.cli.enviar_convites`: apaga os logins da fila e manda os convites, com link para `{FRONT_URL}/definir-senha`. Um envio por vez. Só vale com o arquivo na `main` |
 | [deploy-api.yml](../.github/workflows/deploy-api.yml) | push em `main` que mexa em `api/**`; manual (só da `main`) | `publicar` (environment `producao`) | S: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`. V: `AZURE_WEBAPP_NAME`, `AZURE_RESOURCE_GROUP` | publica a API no Azure App Service |
 | [pr-automacao.yml](../.github/workflows/pr-automacao.yml) | `pull_request_review` `submitted` | `processar-pr` (só aprovações, nunca de fork) | V: `APP_ID`. S: `APP_PRIVATE_KEY` | merge automático, tag, release e `main` → `dev` |

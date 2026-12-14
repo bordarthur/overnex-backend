@@ -4,11 +4,20 @@
 
 ## A fazer
 
+### Disparo do `diario.yml` pelo `pg_cron` do Supabase (14/12/2026)
+
+Código pronto (ver "Concluído"). Desde 14/11/2026 o `schedule` do GitHub atrasa até 17 h (rodadas às 23h e 0h20 de Brasília) e descarta rodadas (nenhuma carga em 10/12/2026). Em produção, nesta ordem:
+
+- [ ] **Levar o `diario.yml` novo à `main`** (release): o pg_cron manda o input `origem`, e o GitHub recusa (422) o disparo com um input que o workflow da `main` não tem.
+- [ ] **Token do GitHub:** fine-grained, só `bordarthur/overnex-backend`, "Actions: Read and write"; anotar a data em que vence. Guardar no Vault (`vault.create_secret`, passo no topo do [agendar_diario.sql](supabase/producao/agendar_diario.sql)).
+- [ ] **Rodar o [agendar_diario.sql](supabase/producao/agendar_diario.sql)** no SQL Editor e fazer o teste na hora (consultas no fim do script): `net._http_response` com 204 e a rodada no Actions como "manual", com a carga `ok`. Na rodada da reserva (11:17), conferir o aviso "Rodada pulada".
+- [ ] **Convites:** o `schedule` do `convites.yml` também é atrasado e descartado (um por dia em dezembro, no lugar de 11). Ele é só rede de segurança (a API dispara na hora); decidir se ganha um job no `pg_cron` também.
+- [ ] **Aviso de falha do disparo:** o `pg_net` é assíncrono e o cron dá `succeeded` mesmo com o GitHub recusando (token vencido). Hoje o sinal é a reserva rodando de fato ou a Gestão sem carga no dia.
+
 ### DW com as empresas de todos os clientes (09/12/2026)
 
 Carga e script prontos (migration 41, ver "Concluído"). Em 09/12/2026, a migration 41 e o [pj_cortes_dw_compartilhado.sql](supabase/producao/pj_cortes_dw_compartilhado.sql) foram aplicados em produção e a carga nova rodou da máquina local: as 22 fontes da PJ `ok`, com as mesmas linhas de antes (vendas: 111.265 na janela; resumo mensal: 1.441 totais, antes 941 + 522 das duas tabelas). Falta:
 
-- [ ] **Horário do `diario.yml`:** o cron é 12:00 UTC, mas as cargas rodaram em 10/12 às 02:37 UTC (todas em `erro` "snapshot não foi renovado", com o arquivo de 09/12 já carregado à mão; mart intacto) e em 11/12 às 05:31 UTC. Nenhuma rodou no dia 10/12. Ver no Actions se é atraso do agendador do GitHub, e se a das 12:00 UTC de 11/12 falha por o snapshot ser do mesmo dia.
 - [ ] **Release da migration 43:** a migration já foi aplicada em produção e a carga de 11/12/2026 rodou `ok` (a demo com o gerador novo rodado à mão). Falta levar a API, a carga e a demo novas à `main`: sem isso, a API publicada não acha as tabelas renomeadas e o `diario.yml` agendado gera os arquivos da demo com o nome antigo (a demo falha na carga). Depois, apagar do bucket os arquivos antigos da demo (`demo/distribuidora-overnex/*_pj*.parquet`).
 - [ ] **Logística (migration 44), em produção:** `supabase db push`; rodar de novo o `distribuidora_overnex_cadastro.sql` (18 fontes); gerar a demo com o código novo (`uv run python -m demo`) e rodar a carga; conferir as 4 fontes novas `ok`. Até o release, o `diario.yml` agendado não gera as entregas e as 4 fontes falham.
 - [ ] **Logística no DW (pedir):** as tabelas `dbo_f_entregas`, `dbo_d_rotas`, `dbo_d_veiculos` e `dbo_d_motorista` chegaram vazias em 11/12/2026, e as três dimensões sem `EMPRESA` (sem ela, o arquivo que junta os clientes não separa o motorista de um do de outro). Quando tiverem dado: fontes da PJ (arquivo compartilhado; dimensão sem `EMPRESA` usa `{"EMPRESA": null}` no `de_para_colunas` e fica só da PJ).
@@ -608,6 +617,7 @@ O front (`overnex-frontend`) já desenha a Visão geral a partir de um JSON fixo
 
 ## Concluído
 
+- **14/12/2026 — `diario.yml` disparado pelo `pg_cron` do Supabase, com o `schedule` do GitHub de reserva (pedido do usuário, opção 1 com a trava).** Script [agendar_diario.sql](supabase/producao/agendar_diario.sql) (pg_cron + pg_net + token no Vault, `workflow_dispatch` às 12:00 UTC com `origem=agendado`); `schedule` de reserva às 14:17 UTC; job `verificar` ([diario_ja_rodou.py](.github/scripts/diario_ja_rodou.py)) pula a reserva se o job `carga` deu certo nas últimas 20 h; `EXIGIR_SNAPSHOT_NOVO` também com `origem=agendado`. **Testado:** o script SQL e o corpo do `do` no pglast; o YAML; a trava rodando contra o Actions do repositório (achou a rodada de 14/12 12:47 UTC e pulou; com janela curta, seguiu; repositório inexistente, seguiu); ruff e mypy strict no script. **Não testado:** o script num Postgres com `pg_cron`/`pg_net`, o disparo real e o workflow rodando no GitHub.
 - **14/12/2026 — Testes `db` do Compras e do Estoque no topo M3.8.** `test_compras_monta_com_os_dados_do_banco` e `test_estoque_monta_a_bcg_com_os_dados_do_banco` leem `destaques` (e conferem `kpis` vazio) no lugar dos kpis antigos. **Testado:** os 149 testes `db` num Postgres local (pgserver) com as 44 migrations. **Não testado:** pgTAP e `integracao` da carga.
 - **11/12/2026 — Painel Logística com dado real (pedido do usuário, opção 2).** A tela lê as entregas, os cadastros, o custo das vendas por pedido, a folha e a DRE: 4 destaques (entregas, prazo até D+1 útil, ocupação e custo logístico), 4 apoios e 9 cartões; sem os de devolução. Custo logístico = contas 130.03 + folha da logística, contra a média de 12 meses. Gerador da demo sem sobrecarga acima de 15%. **Testado:** API (1.214 sem banco; `db` com 147 passando e os 2 de sempre falhando), demo (63) e a montagem com os dados da demo. **Não testado:** com o front e em produção.
 

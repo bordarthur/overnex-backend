@@ -119,7 +119,7 @@ A carga continua funcionando e avisa. Para a coluna entrar no mart, crie uma mig
 | `SUPABASE_URL` | sim | Ex.: `https://xxxx.supabase.co` |
 | `SUPABASE_SECRET_KEY` | sim | Chave **secret** do projeto (vai nos headers `apikey` e `Authorization: Bearer`). Só existe no ambiente da carga e do snapshot; a API nunca a recebe. |
 | `SUPABASE_BUCKET` | não | Bucket dos Parquet. Padrão: `overnex-bucket` |
-| `EXIGIR_SNAPSHOT_NOVO` | não | `true`/`false` (padrão `false`). No workflow: `true` no cron e `false` no disparo manual. |
+| `EXIGIR_SNAPSHOT_NOVO` | não | `true`/`false` (padrão `false`). No workflow: `true` na rodada agendada (o disparo do `pg_cron`, com `origem=agendado`, e o `schedule` de reserva) e `false` no disparo manual. |
 | `DATA_ESPERADA` | não | `AAAA-MM-DD`. Se vier, todo arquivo precisa ter exatamente essa data em `_data_snapshot`. |
 
 Variável vazia vale o mesmo que não definida.
