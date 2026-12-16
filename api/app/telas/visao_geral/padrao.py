@@ -41,6 +41,7 @@ from app.telas.visao_geral.contrato import (
     CartaoVgxJanelas,
     DiaAcumulado,
     DiaPorDia,
+    Gauge,
     Indicador,
     IndicadorPeriodo,
     Kpi,
@@ -103,11 +104,36 @@ def _periodo(p: IndicadorPeriodo) -> IndicadorPeriodo:
     return p if p.curto else p.model_copy(update={"curto": curto(p.referencia)})
 
 
+def frase_alem(g: Gauge) -> str | None:
+    """A frase do lado "bom" do velocímetro (desde 15/12/2026), lida das faixas: a atenção
+    pequena na ponta oposta à faixa crítica. Ex.: "Longe demais do outro lado pede atenção:
+    no velocímetro, atenção acima de 115,0%." None se essa faixa não aparece no arco (só com
+    um `atencao_alem` além da ponta)."""
+    if len(g.faixas) < 2:
+        return None
+    primeira, ultima = g.faixas[0], g.faixas[-1]
+    if primeira.status == "critico" and ultima.status == "atencao" and ultima.de > g.meta:
+        sentido, limite = "acima", ultima.de
+    elif ultima.status == "critico" and primeira.status == "atencao" and primeira.ate < g.meta:
+        sentido, limite = "abaixo", primeira.ate
+    else:
+        return None
+    sufixo = {"pct": "%", "pp": " p.p."}.get(g.unidade, "")
+    return (
+        "Longe demais do outro lado pede atenção: no velocímetro, atenção "
+        f"{sentido} de {numero(Decimal(limite), 1)}{sufixo}."
+    )
+
+
 def indicador_vg(i: Indicador) -> Indicador:
     periodos = i.periodos.model_copy(
         update={"mes": _periodo(i.periodos.mes), "ano": _periodo(i.periodos.ano)}
     )
-    return i.model_copy(update={"periodos": periodos, "regra": i.regra or REGRA_INDICADOR})
+    regra = i.regra or REGRA_INDICADOR
+    frase = frase_alem(i.gauge)
+    if frase and frase not in regra:
+        regra = f"{regra} {frase}"
+    return i.model_copy(update={"periodos": periodos, "regra": regra})
 
 
 def _nome_referencia(indicadores: Sequence[Indicador]) -> str | None:

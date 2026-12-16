@@ -189,8 +189,20 @@ def test_cliente_de_um_vinculo_recebe_o_cliente_sem_pedir(
         },
         "telas": ["COM-01", "VG-01"],
         "periodos": [
-            {"id": "2026-10", "rotulo": "Outubro de 2026", "dadosAte": "2026-10-12"},
-            {"id": "2026-09", "rotulo": "Setembro de 2026", "dadosAte": "2026-09-30"},
+            {
+                "id": "2026-10",
+                "rotulo": "Outubro de 2026",
+                "dadosAte": "2026-10-12",
+                "ano": 2026,
+                "rotuloCurto": "Out",
+            },
+            {
+                "id": "2026-09",
+                "rotulo": "Setembro de 2026",
+                "dadosAte": "2026-09-30",
+                "ano": 2026,
+                "rotuloCurto": "Set",
+            },
         ],
         "aviso": None,
     }

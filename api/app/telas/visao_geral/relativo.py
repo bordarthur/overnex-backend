@@ -18,10 +18,8 @@ from datetime import date
 from decimal import Decimal
 
 from app.farol.parametro import Farol, deslocado
-from app.telas.visao_geral.contra_referencia import Mensal, Razao, intervalo, rotulo_eixo
-from app.telas.visao_geral.contrato import Faixa as FaixaGauge
+from app.telas.visao_geral.contra_referencia import Mensal, Razao, gauge, intervalo, rotulo_eixo
 from app.telas.visao_geral.contrato import (
-    Gauge,
     Indicador,
     IndicadorPeriodo,
     PeriodosIndicador,
@@ -63,6 +61,8 @@ class Medidor:
     casas: int | None = None
     # antes do "contra" no período mês, ex.: "da receita líquida"
     contexto: str | None = None
+    # texto da caixa explicativa (clicar no cartão)
+    explicacao: str | None = None
 
 
 def indicador_relativo(
@@ -105,7 +105,7 @@ def indicador_relativo(
 
     def periodo(valor: Decimal, referencia: Decimal, texto: str) -> IndicadorPeriodo:
         return IndicadorPeriodo(
-            status=deslocado(base, referencia).status(valor),
+            status=deslocado(base, referencia).status_no_arco(valor),
             valor=Valor(valor=valor, unidade=m.unidade, casas=m.casas),
             # no mês, valor - ref_mes + ref_mes = o próprio valor
             ponteiro=f.ponteiro(valor - referencia + ref_mes),
@@ -119,13 +119,8 @@ def indicador_relativo(
         id=m.id,
         nome=m.nome,
         origem="dw",
-        gauge=Gauge(
-            min=f.minimo,
-            max=f.maximo,
-            meta=f.meta,
-            unidade=m.unidade,
-            faixas=[FaixaGauge(de=de, ate=ate, status=s) for de, ate, s in f.faixas()],
-        ),
+        explicacao=m.explicacao,
+        gauge=gauge(f, m.unidade),
         periodos=PeriodosIndicador(
             mes=periodo(valor_mes, ref_mes, contra_mes),
             ano=periodo(valor_ano, ref_ano, f"de {intervalo(meses_ano)}, contra {alvo_ano}"),
@@ -134,8 +129,8 @@ def indicador_relativo(
             rotulos=[rotulo_eixo(x) for x in tendencia],
             real=[real.valor([x]) or Decimal(0) for x in tendencia],
             referencia=[ref_mes] * len(tendencia),
-            # faixa saudável, do limite de atenção até a ponta boa da escala
-            faixa=(f.faixa.atencao, f.maximo) if maior_melhor else (f.minimo, f.faixa.atencao),
+            # a faixa saudável do velocímetro
+            faixa=f.faixa_saudavel(),
             unidade=m.unidade,
             casas=m.casas,
         ),

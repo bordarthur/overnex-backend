@@ -71,6 +71,12 @@ def rotulo_mes(mes: date) -> str:
     return f"{MESES[mes.month - 1]} de {mes.year}"
 
 
+def rotulo_mes_curto(mes: date) -> str:
+    """Nome curto do mês, com a inicial maiúscula (a célula do calendário do filtro
+    "Período"), ex.: Dez."""
+    return MESES[mes.month - 1][:3]
+
+
 SQL_CLIENTE = "select nome, logo_url from cfg.cliente where id = %s"
 
 

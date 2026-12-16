@@ -176,14 +176,13 @@ def status_safra(valor: Decimal, media: Decimal, casas: int = 1) -> Status:
 
 # o desvio da soma (seção, família) contra o ideal, em %: azul de 10% abaixo a 15% acima;
 # laranja fora disso. Sem vermelho (barra contra referência). Decisão do usuário em 11/12/2026:
-# a soma de vários produtos compensa os de cima com os de baixo, por isso a faixa é mais
-# apertada que a do produto (mínimo e 1,5× o ideal, em app/telas/paineis/estoque.py)
+# a soma de vários produtos compensa os de cima com os de baixo. Desde 15/12/2026 (o ideal
+# passou a ser o estoque mínimo do BI da PJ, sem mínimo à parte) vale também no produto
 REAL_IDEAL_ACIMA = Decimal(15)
 REAL_IDEAL_ABAIXO = Decimal(10)
 REGRA_REAL_IDEAL_SOMA = (
-    "Seção e família: azul de 10% abaixo a 15% acima do ideal; laranja fora disso. Produto: "
-    "azul entre o mínimo (metade do ideal) e 1,5 vez o ideal; laranja zerado, abaixo do "
-    "mínimo ou acima de 1,5 vez. Regra provisória: ajustável por empresa."
+    "Azul de 10% abaixo a 15% acima do ideal; laranja fora disso ou zerado. Regra provisória: "
+    "ajustável por empresa."
 )
 
 

@@ -20,8 +20,8 @@ from app.telas.padrao import ItemVgx
 from app.telas.paineis import carteira
 from app.telas.paineis import router as paineis
 from app.telas.paineis.carteira import (
-    MAX_LINHAS,
-    POR_SEGMENTO,
+    POR_PAGINA,
+    SEGMENTOS,
     Cliente,
     DadosCarteira,
     Devolucao,
@@ -33,10 +33,11 @@ from app.telas.paineis.carteira import (
     cartao_cidades,
     cartao_entra_sai,
     classificar,
-    escolher_linhas,
     eventos,
     grafico_ativos,
     lista_devolucoes,
+    lista_segmentos,
+    lista_segmentos_completa,
     lista_sem_comprar,
     meses_validos,
     montar_conteudo,
@@ -307,7 +308,7 @@ def test_sem_comprar_ligar_hoje_primeiro_e_so_ativos() -> None:
     )
 
 
-def test_lista_por_segmento_tem_teto_e_cobre_todos_os_segmentos() -> None:
+def test_lista_por_segmento_inteira_e_a_primeira_pagina_no_cartao() -> None:
     d = carteira_ficticia()
     muitos = [
         Cliente(f"x{i:03d}", f"X{i}", None, None, D(10_000 + i), None, 20, 20, REF, REF)
@@ -315,19 +316,32 @@ def test_lista_por_segmento_tem_teto_e_cobre_todos_os_segmentos() -> None:
     ]
     clientes = d.clientes + muitos
     rfv = classificar(clientes, REF)
-    linhas = escolher_linhas(clientes, rfv)
-    assert len(linhas) == MAX_LINHAS
-    # da maior venda para a menor
-    assert [c.valor for c in linhas] == sorted((c.valor for c in linhas), reverse=True)
-    por_segmento: dict[str, int] = {}
-    for c in clientes:
-        s = rfv[c.codigo].segmento
-        por_segmento[s] = por_segmento.get(s, 0) + 1
-    mostrados: dict[str, int] = {}
-    for c in linhas:
-        s = rfv[c.codigo].segmento
-        mostrados[s] = mostrados.get(s, 0) + 1
-    assert all(mostrados[s] >= min(POR_SEGMENTO, n) for s, n in por_segmento.items())
+
+    inteira = lista_segmentos_completa(clientes, rfv, REF)
+    # todos os clientes, da maior venda para a menor
+    assert len(inteira.linhas) == inteira.total == len(clientes)
+    valores = [c.valor for c in sorted(clientes, key=lambda c: -c.valor)]
+    assert [x.celulas[2].ordem for x in inteira.linhas] == [float(v) for v in valores]
+
+    cartao = lista_segmentos(clientes, rfv, REF)
+    assert cartao.paginada is not None
+    assert cartao.paginada.por_pagina == POR_PAGINA == 50
+    assert cartao.limite is None
+    assert cartao.linhas == inteira.linhas[:POR_PAGINA]
+    assert cartao.total == len(clientes)
+    # o segmento antes do vendedor, na ordem da matriz, com o id das chaves das linhas
+    segmento, vendedor = cartao.filtros or []
+    assert (segmento.id, segmento.rotulo, segmento.todos) == (
+        "segmento",
+        "Segmento",
+        "Todos os segmentos",
+    )
+    assert [(o.id, o.rotulo) for o in segmento.opcoes] == [(s.id, s.nome) for s in SEGMENTOS]
+    assert segmento.opcoes[0].rotulo == "Campeões"
+    assert segmento.opcoes[-1].rotulo == "Perdidos"
+    assert {(x.chaves or {})["segmento"] for x in inteira.linhas} <= {s.id for s in SEGMENTOS}
+    # o vendedor tem as opções da carteira inteira, não só da primeira página
+    assert [o.rotulo for o in vendedor.opcoes] == ["Ana Lima", "Bruno Sá", "Carla Melo"]
 
 
 def test_retencao_por_safra_contra_a_media_da_idade() -> None:
@@ -611,10 +625,17 @@ def estado(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 def client(estado: dict[str, Any]) -> Iterator[TestClient]:
     app = create_app()
     settings = get_settings().model_copy(update={"visao_geral_cache_segundos": 0})
-    app.dependency_overrides[get_sessao] = lambda: Sessao(
-        conn=_Conexao(estado),  # type: ignore[arg-type]
-        usuario=UsuarioToken(id_autenticacao=UUID(int=1)),
-    )
+
+    def sessao() -> Sessao:
+        s = Sessao(
+            conn=_Conexao(estado),  # type: ignore[arg-type]
+            usuario=UsuarioToken(id_autenticacao=UUID(int=1)),
+        )
+        # as linhas de seg.log_acesso de cada requisição (aqui ninguém grava)
+        estado.setdefault("sessoes", []).append(s)
+        return s
+
+    app.dependency_overrides[get_sessao] = sessao
     app.dependency_overrides[get_settings] = lambda: settings
     return TestClient(app)
 
@@ -684,3 +705,154 @@ def test_sem_vendas_com_cliente_vazio(client: TestClient, estado: dict[str, Any]
     estado["dados"] = None
     corpo = client.get("/api/telas/carteira").json()
     assert (corpo["cartoes"], corpo["filtros"]) == ([], [])
+
+
+def _log(estado: dict[str, Any]) -> tuple[Any, ...]:
+    """A linha de seg.log_acesso da última requisição."""
+    (linha,) = estado["sessoes"][-1].logs
+    return tuple(linha)
+
+
+# ---------- a lista em páginas (GET .../cartoes/clientes-segmento/linhas) ----------
+
+LINHAS = "/api/telas/carteira/cartoes/clientes-segmento/linhas"
+
+
+def _demo(client: TestClient) -> None:
+    app: Any = client.app
+    demo = get_settings().model_copy(
+        update={"visao_geral_demo": True, "visao_geral_cache_segundos": 0}
+    )
+    app.dependency_overrides[get_settings] = lambda: demo
+
+
+def _ids(corpo: dict[str, Any]) -> list[str]:
+    return [x["id"] for x in corpo["linhas"]]
+
+
+def test_linhas_paginam_a_carteira_inteira(client: TestClient, estado: dict[str, Any]) -> None:
+    cartao = next(
+        c
+        for c in client.get("/api/telas/carteira").json()["cartoes"]
+        if c["id"] == "clientes-segmento"
+    )
+    clientes = estado["dados"].clientes
+    assert cartao["paginada"] == {"porPagina": 50}
+    assert "limite" not in cartao
+    assert len(cartao["linhas"]) == 50
+    assert cartao["total"] == len(clientes) > 50
+    del estado["lido"]
+
+    r = client.get(
+        LINHAS, params={"mes": "2026-09", "unidades": str(EMPRESA), "retencao": "ativos"}
+    )
+    assert r.status_code == 200
+    assert r.headers["cache-control"] == "no-store"
+    corpo = r.json()
+    # a página 1 sem nada é a do cartão (com o mesmo mês)
+    assert (corpo["total"], corpo["pagina"], corpo["porPagina"]) == (len(clientes), 1, 50)
+    assert estado["lido"] == ((EMPRESA,), date(2026, 9, 30))
+    assert _log(estado)[4:6] == ("COM-04:clientes-segmento:linhas", "permitido")
+
+    p1, p2 = (client.get(LINHAS, params={"pagina": n}).json() for n in (1, 2))
+    assert p1["linhas"] == cartao["linhas"]
+    assert len(p2["linhas"]) == len(clientes) - 50
+    assert not set(_ids(p1)) & set(_ids(p2))
+    # além do fim: sem linhas, com o total
+    assert client.get(LINHAS, params={"pagina": 3}).json() == {
+        "linhas": [],
+        "total": len(clientes),
+        "pagina": 3,
+        "porPagina": 50,
+    }
+
+
+def test_linhas_com_segmento_vendedor_busca_e_ordem(
+    client: TestClient, estado: dict[str, Any]
+) -> None:
+    clientes = estado["dados"].clientes
+    rfv = classificar(clientes, REF)
+    segmento = rfv[clientes[0].codigo].segmento
+    do_segmento = {c.codigo for c in clientes if rfv[c.codigo].segmento == segmento}
+
+    corpo = client.get(LINHAS, params={"filtro": f"segmento:{segmento}"}).json()
+    assert set(_ids(corpo)) == do_segmento
+    assert corpo["total"] == len(do_segmento)
+
+    # dois filtros juntos (o vendedor é o slug do nome)
+    corpo = client.get(
+        LINHAS, params={"filtro": [f"segmento:{segmento}", "vendedor:ana-lima"]}
+    ).json()
+    assert {x["chaves"]["vendedor"] for x in corpo["linhas"]} <= {"ana-lima"}
+    assert {x["chaves"]["segmento"] for x in corpo["linhas"]} <= {segmento}
+
+    # busca na cidade, sem acento e sem caixa
+    corpo = client.get(LINHAS, params={"busca": "EUSEBIO"}).json()
+    assert corpo["total"] > 0
+    assert all(x["celulas"][0]["sub"] == "Eusébio" for x in corpo["linhas"])
+
+    # coluna "Sem comprar" (4), do maior para o menor
+    corpo = client.get(LINHAS, params={"ordem": 4, "direcao": "desc"}).json()
+    dias = [x["celulas"][4]["ordem"] for x in corpo["linhas"]]
+    assert dias == sorted(dias, reverse=True)
+    assert dias[0] == max(float(c.dias_sem(REF)) for c in clientes)
+
+
+@pytest.mark.parametrize(
+    ("params", "detalhe"),
+    [
+        ({"ordem": 7}, "Coluna sem ordem."),
+        ({"filtro": "retencao:ativos"}, "Filtro desconhecido: retencao."),
+        ({"filtro": "segmento:outro"}, "Filtro inválido."),
+        ({"filtro": "segmento"}, "Filtro inválido."),
+    ],
+)
+def test_linhas_parametro_errado_422(
+    client: TestClient, params: dict[str, Any], detalhe: str
+) -> None:
+    r = client.get(LINHAS, params=params)
+    assert (r.status_code, r.json()) == (422, {"detail": detalhe})
+
+
+def test_linhas_parametro_fora_do_formato_422(client: TestClient) -> None:
+    for params in ({"pagina": 0}, {"direcao": "cima"}, {"mes": "2026-08"}):
+        assert client.get(LINHAS, params=params).status_code == 422
+
+
+def test_linhas_negadas_como_a_tela(client: TestClient, estado: dict[str, Any]) -> None:
+    estado["nominal"] = False
+    r = client.get(LINHAS)
+    assert (r.status_code, r.json()) == (403, {"detail": "Acesso negado."})
+    assert _log(estado)[4:7] == ("COM-04:clientes-segmento:linhas", "negado", 6)
+    assert "lido" not in estado
+    estado["nominal"] = True
+    estado["unidades"] = {EMPRESA: "varejo"}
+    assert client.get(LINHAS).status_code == 403
+
+
+def test_linhas_vazias_sem_dados_sem_carga_ou_fora_do_setor(
+    client: TestClient, estado: dict[str, Any]
+) -> None:
+    vazia = {"linhas": [], "total": 0, "pagina": 1, "porPagina": 50}
+    estado["dados"] = None
+    assert client.get(LINHAS).json() == vazia
+    estado["carga"] = None
+    assert client.get(LINHAS).json() == vazia
+    estado["unidades"] = {EMPRESA: "distribuidora", LOJA: "varejo"}
+    assert client.get(LINHAS, params={"unidades": str(LOJA)}).json() == vazia
+
+
+def test_linhas_demo(client: TestClient, estado: dict[str, Any]) -> None:
+    _demo(client)
+    cartoes = client.get("/api/telas/carteira").json()["cartoes"]
+    cartao = next(c for c in cartoes if c["id"] == "clientes-segmento")
+    assert cartao["paginada"] == {"porPagina": 50}
+    assert [f["id"] for f in cartao["filtros"]] == ["segmento", "vendedor"]
+
+    p1 = client.get(LINHAS).json()
+    assert p1["linhas"] == cartao["linhas"]
+    assert p1["total"] == cartao["total"] == 2180
+    risco = client.get(LINHAS, params={"filtro": "segmento:risco"}).json()
+    assert risco["total"] == cartao["segmento"]["totais"]["risco"]
+    assert {x["chaves"]["segmento"] for x in risco["linhas"]} == {"risco"}
+    assert client.get(LINHAS, params={"busca": "atacadão nordeste"}).json()["total"] == 1

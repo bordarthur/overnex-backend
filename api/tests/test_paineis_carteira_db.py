@@ -151,3 +151,12 @@ def test_carteira_monta_com_os_dados_do_banco(client: TestClient) -> None:
     assert devolucao["celulas"][4]["valor"] == "Avaria"
     # a venda sem cliente (300 de 5.300) pesa mais de 1%: o aviso diz
     assert "não identificam o cliente" in corpo["aviso"]["texto"][0]["texto"]
+
+    # a lista em páginas: a busca e o segmento sobre a carteira inteira
+    linhas = f"{CARTEIRA}/cartoes/clientes-segmento/linhas"
+    r = client.get(linhas, headers=auth(OID_A), params={"busca": "aurora"})
+    assert r.status_code == 200
+    assert (r.json()["total"], [x["id"] for x in r.json()["linhas"]]) == (1, ["C1"])
+    seg_c2 = c2["chaves"]["segmento"]
+    r = client.get(linhas, headers=auth(OID_A), params={"filtro": f"segmento:{seg_c2}"})
+    assert "C2" in [x["id"] for x in r.json()["linhas"]]

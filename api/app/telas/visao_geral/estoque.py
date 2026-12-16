@@ -5,15 +5,15 @@ também somadas, conta só as da Distribuidora (`escopo` "Conta só a Distribuid
 números são os do painel Estoque (app/telas/paineis/estoque.py, a mesma leitura e as mesmas
 regras): o retrato de hoje, sem mês.
 
-- kpis: os 4 destaques do painel (valor em estoque, acima do ideal, abaixo do mínimo e
+- kpis: os 4 destaques do painel (valor em estoque, acima do ideal, abaixo do ideal e
   cobertura média, `estoque.destaques`), com o mesmo desvio, referência, status, explicação
   e regra, sem minigráfico (o DW não guarda o estoque por mês);
 - real × ideal por seção do cadastro (as 5 com mais estoque e "Outros"), a custo, com o
   desvio e o status da regra comum com o painel (regras_m38.status_real_ideal: azul de 10%
   abaixo a 15% acima, laranja fora disso; sem vermelho desde 11/12/2026);
-- saúde: as faixas do painel em três grupos (adequado, em excesso, que soma o excesso e o
-  parado, e abaixo do mínimo, que soma o zerado), em valor e em produtos, com percentuais
-  inteiros que somam 100.
+- saúde: as faixas do painel nos dois grupos do Power BI da PJ (em excesso, que soma o
+  excesso e o parado, e abaixo do ideal, que soma o zerado), em valor e em produtos, com
+  percentuais inteiros que somam 100.
 """
 
 from collections.abc import Sequence
@@ -48,10 +48,10 @@ SECOES_ABERTAS = 5
 SEM_SECAO = "Sem seção"
 # os grupos da saúde, na ordem da barra (do cinza mais escuro ao mais claro)
 GRUPOS = (
-    ("Adequado", (estoque.IDEAL,)),
     ("Em excesso", (estoque.EXCESSO, estoque.PARADO)),
-    ("Abaixo do mínimo", (estoque.ABAIXO, estoque.ZERADO)),
+    ("Abaixo do ideal", (estoque.ABAIXO, estoque.ZERADO)),
 )
+EXCESSO, ABAIXO = 0, 1
 
 
 def _desvio(d: Decimal) -> str:
@@ -101,9 +101,10 @@ def bloco_real_ideal(produtos: Sequence[estoque.Produto]) -> BlocoRealIdeal | No
         titulo="Estoque real × ideal",
         explicacao=(
             "Quanto há em estoque em cada seção (a barra) contra o ideal (o traço preto), a "
-            f"preço de custo. O ideal é {ideal_txt} pela venda média por dia dos últimos 12 "
-            "meses. À direita, quanto a seção está acima ou abaixo do ideal. Azul: no ideal "
-            "(até 15% acima ou 10% abaixo). Laranja: fora do ideal (mais de 15% acima ou mais "
+            f"preço de custo. O ideal é {ideal_txt} pela venda média por dia dos últimos 60 "
+            "dias, de segunda a sábado (o estoque mínimo do Power BI da PJ). À direita, "
+            "quanto a seção está acima ou abaixo do ideal. Azul: no ideal (até 15% acima ou "
+            "10% abaixo). Laranja: fora do ideal (mais de 15% acima ou mais "
             "de 10% abaixo, risco de faltar)."
         ),
         explicacao_simples=(
@@ -122,61 +123,38 @@ def bloco_saude(produtos: Sequence[estoque.Produto], data: date) -> BlocoSaude:
     grupos: list[tuple[str, list[estoque.Produto]]] = [
         (nome, [p for p in produtos if estoque.faixa(p, data) in faixas]) for nome, faixas in GRUPOS
     ]
-    valores = [sum((p.estoque for p in ps), ZERO) for _, ps in grupos]
     contagens = [Decimal(len(ps)) for _, ps in grupos]
-    pct_valor = inteiros_que_somam_cem(valores)
     pct_qtd = inteiros_que_somam_cem(contagens)
-    excesso = grupos[1][1]
-    alem = sum((max(p.estoque - p.ideal, ZERO) for p in excesso), ZERO)
-    zerados = sum(1 for p in grupos[2][1] if estoque.faixa(p, data) == estoque.ZERADO)
-
-    def texto_valor(i: int) -> str:
-        if i == 1 and alem > 0:
-            return f"{moeda(valores[i])} · {moeda(alem)} além do ideal"
-        return moeda(valores[i])
+    zerados = sum(1 for p in grupos[ABAIXO][1] if estoque.faixa(p, data) == estoque.ZERADO)
+    na_saude = [p for _, ps in grupos for p in ps]
 
     def texto_qtd(i: int) -> str:
         n = numero(contagens[i])
-        if i == 2 and zerados:
+        if i == ABAIXO and zerados:
             return f"{n} · {zerados} {'zerado' if zerados == 1 else 'zerados'}"
         return n
 
-    total = sum(valores, ZERO)
     return BlocoSaude(
         tipo="saude",
         titulo="Saúde do estoque",
         explicacao=(
-            f"Os {plural(len(produtos), 'produto', 'produtos')} com estoque ou venda em três "
-            "grupos, do cinza mais escuro ao mais claro. Adequado: entre o estoque mínimo e "
-            "1,5 vez o ideal. Em excesso: acima disso, ou parado há 90 dias ou mais (dinheiro "
-            "parado). Abaixo do mínimo: menos de metade do ideal, risco de faltar"
+            f"Os {plural(len(na_saude), 'produto', 'produtos')} com estoque ou venda nos "
+            "últimos 60 dias nos dois grupos do Power BI da PJ, do cinza mais escuro ao mais "
+            "claro. Em excesso: no ideal ou acima dele, ou parado há 90 dias ou mais (dinheiro "
+            "parado). Abaixo do ideal: estoque para menos que os dias ideais, risco de faltar"
             + (f"; {zerados} deles estão zerados" if zerados else "")
-            + ". A barra de cima pesa pelo valor em estoque; a de baixo conta os produtos."
+            + ". A barra conta os produtos, e não o dinheiro, para um item caro não tomar a "
+            "barra inteira."
         ),
         explicacao_simples=(
-            "Os produtos em três grupos: na quantidade certa, em excesso (dinheiro parado) e "
-            "abaixo do mínimo (pode faltar na prateleira). A barra de cima pesa pelo dinheiro; "
-            "a de baixo conta quantos produtos há em cada grupo."
+            "Os produtos em dois grupos: em excesso (dinheiro parado) e abaixo do ideal (pode "
+            "faltar na prateleira). A barra conta quantos produtos há em cada grupo."
         ),
         linhas=[
             LinhaSaude(
-                rotulo="Em valor",
-                unidade="brl",
-                total_texto=moeda(total),
-                partes=[
-                    ParteSaude(
-                        nome=nome,
-                        valor=arredondado(valores[i], 0),
-                        percentual=pct_valor[i],
-                        texto=texto_valor(i),
-                    )
-                    for i, (nome, _) in enumerate(grupos)
-                ],
-            ),
-            LinhaSaude(
                 rotulo="Em produtos",
                 unidade="qtd",
-                total_texto=plural(len(produtos), "produto", "produtos"),
+                total_texto=plural(len(na_saude), "produto", "produtos"),
                 partes=[
                     ParteSaude(
                         nome=nome, valor=contagens[i], percentual=pct_qtd[i], texto=texto_qtd(i)
@@ -221,13 +199,13 @@ def montar_secao(
         else None
     )
     acima = next((k for k in kpis if k.rotulo == "Acima do ideal"), None)
-    abaixo = next((k for k in kpis if k.rotulo == "Abaixo do mínimo"), None)
+    abaixo = next((k for k in kpis if k.rotulo == "Abaixo do ideal"), None)
     partes = []
     if acima is not None and not isinstance(acima.valor, str) and acima.valor.valor > 0:
         partes.append(f"{moeda(acima.valor.valor)} acima do ideal")
     if abaixo is not None and not isinstance(abaixo.valor, str) and abaixo.valor.valor > 0:
         n = int(abaixo.valor.valor)
-        partes.append(f"{plural(n, 'produto abaixo', 'produtos abaixo')} do mínimo")
+        partes.append(f"{plural(n, 'produto abaixo', 'produtos abaixo')} do ideal")
     resumo = (
         (" e ".join(partes) + f", em {data:%d/%m}.").capitalize()
         if partes

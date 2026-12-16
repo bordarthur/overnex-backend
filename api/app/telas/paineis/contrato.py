@@ -1483,19 +1483,20 @@ class MudancaGrupoProvisao(ModeloCamel):
 
 class CorteBcg(ModeloCamel):
     valor: Numero
-    # "mediana 4,2×", "mediana 33%"
+    # "média 26.189 por mês", "média R$ 7,00"
     rotulo: str
 
 
 class PontoBcg(ModeloCamel):
-    """Uma bolha: família (primeiro nível) ou produto (dentro da família aberta)."""
+    """Uma bolha: uma família (desde 15/12/2026, com a regra do Power BI da PJ, a família não
+    abre em produtos: `produtos`, `trilha` e `subtitulo_aberto` vêm null)."""
 
     id: str
     nome: str
     quadrante: IdQuadranteBcg
-    # giro de venda, vezes por mês (o produto sem estoque fica na borda direita)
+    # quantidade vendida por mês (12 meses ÷ 12; kg na PJ), na unidade de `eixo_x`
     x: Numero
-    # margem bruta, %
+    # margem por unidade vendida, R$ ((valor − custo) ÷ quantidade), na unidade de `eixo_y`
     y: Numero
     # faturamento de 12 meses, em reais (área da bolha)
     tamanho: Numero
@@ -1506,15 +1507,17 @@ class PontoBcg(ModeloCamel):
     rotular: bool
     # linhas da dica, prontas
     dica: list[ItemValor]
-    # só nas famílias: os produtos dela, para abrir com o clique; null nos produtos
+    # os produtos da família, para abrir com o clique; null desde 15/12/2026 (fica no
+    # contrato por compatibilidade)
     produtos: list["PontoBcg"] | None
-    # só nas famílias: a trilha e o subtítulo quando aberta; null nos produtos
+    # a trilha e o subtítulo da família aberta; null desde 15/12/2026
     trilha: str | None
     subtitulo_aberto: str | None
 
 
 class CartaoBcg(CartaoBase):
-    """Dispersão de bolhas, giro contra margem, com os cortes nas medianas dos produtos."""
+    """Dispersão de bolhas, volume vendido por mês contra margem por unidade, uma por
+    família, com os cortes nas médias de todas as famílias (a regra do Power BI da PJ)."""
 
     tipo: Literal["bcg"]
     eixo_x: EixoDispersao
@@ -1523,11 +1526,10 @@ class CartaoBcg(CartaoBase):
     corte_y: CorteBcg
     # na ordem: Estrela, Vaca leiteira, Interrogação, Abacaxi
     quadrantes: list[QuadranteBcg]
-    # primeiro nível: as famílias (só as da seção do filtro); com o filtro Classe BCG, os
-    # produtos da classe, do maior faturamento para o menor, sem abrir
+    # as famílias vendidas em 12 meses (com a seção do filtro, as que têm produto nela,
+    # somando só esses); com o filtro Classe BCG, só as famílias da classe
     pontos: list[PontoBcg]
-    # "15 famílias · 38 principais produtos · clique numa bolha para abrir"; com a classe,
-    # "6 produtos Abacaxi"
+    # "16 famílias vendidas em 12 meses"; com a classe, "4 famílias Abacaxi"
     trilha: str
     # "Todas as famílias"
     rotulo_voltar: str
@@ -1676,7 +1678,8 @@ class OrdenacaoLista(ModeloCamel):
 
 
 class FiltroLista(ModeloCamel):
-    """Lista suspensa da lista, pelo `chaves` das linhas (o front filtra)."""
+    """Lista suspensa da lista, pelo `chaves` das linhas (o front filtra; na lista com
+    `paginada`, a API)."""
 
     id: str
     rotulo: str
@@ -1720,10 +1723,29 @@ class SecoesLista(ModeloCamel):
     opcoes: list[OpcaoSecaoLista]
 
 
+class PaginadaLista(ModeloCamel):
+    # linhas por página (a primeira vem no cartão; as outras, pela rota de linhas)
+    por_pagina: int
+
+
+class PaginaLista(ModeloCamel):
+    """Uma página de uma lista com `paginada` (GET /api/telas/{tela}/cartoes/{id}/linhas)."""
+
+    # no máximo `por_pagina`, já com `abre` quando a linha abre
+    linhas: list[LinhaLista]
+    # quantas linhas passam pela busca e pelos filtros
+    total: int
+    pagina: int
+    por_pagina: int
+
+
 class CartaoLista(CartaoBase):
-    """Lista com ordenação, busca, filtros e linha que abre na própria tabela. O front só
-    filtra, procura e ordena as linhas que vieram; `total` e `segmento.totais` dizem quantas
-    existem ("Mostrando 24 de 2.180 clientes")."""
+    """Lista com ordenação, busca, filtros e linha que abre na própria tabela. Sem
+    `paginada`, o front só filtra, procura e ordena as linhas que vieram; `total` e
+    `segmento.totais` dizem quantas existem ("Mostrando 24 de 2.180 clientes"). Com
+    `paginada`, `linhas` é a primeira página (na `ordenacao`, sem filtro) e o front pede as
+    outras, e cada busca, filtro, segmento e ordem, pela rota de linhas: quem filtra e ordena
+    a carteira inteira é a API."""
 
     tipo: Literal["lista"]
     colunas: list[ColunaLista]
@@ -1731,8 +1753,10 @@ class CartaoLista(CartaoBase):
     linhas: list[LinhaLista]
     # a ordem em que as linhas vieram; None: a da API
     ordenacao: OrdenacaoLista | None = None
-    # mostra só as primeiras, com o botão "Mostrar mais"
+    # mostra só as primeiras, com o botão "Mostrar mais" (None com `paginada`)
     limite: int | None = None
+    # None: a lista veio inteira (ou até um teto) e o front filtra e ordena o que veio
+    paginada: PaginadaLista | None = None
     busca: BuscaLista | None = None
     filtros: list[FiltroLista] | None = None
     # "clientes", "itens"

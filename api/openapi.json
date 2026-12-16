@@ -2244,6 +2244,223 @@
         }
       }
     },
+    "/api/telas/{tela}/cartoes/{cartao}/linhas": {
+      "get": {
+        "tags": [
+          "telas"
+        ],
+        "summary": "Linhas Da Lista",
+        "description": "Uma página da lista (`paginada` no cartão): a busca, os filtros e a ordem valem sobre\na lista inteira. Página além do fim: sem linhas, com o `total`.",
+        "operationId": "linhas_da_lista_api_telas__tela__cartoes__cartao__linhas_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tela",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "description": "Tela do painel (ex.: pessoas).",
+              "title": "Tela"
+            },
+            "description": "Tela do painel (ex.: pessoas)."
+          },
+          {
+            "name": "cartao",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "description": "`id` do cartão (ex.: cargos-salarios).",
+              "title": "Cartao"
+            },
+            "description": "`id` do cartão (ex.: cargos-salarios)."
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Mês da tela (AAAA-MM), um dos de /api/sessao.",
+              "title": "Mes"
+            },
+            "description": "Mês da tela (AAAA-MM), um dos de /api/sessao."
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100000,
+              "minimum": 1,
+              "description": "Página, a partir de 1.",
+              "default": 1,
+              "title": "Pagina"
+            },
+            "description": "Página, a partir de 1."
+          },
+          {
+            "name": "busca",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Procura no texto de busca da linha, sem caixa e sem acento.",
+              "title": "Busca"
+            },
+            "description": "Procura no texto de busca da linha, sem caixa e sem acento."
+          },
+          {
+            "name": "ordem",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Índice da coluna (só coluna ordenável). Sem ele, o da `ordenacao`.",
+              "title": "Ordem"
+            },
+            "description": "Índice da coluna (só coluna ordenável). Sem ele, o da `ordenacao`."
+          },
+          {
+            "name": "direcao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "asc ou desc. Sem ela, a da `ordenacao`.",
+              "title": "Direcao"
+            },
+            "description": "asc ou desc. Sem ela, a da `ordenacao`."
+          },
+          {
+            "name": "filtro",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`id:valor`, um por filtro escolhido (`segmento:risco`), pelos `filtros` da lista.",
+              "title": "Filtro"
+            },
+            "description": "`id:valor`, um por filtro escolhido (`segmento:risco`), pelos `filtros` da lista."
+          },
+          {
+            "name": "unidades",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opcional: ids das unidades marcadas (os de `empresas` em /api/sessao), separados por vírgula. Sem valor: todas as liberadas. Unidade fora do alcance: 403; id que não é UUID ou lista vazia: 422 \"Filtro inválido.\".",
+              "title": "Unidades"
+            },
+            "description": "Opcional: ids das unidades marcadas (os de `empresas` em /api/sessao), separados por vírgula. Sem valor: todas as liberadas. Unidade fora do alcance: 403; id que não é UUID ou lista vazia: 422 \"Filtro inválido.\"."
+          },
+          {
+            "name": "cliente",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opcional: slug do cliente (a empresa escolhida no front). Só vale entre os clientes que o usuário pode abrir. Sem valor: o único cliente de quem tem um só.",
+              "title": "Cliente"
+            },
+            "description": "Opcional: slug do cliente (a empresa escolhida no front). Só vale entre os clientes que o usuário pode abrir. Sem valor: o único cliente de quem tem um só."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaLista"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado."
+          },
+          "403": {
+            "description": "Acesso negado (as mesmas negações da tela)."
+          },
+          "404": {
+            "description": "Esta lista não tem páginas."
+          },
+          "422": {
+            "description": "\"Coluna sem ordem.\", \"Filtro desconhecido: {id}.\", \"Filtro inválido.\" ou `mes` fora do formato AAAA-MM ou sem dados."
+          }
+        }
+      }
+    },
     "/api/telas/{tela}/cartoes/{cartao}/periodo": {
       "put": {
         "tags": [
@@ -6433,7 +6650,7 @@
           "rotuloVoltar"
         ],
         "title": "CartaoBcg",
-        "description": "Dispersão de bolhas, giro contra margem, com os cortes nas medianas dos produtos."
+        "description": "Dispersão de bolhas, volume vendido por mês contra margem por unidade, uma por\nfamília, com os cortes nas médias de todas as famílias (a regra do Power BI da PJ)."
       },
       "CartaoCicloCaixa": {
         "properties": {
@@ -9839,6 +10056,16 @@
             ],
             "title": "Limite"
           },
+          "paginada": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaginadaLista"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "busca": {
             "anyOf": [
               {
@@ -9942,7 +10169,7 @@
           "rotuloTotal"
         ],
         "title": "CartaoLista",
-        "description": "Lista com ordenação, busca, filtros e linha que abre na própria tabela. O front só\nfiltra, procura e ordena as linhas que vieram; `total` e `segmento.totais` dizem quantas\nexistem (\"Mostrando 24 de 2.180 clientes\")."
+        "description": "Lista com ordenação, busca, filtros e linha que abre na própria tabela. Sem\n`paginada`, o front só filtra, procura e ordena as linhas que vieram; `total` e\n`segmento.totais` dizem quantas existem (\"Mostrando 24 de 2.180 clientes\"). Com\n`paginada`, `linhas` é a primeira página (na `ordenacao`, sem filtro) e o front pede as\noutras, e cada busca, filtro, segmento e ordem, pela rota de linhas: quem filtra e ordena\na carteira inteira é a API."
       },
       "CartaoListaDetalhe": {
         "properties": {
@@ -17151,7 +17378,7 @@
           "opcoes"
         ],
         "title": "FiltroLista",
-        "description": "Lista suspensa da lista, pelo `chaves` das linhas (o front filtra)."
+        "description": "Lista suspensa da lista, pelo `chaves` das linhas (o front filtra; na lista com\n`paginada`, a API)."
       },
       "FiltroPainel": {
         "properties": {
@@ -24000,6 +24227,53 @@
         ],
         "title": "OutrosPareto"
       },
+      "PaginaLista": {
+        "properties": {
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/LinhaLista"
+            },
+            "type": "array",
+            "title": "Linhas"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "pagina": {
+            "type": "integer",
+            "title": "Pagina"
+          },
+          "porPagina": {
+            "type": "integer",
+            "title": "Porpagina"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "linhas",
+          "total",
+          "pagina",
+          "porPagina"
+        ],
+        "title": "PaginaLista",
+        "description": "Uma página de uma lista com `paginada` (GET /api/telas/{tela}/cartoes/{id}/linhas)."
+      },
+      "PaginadaLista": {
+        "properties": {
+          "porPagina": {
+            "type": "integer",
+            "title": "Porpagina"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "porPagina"
+        ],
+        "title": "PaginadaLista"
+      },
       "PagoNoMes": {
         "properties": {
           "rotulo": {
@@ -24910,6 +25184,14 @@
             "type": "string",
             "format": "date",
             "title": "Dadosate"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "rotuloCurto": {
+            "type": "string",
+            "title": "Rotulocurto"
           }
         },
         "additionalProperties": false,
@@ -24917,7 +25199,9 @@
         "required": [
           "id",
           "rotulo",
-          "dadosAte"
+          "dadosAte",
+          "ano",
+          "rotuloCurto"
         ],
         "title": "PeriodoDisponivel"
       },
@@ -25189,7 +25473,7 @@
           "subtituloAberto"
         ],
         "title": "PontoBcg",
-        "description": "Uma bolha: família (primeiro nível) ou produto (dentro da família aberta)."
+        "description": "Uma bolha: uma família (desde 15/12/2026, com a regra do Power BI da PJ, a família não\nabre em produtos: `produtos`, `trilha` e `subtitulo_aberto` vêm null)."
       },
       "PontoCombo": {
         "properties": {

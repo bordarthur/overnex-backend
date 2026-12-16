@@ -545,48 +545,6 @@
       "subtitulo": "Do que mais comprou em 12 meses para o que menos comprou, com o que fazer.",
       "explicacao": "Pense numa agenda de visitas: cada cliente com o seu segmento e o que fazer com ele. O segmento e a ação vêm da Matriz RFV; o vendedor é o do cadastro do cliente (vazio, o da última venda). Sem comprar fica laranja a partir de 2 vezes o ciclo normal do cliente e vermelho a partir de 3 vezes. Comece pelos clientes grandes em laranja ou vermelho.",
       "cabecalho": "vgx",
-      "ordenacao": {
-        "coluna": 2,
-        "direcao": "desc"
-      },
-      "busca": {
-        "rotulo": "Buscar cliente ou cidade"
-      },
-      "filtros": [
-        {
-          "id": "vendedor",
-          "rotulo": "Vendedor",
-          "todos": "Todos os vendedores",
-          "opcoes": [
-            {
-              "id": "Ana",
-              "rotulo": "Ana"
-            },
-            {
-              "id": "Bruno",
-              "rotulo": "Bruno"
-            },
-            {
-              "id": "Carla",
-              "rotulo": "Carla"
-            },
-            {
-              "id": "Diego",
-              "rotulo": "Diego"
-            },
-            {
-              "id": "Elisa",
-              "rotulo": "Elisa"
-            },
-            {
-              "id": "Fábio",
-              "rotulo": "Fábio"
-            }
-          ]
-        }
-      ],
-      "rotuloTotal": "clientes",
-      "vazio": "Nenhum cliente com esses filtros.",
       "tipo": "lista",
       "colunas": [
         {
@@ -637,15 +595,15 @@
             },
             {
               "valor": "Campeões",
-              "amostra": "saudavel-forte",
-              "ordem": "Campeões"
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 2388000,
+                "valor": 2388000.0,
                 "unidade": "brl"
               },
-              "ordem": 2388000
+              "ordem": 2388000.0
             },
             {
               "valor": {
@@ -657,11 +615,11 @@
             },
             {
               "valor": {
-                "valor": 2,
+                "valor": 2.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 4 dias",
-              "ordem": 2
+              "ordem": 2.0
             },
             {
               "valor": "Atendimento prioritário",
@@ -674,7 +632,7 @@
           ],
           "chaves": {
             "segmento": "camp",
-            "vendedor": "Ana"
+            "vendedor": "ana"
           },
           "busca": "Atacadão Nordeste Fortaleza"
         },
@@ -688,15 +646,15 @@
             },
             {
               "valor": "Não posso perdê-los",
-              "amostra": "critico",
-              "ordem": "Não posso perdê-los"
+              "ordem": 6.0,
+              "amostra": "critico"
             },
             {
               "valor": {
-                "valor": 1683000,
+                "valor": 1683000.0,
                 "unidade": "brl"
               },
-              "ordem": 1683000
+              "ordem": 1683000.0
             },
             {
               "valor": {
@@ -708,12 +666,12 @@
             },
             {
               "valor": {
-                "valor": 41,
+                "valor": 41.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 7 dias",
               "fundo": "critico",
-              "ordem": 41
+              "ordem": 41.0
             },
             {
               "valor": "O gestor liga",
@@ -726,7 +684,7 @@
           ],
           "chaves": {
             "segmento": "nao",
-            "vendedor": "Diego"
+            "vendedor": "diego"
           },
           "busca": "Mercantil Aurora Eusébio"
         },
@@ -740,15 +698,15 @@
             },
             {
               "valor": "Em risco",
-              "amostra": "atencao",
-              "ordem": "Em risco"
+              "ordem": 5.0,
+              "amostra": "atencao"
             },
             {
               "valor": {
-                "valor": 1283000,
+                "valor": 1283000.0,
                 "unidade": "brl"
               },
-              "ordem": 1283000
+              "ordem": 1283000.0
             },
             {
               "valor": {
@@ -760,12 +718,12 @@
             },
             {
               "valor": {
-                "valor": 38,
+                "valor": 38.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 10 dias",
               "fundo": "critico",
-              "ordem": 38
+              "ordem": 38.0
             },
             {
               "valor": "Visita e condição",
@@ -778,7 +736,7 @@
           ],
           "chaves": {
             "segmento": "risco",
-            "vendedor": "Fábio"
+            "vendedor": "fabio"
           },
           "busca": "Rede Bom Preço Sul Caucaia"
         },
@@ -792,15 +750,15 @@
             },
             {
               "valor": "Campeões",
-              "amostra": "saudavel-forte",
-              "ordem": "Campeões"
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 1210000,
+                "valor": 1210000.0,
                 "unidade": "brl"
               },
-              "ordem": 1210000
+              "ordem": 1210000.0
             },
             {
               "valor": {
@@ -812,11 +770,11 @@
             },
             {
               "valor": {
-                "valor": 2,
+                "valor": 2.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 3 dias",
-              "ordem": 2
+              "ordem": 2.0
             },
             {
               "valor": "Atendimento prioritário",
@@ -829,7 +787,7 @@
           ],
           "chaves": {
             "segmento": "camp",
-            "vendedor": "Carla"
+            "vendedor": "carla"
           },
           "busca": "Churrascaria Gaúcha Fortaleza"
         },
@@ -843,15 +801,15 @@
             },
             {
               "valor": "Campeões",
-              "amostra": "saudavel-forte",
-              "ordem": "Campeões"
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 1133000,
+                "valor": 1133000.0,
                 "unidade": "brl"
               },
-              "ordem": 1133000
+              "ordem": 1133000.0
             },
             {
               "valor": {
@@ -863,11 +821,11 @@
             },
             {
               "valor": {
-                "valor": 3,
+                "valor": 3.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 5 dias",
-              "ordem": 3
+              "ordem": 3.0
             },
             {
               "valor": "Atendimento prioritário",
@@ -880,7 +838,7 @@
           ],
           "chaves": {
             "segmento": "camp",
-            "vendedor": "Bruno"
+            "vendedor": "bruno"
           },
           "busca": "Distribuidora Vale Verde Caucaia"
         },
@@ -894,15 +852,15 @@
             },
             {
               "valor": "Em risco",
-              "amostra": "atencao",
-              "ordem": "Em risco"
+              "ordem": 5.0,
+              "amostra": "atencao"
             },
             {
               "valor": {
-                "valor": 1044000,
+                "valor": 1044000.0,
                 "unidade": "brl"
               },
-              "ordem": 1044000
+              "ordem": 1044000.0
             },
             {
               "valor": {
@@ -914,12 +872,12 @@
             },
             {
               "valor": {
-                "valor": 33,
+                "valor": 33.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 9 dias",
               "fundo": "critico",
-              "ordem": 33
+              "ordem": 33.0
             },
             {
               "valor": "Visita e condição",
@@ -932,7 +890,7 @@
           ],
           "chaves": {
             "segmento": "risco",
-            "vendedor": "Bruno"
+            "vendedor": "bruno"
           },
           "busca": "Supermercado Primavera Fortaleza"
         },
@@ -946,15 +904,15 @@
             },
             {
               "valor": "Leais",
-              "amostra": "saudavel",
-              "ordem": "Leais"
+              "ordem": 1.0,
+              "amostra": "saudavel"
             },
             {
               "valor": {
-                "valor": 1001000,
+                "valor": 1001000.0,
                 "unidade": "brl"
               },
-              "ordem": 1001000
+              "ordem": 1001000.0
             },
             {
               "valor": {
@@ -966,11 +924,11 @@
             },
             {
               "valor": {
-                "valor": 8,
+                "valor": 8.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 6 dias",
-              "ordem": 8
+              "ordem": 8.0
             },
             {
               "valor": "Ampliar o mix",
@@ -983,7 +941,7 @@
           ],
           "chaves": {
             "segmento": "leal",
-            "vendedor": "Carla"
+            "vendedor": "carla"
           },
           "busca": "Frigorífico do Porto Maracanaú"
         },
@@ -997,15 +955,15 @@
             },
             {
               "valor": "Não posso perdê-los",
-              "amostra": "critico",
-              "ordem": "Não posso perdê-los"
+              "ordem": 6.0,
+              "amostra": "critico"
             },
             {
               "valor": {
-                "valor": 992000,
+                "valor": 992000.0,
                 "unidade": "brl"
               },
-              "ordem": 992000
+              "ordem": 992000.0
             },
             {
               "valor": {
@@ -1017,12 +975,12 @@
             },
             {
               "valor": {
-                "valor": 35,
+                "valor": 35.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 8 dias",
               "fundo": "critico",
-              "ordem": 35
+              "ordem": 35.0
             },
             {
               "valor": "O gestor liga",
@@ -1035,7 +993,7 @@
           ],
           "chaves": {
             "segmento": "nao",
-            "vendedor": "Diego"
+            "vendedor": "diego"
           },
           "busca": "Atacado Litoral Fortaleza"
         },
@@ -1049,15 +1007,15 @@
             },
             {
               "valor": "Campeões",
-              "amostra": "saudavel-forte",
-              "ordem": "Campeões"
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 905000,
+                "valor": 905000.0,
                 "unidade": "brl"
               },
-              "ordem": 905000
+              "ordem": 905000.0
             },
             {
               "valor": {
@@ -1069,11 +1027,11 @@
             },
             {
               "valor": {
-                "valor": 1,
+                "valor": 1.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 4 dias",
-              "ordem": 1
+              "ordem": 1.0
             },
             {
               "valor": "Atendimento prioritário",
@@ -1086,9 +1044,60 @@
           ],
           "chaves": {
             "segmento": "camp",
-            "vendedor": "Carla"
+            "vendedor": "carla"
           },
           "busca": "Supermercado Ideal Eusébio"
+        },
+        {
+          "id": "comercial-fatima",
+          "celulas": [
+            {
+              "valor": "Comercial Fátima",
+              "sub": "Itaitinga",
+              "ordem": "Comercial Fátima"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 876000.0,
+                "unidade": "brl"
+              },
+              "ordem": 876000.0
+            },
+            {
+              "valor": {
+                "valor": 39.4,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 39.4
+            },
+            {
+              "valor": {
+                "valor": 3.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 3 dias",
+              "ordem": 3.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "elisa"
+          },
+          "busca": "Comercial Fátima Itaitinga"
         },
         {
           "id": "rede-vitoria",
@@ -1100,15 +1109,15 @@
             },
             {
               "valor": "Leais",
-              "amostra": "saudavel",
-              "ordem": "Leais"
+              "ordem": 1.0,
+              "amostra": "saudavel"
             },
             {
               "valor": {
-                "valor": 874000,
+                "valor": 874000.0,
                 "unidade": "brl"
               },
-              "ordem": 874000
+              "ordem": 874000.0
             },
             {
               "valor": {
@@ -1120,11 +1129,11 @@
             },
             {
               "valor": {
-                "valor": 7,
+                "valor": 7.0,
                 "unidade": "dias"
               },
               "sub": "ciclo de 6 dias",
-              "ordem": 7
+              "ordem": 7.0
             },
             {
               "valor": "Ampliar o mix",
@@ -1137,50 +1146,49 @@
           ],
           "chaves": {
             "segmento": "leal",
-            "vendedor": "Ana"
+            "vendedor": "ana"
           },
           "busca": "Rede Vitória Fortaleza"
         },
         {
-          "id": "emporio-central",
+          "id": "supermercado-bela-vista-express",
           "celulas": [
             {
-              "valor": "Empório Central",
-              "sub": "Fortaleza",
-              "ordem": "Empório Central"
+              "valor": "Supermercado Bela Vista Express",
+              "sub": "Maranguape",
+              "ordem": "Supermercado Bela Vista Express"
             },
             {
-              "valor": "Precisam de atenção",
-              "amostra": "atencao-claro",
-              "ordem": "Precisam de atenção"
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 712000,
+                "valor": 862000.0,
                 "unidade": "brl"
               },
-              "ordem": 712000
+              "ordem": 862000.0
             },
             {
               "valor": {
-                "valor": 33.6,
+                "valor": 36.1,
                 "unidade": "pct",
                 "casas": 1
               },
-              "ordem": 33.6
+              "ordem": 36.1
             },
             {
               "valor": {
-                "valor": 32,
+                "valor": 0.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 12 dias",
-              "fundo": "atencao",
-              "ordem": 32
+              "sub": "ciclo de 3 dias",
+              "ordem": 0.0
             },
             {
-              "valor": "Contato nesta semana",
-              "ordem": "Contato nesta semana"
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
             },
             {
               "valor": "Elisa",
@@ -1188,51 +1196,102 @@
             }
           ],
           "chaves": {
-            "segmento": "aten",
-            "vendedor": "Elisa"
+            "segmento": "camp",
+            "vendedor": "elisa"
           },
-          "busca": "Empório Central Fortaleza"
+          "busca": "Supermercado Bela Vista Express Maranguape"
         },
         {
-          "id": "rede-mais-sabor",
+          "id": "atacado-boa-vista",
           "celulas": [
             {
-              "valor": "Rede Mais Sabor",
-              "sub": "Aquiraz",
-              "ordem": "Rede Mais Sabor"
+              "valor": "Atacado Boa Vista",
+              "sub": "Horizonte",
+              "ordem": "Atacado Boa Vista"
             },
             {
-              "valor": "Precisam de atenção",
-              "amostra": "atencao-claro",
-              "ordem": "Precisam de atenção"
+              "valor": "Não posso perdê-los",
+              "ordem": 6.0,
+              "amostra": "critico"
             },
             {
               "valor": {
-                "valor": 645000,
+                "valor": 861000.0,
                 "unidade": "brl"
               },
-              "ordem": 645000
+              "ordem": 861000.0
             },
             {
               "valor": {
-                "valor": 34,
+                "valor": 33.4,
                 "unidade": "pct",
                 "casas": 1
               },
-              "ordem": 34
+              "ordem": 33.4
             },
             {
               "valor": {
-                "valor": 30,
+                "valor": 38.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 11 dias",
-              "fundo": "atencao",
-              "ordem": 30
+              "sub": "ciclo de 7 dias",
+              "fundo": "critico",
+              "ordem": 38.0
             },
             {
-              "valor": "Contato nesta semana",
-              "ordem": "Contato nesta semana"
+              "valor": "O gestor liga",
+              "ordem": "O gestor liga"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "segmento": "nao",
+            "vendedor": "elisa"
+          },
+          "busca": "Atacado Boa Vista Horizonte"
+        },
+        {
+          "id": "peixaria-messejana-ii",
+          "celulas": [
+            {
+              "valor": "Peixaria Messejana II",
+              "sub": "Aquiraz",
+              "ordem": "Peixaria Messejana II"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 860000.0,
+                "unidade": "brl"
+              },
+              "ordem": 860000.0
+            },
+            {
+              "valor": {
+                "valor": 33.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 33.8
+            },
+            {
+              "valor": {
+                "valor": 3.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 4 dias",
+              "ordem": 3.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
             },
             {
               "valor": "Ana",
@@ -1240,30 +1299,387 @@
             }
           ],
           "chaves": {
-            "segmento": "aten",
-            "vendedor": "Ana"
+            "segmento": "camp",
+            "vendedor": "ana"
           },
-          "busca": "Rede Mais Sabor Aquiraz"
+          "busca": "Peixaria Messejana II Aquiraz"
         },
         {
-          "id": "comercial-serra-azul",
+          "id": "pousada-estrela-da-familia",
           "celulas": [
             {
-              "valor": "Comercial Serra Azul",
-              "sub": "Maracanaú",
-              "ordem": "Comercial Serra Azul"
+              "valor": "Pousada Estrela da Família",
+              "sub": "Horizonte",
+              "ordem": "Pousada Estrela da Família"
             },
             {
-              "valor": "Em risco",
-              "amostra": "atencao",
-              "ordem": "Em risco"
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 598000,
+                "valor": 858000.0,
                 "unidade": "brl"
               },
-              "ordem": 598000
+              "ordem": 858000.0
+            },
+            {
+              "valor": {
+                "valor": 27.6,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 27.6
+            },
+            {
+              "valor": {
+                "valor": 4.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 5 dias",
+              "ordem": 4.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "fabio"
+          },
+          "busca": "Pousada Estrela da Família Horizonte"
+        },
+        {
+          "id": "pousada-ouro-verde-da-familia",
+          "celulas": [
+            {
+              "valor": "Pousada Ouro Verde da Família",
+              "sub": "Fortaleza",
+              "ordem": "Pousada Ouro Verde da Família"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 854000.0,
+                "unidade": "brl"
+              },
+              "ordem": 854000.0
+            },
+            {
+              "valor": {
+                "valor": 35.5,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 35.5
+            },
+            {
+              "valor": {
+                "valor": 4.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 4 dias",
+              "ordem": 4.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "ana"
+          },
+          "busca": "Pousada Ouro Verde da Família Fortaleza"
+        },
+        {
+          "id": "peixaria-recanto-express",
+          "celulas": [
+            {
+              "valor": "Peixaria Recanto Express",
+              "sub": "Eusébio",
+              "ordem": "Peixaria Recanto Express"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 849000.0,
+                "unidade": "brl"
+              },
+              "ordem": 849000.0
+            },
+            {
+              "valor": {
+                "valor": 31.1,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 31.1
+            },
+            {
+              "valor": {
+                "valor": 1.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 5 dias",
+              "ordem": 1.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "carla"
+          },
+          "busca": "Peixaria Recanto Express Eusébio"
+        },
+        {
+          "id": "atacado-seu-joao",
+          "celulas": [
+            {
+              "valor": "Atacado Seu João",
+              "sub": "Fortaleza",
+              "ordem": "Atacado Seu João"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 836000.0,
+                "unidade": "brl"
+              },
+              "ordem": 836000.0
+            },
+            {
+              "valor": {
+                "valor": 26.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 26.8
+            },
+            {
+              "valor": {
+                "valor": 8.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 7 dias",
+              "ordem": 8.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "bruno"
+          },
+          "busca": "Atacado Seu João Fortaleza"
+        },
+        {
+          "id": "atacado-farol-express",
+          "celulas": [
+            {
+              "valor": "Atacado Farol Express",
+              "sub": "Fortaleza",
+              "ordem": "Atacado Farol Express"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 833000.0,
+                "unidade": "brl"
+              },
+              "ordem": 833000.0
+            },
+            {
+              "valor": {
+                "valor": 33.7,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 33.7
+            },
+            {
+              "valor": {
+                "valor": 6.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 8 dias",
+              "ordem": 6.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "diego"
+          },
+          "busca": "Atacado Farol Express Fortaleza"
+        },
+        {
+          "id": "restaurante-ouro-verde-da-familia",
+          "celulas": [
+            {
+              "valor": "Restaurante Ouro Verde da Família",
+              "sub": "Eusébio",
+              "ordem": "Restaurante Ouro Verde da Família"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 833000.0,
+                "unidade": "brl"
+              },
+              "ordem": 833000.0
+            },
+            {
+              "valor": {
+                "valor": 39.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 39.2
+            },
+            {
+              "valor": {
+                "valor": 0.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 4 dias",
+              "ordem": 0.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "elisa"
+          },
+          "busca": "Restaurante Ouro Verde da Família Eusébio"
+        },
+        {
+          "id": "distribuidora-popular-da-familia",
+          "celulas": [
+            {
+              "valor": "Distribuidora Popular da Família",
+              "sub": "Fortaleza",
+              "ordem": "Distribuidora Popular da Família"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 825000.0,
+                "unidade": "brl"
+              },
+              "ordem": 825000.0
+            },
+            {
+              "valor": {
+                "valor": 31.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 31.8
+            },
+            {
+              "valor": {
+                "valor": 5.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 5 dias",
+              "ordem": 5.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "fabio"
+          },
+          "busca": "Distribuidora Popular da Família Fortaleza"
+        },
+        {
+          "id": "cantina-parangaba-ii",
+          "celulas": [
+            {
+              "valor": "Cantina Parangaba II",
+              "sub": "Fortaleza",
+              "ordem": "Cantina Parangaba II"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 818000.0,
+                "unidade": "brl"
+              },
+              "ordem": 818000.0
             },
             {
               "valor": {
@@ -1275,63 +1691,113 @@
             },
             {
               "valor": {
-                "valor": 31,
+                "valor": 11.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 14 dias",
-              "fundo": "atencao",
-              "ordem": 31
+              "sub": "ciclo de 9 dias",
+              "ordem": 11.0
             },
             {
-              "valor": "Visita e condição",
-              "ordem": "Visita e condição"
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
             },
             {
-              "valor": "Diego",
-              "ordem": "Diego"
+              "valor": "Ana",
+              "ordem": "Ana"
             }
           ],
           "chaves": {
-            "segmento": "risco",
-            "vendedor": "Diego"
+            "segmento": "leal",
+            "vendedor": "ana"
           },
-          "busca": "Comercial Serra Azul Maracanaú"
+          "busca": "Cantina Parangaba II Fortaleza"
         },
         {
-          "id": "restaurante-mar-aberto",
+          "id": "emporio-seu-joao-ii",
           "celulas": [
             {
-              "valor": "Restaurante Mar Aberto",
-              "sub": "Fortaleza",
-              "ordem": "Restaurante Mar Aberto"
+              "valor": "Empório Seu João II",
+              "sub": "Caucaia",
+              "ordem": "Empório Seu João II"
             },
             {
               "valor": "Leais",
-              "amostra": "saudavel",
-              "ordem": "Leais"
+              "ordem": 1.0,
+              "amostra": "saudavel"
             },
             {
               "valor": {
-                "valor": 552000,
+                "valor": 817000.0,
                 "unidade": "brl"
               },
-              "ordem": 552000
+              "ordem": 817000.0
             },
             {
               "valor": {
-                "valor": 38.2,
+                "valor": 24.7,
                 "unidade": "pct",
                 "casas": 1
               },
-              "ordem": 38.2
+              "ordem": 24.7
             },
             {
               "valor": {
-                "valor": 6,
+                "valor": 10.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 7 dias",
-              "ordem": 6
+              "sub": "ciclo de 6 dias",
+              "ordem": 10.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "carla"
+          },
+          "busca": "Empório Seu João II Caucaia"
+        },
+        {
+          "id": "cantina-bela-vista-da-familia",
+          "celulas": [
+            {
+              "valor": "Cantina Bela Vista da Família",
+              "sub": "Fortaleza",
+              "ordem": "Cantina Bela Vista da Família"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 816000.0,
+                "unidade": "brl"
+              },
+              "ordem": 816000.0
+            },
+            {
+              "valor": {
+                "valor": 35.3,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 35.3
+            },
+            {
+              "valor": {
+                "valor": 7.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 6 dias",
+              "ordem": 7.0
             },
             {
               "valor": "Ampliar o mix",
@@ -1344,49 +1810,100 @@
           ],
           "chaves": {
             "segmento": "leal",
-            "vendedor": "Fábio"
+            "vendedor": "fabio"
           },
-          "busca": "Restaurante Mar Aberto Fortaleza"
+          "busca": "Cantina Bela Vista da Família Fortaleza"
         },
         {
-          "id": "super-economico",
+          "id": "emporio-iracema",
           "celulas": [
             {
-              "valor": "Super Econômico",
-              "sub": "Maracanaú",
-              "ordem": "Super Econômico"
+              "valor": "Empório Iracema",
+              "sub": "Fortaleza",
+              "ordem": "Empório Iracema"
             },
             {
-              "valor": "Potenciais",
-              "amostra": "saudavel-claro",
-              "ordem": "Potenciais"
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 455000,
+                "valor": 806000.0,
                 "unidade": "brl"
               },
-              "ordem": 455000
+              "ordem": 806000.0
             },
             {
               "valor": {
-                "valor": 32.6,
+                "valor": 29.6,
                 "unidade": "pct",
                 "casas": 1
               },
-              "ordem": 32.6
+              "ordem": 29.6
             },
             {
               "valor": {
-                "valor": 11,
+                "valor": 2.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 8 dias",
-              "ordem": 11
+              "sub": "ciclo de 6 dias",
+              "ordem": 2.0
             },
             {
-              "valor": "Rota fixa de visita",
-              "ordem": "Rota fixa de visita"
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "diego"
+          },
+          "busca": "Empório Iracema Fortaleza"
+        },
+        {
+          "id": "mercadinho-ouro-verde-da-familia",
+          "celulas": [
+            {
+              "valor": "Mercadinho Ouro Verde da Família",
+              "sub": "Fortaleza",
+              "ordem": "Mercadinho Ouro Verde da Família"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 805000.0,
+                "unidade": "brl"
+              },
+              "ordem": 805000.0
+            },
+            {
+              "valor": {
+                "valor": 35.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 35.8
+            },
+            {
+              "valor": {
+                "valor": 3.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 3 dias",
+              "ordem": 3.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
             },
             {
               "valor": "Ana",
@@ -1394,81 +1911,183 @@
             }
           ],
           "chaves": {
-            "segmento": "pot",
-            "vendedor": "Ana"
+            "segmento": "camp",
+            "vendedor": "ana"
           },
-          "busca": "Super Econômico Maracanaú"
+          "busca": "Mercadinho Ouro Verde da Família Fortaleza"
         },
         {
-          "id": "hotel-beira-mar",
+          "id": "atacado-recanto",
           "celulas": [
             {
-              "valor": "Hotel Beira-Mar",
-              "sub": "Fortaleza",
-              "ordem": "Hotel Beira-Mar"
+              "valor": "Atacado Recanto",
+              "sub": "Maranguape",
+              "ordem": "Atacado Recanto"
             },
             {
-              "valor": "Potenciais",
-              "amostra": "saudavel-claro",
-              "ordem": "Potenciais"
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 412000,
+                "valor": 794000.0,
                 "unidade": "brl"
               },
-              "ordem": 412000
+              "ordem": 794000.0
             },
             {
               "valor": {
-                "valor": 39.1,
+                "valor": 33.5,
                 "unidade": "pct",
                 "casas": 1
               },
-              "ordem": 39.1
+              "ordem": 33.5
             },
             {
               "valor": {
-                "valor": 9,
+                "valor": 4.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 10 dias",
-              "ordem": 9
+              "sub": "ciclo de 4 dias",
+              "ordem": 4.0
             },
             {
-              "valor": "Rota fixa de visita",
-              "ordem": "Rota fixa de visita"
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
             },
             {
-              "valor": "Fábio",
-              "ordem": "Fábio"
+              "valor": "Elisa",
+              "ordem": "Elisa"
             }
           ],
           "chaves": {
-            "segmento": "pot",
-            "vendedor": "Fábio"
+            "segmento": "camp",
+            "vendedor": "elisa"
           },
-          "busca": "Hotel Beira-Mar Fortaleza"
+          "busca": "Atacado Recanto Maranguape"
         },
         {
-          "id": "peixaria-mucuripe",
+          "id": "acougue-primor-express",
           "celulas": [
             {
-              "valor": "Peixaria Mucuripe",
-              "sub": "Fortaleza",
-              "ordem": "Peixaria Mucuripe"
+              "valor": "Açougue Primor Express",
+              "sub": "Aquiraz",
+              "ordem": "Açougue Primor Express"
             },
             {
-              "valor": "Em risco",
-              "amostra": "atencao",
-              "ordem": "Em risco"
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 377000,
+                "valor": 793000.0,
                 "unidade": "brl"
               },
-              "ordem": 377000
+              "ordem": 793000.0
+            },
+            {
+              "valor": {
+                "valor": 24.3,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 24.3
+            },
+            {
+              "valor": {
+                "valor": 0.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 3 dias",
+              "ordem": 0.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "bruno"
+          },
+          "busca": "Açougue Primor Express Aquiraz"
+        },
+        {
+          "id": "hortifruti-bom-sucesso-ii",
+          "celulas": [
+            {
+              "valor": "Hortifruti Bom Sucesso II",
+              "sub": "Maracanaú",
+              "ordem": "Hortifruti Bom Sucesso II"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 790000.0,
+                "unidade": "brl"
+              },
+              "ordem": 790000.0
+            },
+            {
+              "valor": {
+                "valor": 39.0,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 39.0
+            },
+            {
+              "valor": {
+                "valor": 2.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 3 dias",
+              "ordem": 2.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Bruno",
+              "ordem": "Bruno"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "bruno"
+          },
+          "busca": "Hortifruti Bom Sucesso II Maracanaú"
+        },
+        {
+          "id": "restaurante-parangaba-da-familia",
+          "celulas": [
+            {
+              "valor": "Restaurante Parangaba da Família",
+              "sub": "Eusébio",
+              "ordem": "Restaurante Parangaba da Família"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 784000.0,
+                "unidade": "brl"
+              },
+              "ordem": 784000.0
             },
             {
               "valor": {
@@ -1480,68 +2099,117 @@
             },
             {
               "valor": {
-                "valor": 29,
+                "valor": 3.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 7 dias",
-              "fundo": "critico",
-              "ordem": 29
+              "sub": "ciclo de 5 dias",
+              "ordem": 3.0
             },
             {
-              "valor": "Visita e condição",
-              "ordem": "Visita e condição"
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
             },
             {
-              "valor": "Fábio",
-              "ordem": "Fábio"
+              "valor": "Ana",
+              "ordem": "Ana"
             }
           ],
           "chaves": {
-            "segmento": "risco",
-            "vendedor": "Fábio"
+            "segmento": "camp",
+            "vendedor": "ana"
           },
-          "busca": "Peixaria Mucuripe Fortaleza"
+          "busca": "Restaurante Parangaba da Família Eusébio"
         },
         {
-          "id": "acougue-central",
+          "id": "padaria-benfica",
           "celulas": [
             {
-              "valor": "Açougue Central",
-              "sub": "Horizonte",
-              "ordem": "Açougue Central"
+              "valor": "Padaria Benfica",
+              "sub": "Fortaleza",
+              "ordem": "Padaria Benfica"
             },
             {
-              "valor": "Precisam de atenção",
-              "amostra": "atencao-claro",
-              "ordem": "Precisam de atenção"
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 336000,
+                "valor": 782000.0,
                 "unidade": "brl"
               },
-              "ordem": 336000
+              "ordem": 782000.0
             },
             {
               "valor": {
-                "valor": 30.5,
+                "valor": 32.3,
                 "unidade": "pct",
                 "casas": 1
               },
-              "ordem": 30.5
+              "ordem": 32.3
             },
             {
               "valor": {
-                "valor": 24,
+                "valor": 0.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 9 dias",
-              "fundo": "atencao",
-              "ordem": 24
+              "sub": "ciclo de 6 dias",
+              "ordem": 0.0
             },
             {
-              "valor": "Contato nesta semana",
-              "ordem": "Contato nesta semana"
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "ana"
+          },
+          "busca": "Padaria Benfica Fortaleza"
+        },
+        {
+          "id": "cantina-bom-sucesso-da-familia",
+          "celulas": [
+            {
+              "valor": "Cantina Bom Sucesso da Família",
+              "sub": "Itaitinga",
+              "ordem": "Cantina Bom Sucesso da Família"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 764000.0,
+                "unidade": "brl"
+              },
+              "ordem": 764000.0
+            },
+            {
+              "valor": {
+                "valor": 30.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 30.2
+            },
+            {
+              "valor": {
+                "valor": 8.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 5 dias",
+              "ordem": 8.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
             },
             {
               "valor": "Diego",
@@ -1549,81 +2217,285 @@
             }
           ],
           "chaves": {
-            "segmento": "aten",
-            "vendedor": "Diego"
+            "segmento": "leal",
+            "vendedor": "diego"
           },
-          "busca": "Açougue Central Horizonte"
+          "busca": "Cantina Bom Sucesso da Família Itaitinga"
         },
         {
-          "id": "mercadinho-bom-jesus",
+          "id": "comercial-popular-express",
           "celulas": [
             {
-              "valor": "Mercadinho Bom Jesus",
+              "valor": "Comercial Popular Express",
               "sub": "Maranguape",
-              "ordem": "Mercadinho Bom Jesus"
+              "ordem": "Comercial Popular Express"
             },
             {
-              "valor": "Potenciais",
-              "amostra": "saudavel-claro",
-              "ordem": "Potenciais"
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 288000,
+                "valor": 753000.0,
                 "unidade": "brl"
               },
-              "ordem": 288000
+              "ordem": 753000.0
             },
             {
               "valor": {
-                "valor": 35.2,
+                "valor": 38.1,
                 "unidade": "pct",
                 "casas": 1
               },
-              "ordem": 35.2
+              "ordem": 38.1
             },
             {
               "valor": {
-                "valor": 10,
+                "valor": 2.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 12 dias",
-              "ordem": 10
+              "sub": "ciclo de 6 dias",
+              "ordem": 2.0
             },
             {
-              "valor": "Rota fixa de visita",
-              "ordem": "Rota fixa de visita"
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
             },
             {
-              "valor": "Bruno",
-              "ordem": "Bruno"
+              "valor": "Carla",
+              "ordem": "Carla"
             }
           ],
           "chaves": {
-            "segmento": "pot",
-            "vendedor": "Bruno"
+            "segmento": "camp",
+            "vendedor": "carla"
           },
-          "busca": "Mercadinho Bom Jesus Maranguape"
+          "busca": "Comercial Popular Express Maranguape"
         },
         {
-          "id": "padaria-trigo-fino",
+          "id": "supermercado-recanto-express",
           "celulas": [
             {
-              "valor": "Padaria Trigo Fino",
-              "sub": "Pacatuba",
-              "ordem": "Padaria Trigo Fino"
+              "valor": "Supermercado Recanto Express",
+              "sub": "Fortaleza",
+              "ordem": "Supermercado Recanto Express"
             },
             {
-              "valor": "Hibernando",
-              "amostra": "neutro-claro",
-              "ordem": "Hibernando"
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
             },
             {
               "valor": {
-                "valor": 214000,
+                "valor": 753000.0,
                 "unidade": "brl"
               },
-              "ordem": 214000
+              "ordem": 753000.0
+            },
+            {
+              "valor": {
+                "valor": 34.6,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 34.6
+            },
+            {
+              "valor": {
+                "valor": 4.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 4 dias",
+              "ordem": 4.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "ana"
+          },
+          "busca": "Supermercado Recanto Express Fortaleza"
+        },
+        {
+          "id": "acougue-cristal-express",
+          "celulas": [
+            {
+              "valor": "Açougue Cristal Express",
+              "sub": "Fortaleza",
+              "ordem": "Açougue Cristal Express"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 752000.0,
+                "unidade": "brl"
+              },
+              "ordem": 752000.0
+            },
+            {
+              "valor": {
+                "valor": 35.0,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 35.0
+            },
+            {
+              "valor": {
+                "valor": 5.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 6 dias",
+              "ordem": 5.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "carla"
+          },
+          "busca": "Açougue Cristal Express Fortaleza"
+        },
+        {
+          "id": "supermercado-ouro-verde-da-familia",
+          "celulas": [
+            {
+              "valor": "Supermercado Ouro Verde da Família",
+              "sub": "Caucaia",
+              "ordem": "Supermercado Ouro Verde da Família"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 745000.0,
+                "unidade": "brl"
+              },
+              "ordem": 745000.0
+            },
+            {
+              "valor": {
+                "valor": 29.3,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 29.3
+            },
+            {
+              "valor": {
+                "valor": 11.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 6 dias",
+              "ordem": 11.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "ana"
+          },
+          "busca": "Supermercado Ouro Verde da Família Caucaia"
+        },
+        {
+          "id": "mercadinho-popular-ii",
+          "celulas": [
+            {
+              "valor": "Mercadinho Popular II",
+              "sub": "Itaitinga",
+              "ordem": "Mercadinho Popular II"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 739000.0,
+                "unidade": "brl"
+              },
+              "ordem": 739000.0
+            },
+            {
+              "valor": {
+                "valor": 38.0,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 38.0
+            },
+            {
+              "valor": {
+                "valor": 0.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 6 dias",
+              "ordem": 0.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Fábio",
+              "ordem": "Fábio"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "fabio"
+          },
+          "busca": "Mercadinho Popular II Itaitinga"
+        },
+        {
+          "id": "emporio-brisa-express",
+          "celulas": [
+            {
+              "valor": "Empório Brisa Express",
+              "sub": "Pacatuba",
+              "ordem": "Empório Brisa Express"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 737000.0,
+                "unidade": "brl"
+              },
+              "ordem": 737000.0
             },
             {
               "valor": {
@@ -1635,151 +2507,46 @@
             },
             {
               "valor": {
-                "valor": 63,
+                "valor": 1.0,
                 "unidade": "dias"
               },
-              "sub": "ciclo de 15 dias",
-              "fundo": "critico",
-              "ordem": 63
+              "sub": "ciclo de 4 dias",
+              "ordem": 1.0
             },
             {
-              "valor": "Reativar",
-              "ordem": "Reativar"
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
             },
             {
-              "valor": "Elisa",
-              "ordem": "Elisa"
+              "valor": "Diego",
+              "ordem": "Diego"
             }
           ],
           "chaves": {
-            "segmento": "hib",
-            "vendedor": "Elisa"
+            "segmento": "camp",
+            "vendedor": "diego"
           },
-          "busca": "Padaria Trigo Fino Pacatuba"
+          "busca": "Empório Brisa Express Pacatuba"
         },
         {
-          "id": "mercado-sao-jorge",
+          "id": "churrascaria-cristal-express",
           "celulas": [
             {
-              "valor": "Mercado São Jorge",
+              "valor": "Churrascaria Cristal Express",
               "sub": "Fortaleza",
-              "ordem": "Mercado São Jorge"
+              "ordem": "Churrascaria Cristal Express"
             },
             {
-              "valor": "Perdidos",
-              "amostra": "neutro",
-              "ordem": "Perdidos"
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
             },
             {
               "valor": {
-                "valor": 188000,
+                "valor": 734000.0,
                 "unidade": "brl"
               },
-              "ordem": 188000
-            },
-            {
-              "valor": {
-                "valor": 33,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "ordem": 33
-            },
-            {
-              "valor": {
-                "valor": 97,
-                "unidade": "dias"
-              },
-              "sub": "ciclo de 20 dias",
-              "fundo": "critico",
-              "ordem": 97
-            },
-            {
-              "valor": "Entender o motivo",
-              "ordem": "Entender o motivo"
-            },
-            {
-              "valor": "Diego",
-              "ordem": "Diego"
-            }
-          ],
-          "chaves": {
-            "segmento": "perd",
-            "vendedor": "Diego"
-          },
-          "busca": "Mercado São Jorge Fortaleza"
-        },
-        {
-          "id": "lanchonete-ponto-certo",
-          "celulas": [
-            {
-              "valor": "Lanchonete Ponto Certo",
-              "sub": "Aquiraz",
-              "ordem": "Lanchonete Ponto Certo"
-            },
-            {
-              "valor": "Hibernando",
-              "amostra": "neutro-claro",
-              "ordem": "Hibernando"
-            },
-            {
-              "valor": {
-                "valor": 98000,
-                "unidade": "brl"
-              },
-              "ordem": 98000
-            },
-            {
-              "valor": {
-                "valor": 36.9,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "ordem": 36.9
-            },
-            {
-              "valor": {
-                "valor": 72,
-                "unidade": "dias"
-              },
-              "sub": "ciclo de 21 dias",
-              "fundo": "critico",
-              "ordem": 72
-            },
-            {
-              "valor": "Reativar",
-              "ordem": "Reativar"
-            },
-            {
-              "valor": "Diego",
-              "ordem": "Diego"
-            }
-          ],
-          "chaves": {
-            "segmento": "hib",
-            "vendedor": "Diego"
-          },
-          "busca": "Lanchonete Ponto Certo Aquiraz"
-        },
-        {
-          "id": "cantina-da-vila",
-          "celulas": [
-            {
-              "valor": "Cantina da Vila",
-              "sub": "Caucaia",
-              "ordem": "Cantina da Vila"
-            },
-            {
-              "valor": "Novos",
-              "amostra": "saudavel-contorno",
-              "ordem": "Novos"
-            },
-            {
-              "valor": {
-                "valor": 96000,
-                "unidade": "brl"
-              },
-              "ordem": 96000
+              "ordem": 734000.0
             },
             {
               "valor": {
@@ -1791,66 +2558,15 @@
             },
             {
               "valor": {
-                "valor": 5,
+                "valor": 7.0,
                 "unidade": "dias"
               },
-              "sub": "menos de 3 compras",
-              "ordem": 5
+              "sub": "ciclo de 9 dias",
+              "ordem": 7.0
             },
             {
-              "valor": "Garantir a 2ª compra",
-              "ordem": "Garantir a 2ª compra"
-            },
-            {
-              "valor": "Elisa",
-              "ordem": "Elisa"
-            }
-          ],
-          "chaves": {
-            "segmento": "novo",
-            "vendedor": "Elisa"
-          },
-          "busca": "Cantina da Vila Caucaia"
-        },
-        {
-          "id": "mercearia-dois-irmaos",
-          "celulas": [
-            {
-              "valor": "Mercearia Dois Irmãos",
-              "sub": "Pacatuba",
-              "ordem": "Mercearia Dois Irmãos"
-            },
-            {
-              "valor": "Novos",
-              "amostra": "saudavel-contorno",
-              "ordem": "Novos"
-            },
-            {
-              "valor": {
-                "valor": 64000,
-                "unidade": "brl"
-              },
-              "ordem": 64000
-            },
-            {
-              "valor": {
-                "valor": 34.4,
-                "unidade": "pct",
-                "casas": 1
-              },
-              "ordem": 34.4
-            },
-            {
-              "valor": {
-                "valor": 12,
-                "unidade": "dias"
-              },
-              "sub": "menos de 3 compras",
-              "ordem": 12
-            },
-            {
-              "valor": "Garantir a 2ª compra",
-              "ordem": "Garantir a 2ª compra"
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
             },
             {
               "valor": "Bruno",
@@ -1858,13 +2574,662 @@
             }
           ],
           "chaves": {
-            "segmento": "novo",
-            "vendedor": "Bruno"
+            "segmento": "leal",
+            "vendedor": "bruno"
           },
-          "busca": "Mercearia Dois Irmãos Pacatuba"
+          "busca": "Churrascaria Cristal Express Fortaleza"
+        },
+        {
+          "id": "supermercado-bela-vista-da-familia",
+          "celulas": [
+            {
+              "valor": "Supermercado Bela Vista da Família",
+              "sub": "Pacajus",
+              "ordem": "Supermercado Bela Vista da Família"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 733000.0,
+                "unidade": "brl"
+              },
+              "ordem": 733000.0
+            },
+            {
+              "valor": {
+                "valor": 35.0,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 35.0
+            },
+            {
+              "valor": {
+                "valor": 8.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 7 dias",
+              "ordem": 8.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "ana"
+          },
+          "busca": "Supermercado Bela Vista da Família Pacajus"
+        },
+        {
+          "id": "comercial-popular",
+          "celulas": [
+            {
+              "valor": "Comercial Popular",
+              "sub": "Maracanaú",
+              "ordem": "Comercial Popular"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 724000.0,
+                "unidade": "brl"
+              },
+              "ordem": 724000.0
+            },
+            {
+              "valor": {
+                "valor": 28.9,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 28.9
+            },
+            {
+              "valor": {
+                "valor": 4.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 3 dias",
+              "ordem": 4.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "elisa"
+          },
+          "busca": "Comercial Popular Maracanaú"
+        },
+        {
+          "id": "churrascaria-santa-luzia-da-familia",
+          "celulas": [
+            {
+              "valor": "Churrascaria Santa Luzia da Família",
+              "sub": "Horizonte",
+              "ordem": "Churrascaria Santa Luzia da Família"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 721000.0,
+                "unidade": "brl"
+              },
+              "ordem": 721000.0
+            },
+            {
+              "valor": {
+                "valor": 27.2,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 27.2
+            },
+            {
+              "valor": {
+                "valor": 4.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 4 dias",
+              "ordem": 4.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "ana"
+          },
+          "busca": "Churrascaria Santa Luzia da Família Horizonte"
+        },
+        {
+          "id": "emporio-central",
+          "celulas": [
+            {
+              "valor": "Empório Central",
+              "sub": "Fortaleza",
+              "ordem": "Empório Central"
+            },
+            {
+              "valor": "Precisam de atenção",
+              "ordem": 4.0,
+              "amostra": "atencao-claro"
+            },
+            {
+              "valor": {
+                "valor": 712000.0,
+                "unidade": "brl"
+              },
+              "ordem": 712000.0
+            },
+            {
+              "valor": {
+                "valor": 33.6,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 33.6
+            },
+            {
+              "valor": {
+                "valor": 32.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 12 dias",
+              "fundo": "atencao",
+              "ordem": 32.0
+            },
+            {
+              "valor": "Contato nesta semana",
+              "ordem": "Contato nesta semana"
+            },
+            {
+              "valor": "Elisa",
+              "ordem": "Elisa"
+            }
+          ],
+          "chaves": {
+            "segmento": "aten",
+            "vendedor": "elisa"
+          },
+          "busca": "Empório Central Fortaleza"
+        },
+        {
+          "id": "padaria-pirambu-ii",
+          "celulas": [
+            {
+              "valor": "Padaria Pirambu II",
+              "sub": "Maracanaú",
+              "ordem": "Padaria Pirambu II"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 709000.0,
+                "unidade": "brl"
+              },
+              "ordem": 709000.0
+            },
+            {
+              "valor": {
+                "valor": 40.9,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 40.9
+            },
+            {
+              "valor": {
+                "valor": 12.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 8 dias",
+              "ordem": 12.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Diego",
+              "ordem": "Diego"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "diego"
+          },
+          "busca": "Padaria Pirambu II Maracanaú"
+        },
+        {
+          "id": "hotel-boa-vista-ii",
+          "celulas": [
+            {
+              "valor": "Hotel Boa Vista II",
+              "sub": "Aquiraz",
+              "ordem": "Hotel Boa Vista II"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 707000.0,
+                "unidade": "brl"
+              },
+              "ordem": 707000.0
+            },
+            {
+              "valor": {
+                "valor": 26.6,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 26.6
+            },
+            {
+              "valor": {
+                "valor": 12.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 8 dias",
+              "ordem": 12.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "ana"
+          },
+          "busca": "Hotel Boa Vista II Aquiraz"
+        },
+        {
+          "id": "frigorifico-coco-express",
+          "celulas": [
+            {
+              "valor": "Frigorífico Cocó Express",
+              "sub": "Pacajus",
+              "ordem": "Frigorífico Cocó Express"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 704000.0,
+                "unidade": "brl"
+              },
+              "ordem": 704000.0
+            },
+            {
+              "valor": {
+                "valor": 30.6,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 30.6
+            },
+            {
+              "valor": {
+                "valor": 6.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 9 dias",
+              "ordem": 6.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "ana"
+          },
+          "busca": "Frigorífico Cocó Express Pacajus"
+        },
+        {
+          "id": "padaria-farol-express",
+          "celulas": [
+            {
+              "valor": "Padaria Farol Express",
+              "sub": "Maracanaú",
+              "ordem": "Padaria Farol Express"
+            },
+            {
+              "valor": "Leais",
+              "ordem": 1.0,
+              "amostra": "saudavel"
+            },
+            {
+              "valor": {
+                "valor": 702000.0,
+                "unidade": "brl"
+              },
+              "ordem": 702000.0
+            },
+            {
+              "valor": {
+                "valor": 30.8,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 30.8
+            },
+            {
+              "valor": {
+                "valor": 12.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 6 dias",
+              "fundo": "atencao",
+              "ordem": 12.0
+            },
+            {
+              "valor": "Ampliar o mix",
+              "ordem": "Ampliar o mix"
+            },
+            {
+              "valor": "Ana",
+              "ordem": "Ana"
+            }
+          ],
+          "chaves": {
+            "segmento": "leal",
+            "vendedor": "ana"
+          },
+          "busca": "Padaria Farol Express Maracanaú"
+        },
+        {
+          "id": "restaurante-fatima-ii",
+          "celulas": [
+            {
+              "valor": "Restaurante Fátima II",
+              "sub": "Caucaia",
+              "ordem": "Restaurante Fátima II"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 702000.0,
+                "unidade": "brl"
+              },
+              "ordem": 702000.0
+            },
+            {
+              "valor": {
+                "valor": 39.9,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 39.9
+            },
+            {
+              "valor": {
+                "valor": 1.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 5 dias",
+              "ordem": 1.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "carla"
+          },
+          "busca": "Restaurante Fátima II Caucaia"
+        },
+        {
+          "id": "comercial-santa-luzia-express",
+          "celulas": [
+            {
+              "valor": "Comercial Santa Luzia Express",
+              "sub": "Pacatuba",
+              "ordem": "Comercial Santa Luzia Express"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 700000.0,
+                "unidade": "brl"
+              },
+              "ordem": 700000.0
+            },
+            {
+              "valor": {
+                "valor": 26.4,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 26.4
+            },
+            {
+              "valor": {
+                "valor": 2.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 6 dias",
+              "ordem": 2.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "carla"
+          },
+          "busca": "Comercial Santa Luzia Express Pacatuba"
+        },
+        {
+          "id": "hotel-jangada",
+          "celulas": [
+            {
+              "valor": "Hotel Jangada",
+              "sub": "Maranguape",
+              "ordem": "Hotel Jangada"
+            },
+            {
+              "valor": "Campeões",
+              "ordem": 0.0,
+              "amostra": "saudavel-forte"
+            },
+            {
+              "valor": {
+                "valor": 699000.0,
+                "unidade": "brl"
+              },
+              "ordem": 699000.0
+            },
+            {
+              "valor": {
+                "valor": 29.4,
+                "unidade": "pct",
+                "casas": 1
+              },
+              "ordem": 29.4
+            },
+            {
+              "valor": {
+                "valor": 4.0,
+                "unidade": "dias"
+              },
+              "sub": "ciclo de 5 dias",
+              "ordem": 4.0
+            },
+            {
+              "valor": "Atendimento prioritário",
+              "ordem": "Atendimento prioritário"
+            },
+            {
+              "valor": "Carla",
+              "ordem": "Carla"
+            }
+          ],
+          "chaves": {
+            "segmento": "camp",
+            "vendedor": "carla"
+          },
+          "busca": "Hotel Jangada Maranguape"
         }
       ],
-      "limite": 10,
+      "ordenacao": {
+        "coluna": 2,
+        "direcao": "desc"
+      },
+      "paginada": {
+        "porPagina": 50
+      },
+      "busca": {
+        "rotulo": "Buscar cliente ou cidade"
+      },
+      "filtros": [
+        {
+          "id": "segmento",
+          "rotulo": "Segmento",
+          "todos": "Todos os segmentos",
+          "opcoes": [
+            {
+              "id": "camp",
+              "rotulo": "Campeões"
+            },
+            {
+              "id": "leal",
+              "rotulo": "Leais"
+            },
+            {
+              "id": "pot",
+              "rotulo": "Potenciais"
+            },
+            {
+              "id": "novo",
+              "rotulo": "Novos"
+            },
+            {
+              "id": "aten",
+              "rotulo": "Precisam de atenção"
+            },
+            {
+              "id": "risco",
+              "rotulo": "Em risco"
+            },
+            {
+              "id": "nao",
+              "rotulo": "Não posso perdê-los"
+            },
+            {
+              "id": "hib",
+              "rotulo": "Hibernando"
+            },
+            {
+              "id": "perd",
+              "rotulo": "Perdidos"
+            }
+          ]
+        },
+        {
+          "id": "vendedor",
+          "rotulo": "Vendedor",
+          "todos": "Todos os vendedores",
+          "opcoes": [
+            {
+              "id": "ana",
+              "rotulo": "Ana"
+            },
+            {
+              "id": "bruno",
+              "rotulo": "Bruno"
+            },
+            {
+              "id": "carla",
+              "rotulo": "Carla"
+            },
+            {
+              "id": "diego",
+              "rotulo": "Diego"
+            },
+            {
+              "id": "elisa",
+              "rotulo": "Elisa"
+            },
+            {
+              "id": "fabio",
+              "rotulo": "Fábio"
+            }
+          ]
+        }
+      ],
+      "rotuloTotal": "clientes",
       "total": 2180,
       "segmento": {
         "chave": "segmento",
@@ -1880,7 +3245,8 @@
           "hib": 378,
           "perd": 515
         }
-      }
+      },
+      "vazio": "Nenhum cliente com esses filtros."
     },
     {
       "id": "sem-comprar",

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.farol.parametro import PADROES, deslocado
+from app.farol.parametro import PADROES, deslocado, escalado
 from app.telas.visao_geral import custos
 from app.telas.visao_geral.contra_referencia import Mensal
 from app.telas.visao_geral.contrato import Secao
@@ -15,12 +15,14 @@ from app.telas.visao_geral.custos import (
     SEM_RAMO,
     Abertura,
     cmv,
+    farol_do_cmv,
     indicador_cmv,
     kpis_custos,
     linhas_em_destaque,
     nome_outros,
     secao_custos,
 )
+from app.telas.visao_geral.resultado import EbitdaMedio, ebitda_dos_meses
 from app.telas.visao_geral.vendas import BaseVendas, MesDeVendas
 
 D = Decimal
@@ -39,8 +41,12 @@ def _mensal(*cmvs: str, faturado: int = 1000, inicio: int = 3) -> Mensal:
 def test_farol_relativo_deslocado_para_a_referencia() -> None:
     f = deslocado(BASE, D(84))
     assert (f.minimo, f.maximo, f.meta) == (D(80), D(90), D(84))
+    # o arco simétrico em torno da referência; abaixo dela, saudável até a ponta do arco
+    # menos meia largura da atenção (6 − 0,6 = 5,4 p.p.)
+    assert f.arco() == (D(78), D(90))
     assert f.faixas() == [
-        (D(80), D("84.3"), "saudavel"),
+        (D(78), D("78.6"), "atencao"),
+        (D("78.6"), D("84.3"), "saudavel"),
         (D("84.3"), D("85.5"), "atencao"),
         (D("85.5"), D(90), "critico"),
     ]
@@ -70,7 +76,7 @@ def test_indicador_cmv_contra_a_media_dos_meses_anteriores() -> None:
     assert mes.delta_ruim
     assert mes.referencia == "do faturado, contra a média de 6 meses (mar a ago): 84,0%"
     assert ind.gauge.meta == D(84)
-    assert ind.tendencia.faixa == (D(80), D("84.3"))
+    assert ind.tendencia.faixa == (D("82.8"), D("84.3"))
     assert ind.tendencia.referencia == [D(84)] * 6
     assert ind.periodos.ano.referencia.startswith("de mar a set, contra")
 
@@ -168,6 +174,8 @@ def secao(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], Secao]:
     )
     monkeypatch.setattr(custos, "abertura", lambda *a: Abertura())
     monkeypatch.setattr(custos, "farol", lambda *a: BASE)
+    # sem a DRE: a regra em p.p. (o teste do EBITDA troca esta função)
+    monkeypatch.setattr(custos, "_ebitda", lambda *a: None)
 
     def montar(escolha: str) -> Secao:
         monkeypatch.setattr(custos, "preferencia", lambda *a: escolha)
@@ -215,3 +223,85 @@ def test_secao_com_numero_fixo(secao: Callable[[str], Secao]) -> None:
     assert len(s.indicadores) == 6
     assert s.seletor is not None
     assert s.seletor.valor == "7"
+
+
+# --- farol em % do EBITDA médio (pedido de 10/12/2026) ---------------------------------
+
+BASE_EBITDA = PADROES["cmv_ebitda"]
+# EBITDA de 5,5% do faturado em 12 meses (set/25 a ago/26), como a PJ
+EBITDA_PJ = EbitdaMedio(
+    margem=D("5.5"), meses=tuple(date(2025 + (8 + i) // 12, (8 + i) % 12 + 1, 1) for i in range(12))
+)
+
+
+def test_escalado_multiplica_os_limites() -> None:
+    f = escalado(BASE_EBITDA, D("0.055"))
+    assert (f.faixa.atencao, f.faixa.critico) == (D(0), D("0.55"))
+    assert (f.minimo, f.maximo, f.meta) == (D("-1.65"), D("1.65"), D(0))
+    with pytest.raises(ValueError, match="positivo"):
+        escalado(BASE_EBITDA, D(0))
+
+
+def test_farol_do_cmv_em_pct_do_ebitda() -> None:
+    f, regra = farol_do_cmv(BASE, BASE_EBITDA, EBITDA_PJ)
+    # 10% de um EBITDA de 5,5% do faturado = 0,55 p.p. de CMV
+    assert (f.faixa.atencao, f.faixa.critico) == (D(0), D("0.55"))
+    assert regra.startswith(
+        "O aumento do CMV sobre a referência é medido em % do EBITDA médio de 12 meses "
+        "(set-25 a ago-26): 5,5% do faturado, então 1 p.p. de CMV pesa 18,2% do EBITDA. "
+        "Saudável até a referência; atenção até 10% do EBITDA (+0,55 p.p.); crítico acima"
+    )
+
+
+def test_farol_do_cmv_sem_ebitda_positivo_usa_os_pp() -> None:
+    for ebitda in (None, EbitdaMedio(margem=D(-2), meses=(SET,))):
+        f, regra = farol_do_cmv(BASE, BASE_EBITDA, ebitda)
+        assert f is BASE
+        assert "atenção a partir de +0,30 p.p., crítico a partir de +1,50 p.p." in regra
+
+
+@pytest.mark.parametrize(
+    ("cmv_set", "status"),
+    [
+        ("84", "saudavel"),  # na referência
+        ("84.5", "atencao"),  # +0,5 p.p. = 9,1% do EBITDA
+        ("84.6", "critico"),  # +0,6 p.p. = 10,9% do EBITDA
+    ],
+)
+def test_indicador_cmv_com_o_farol_do_ebitda(cmv_set: str, status: str) -> None:
+    f, regra = farol_do_cmv(BASE, BASE_EBITDA, EBITDA_PJ)
+    mensal = _mensal("84", "84", "84", "84", "84", "84", cmv_set)
+    ind = indicador_cmv("cmv-x", "CMV de x", SET, mensal, f, regra)
+    assert ind is not None
+    assert ind.periodos.mes.status == status
+    assert ind.regra == regra
+
+
+def test_ebitda_dos_meses_soma_sobre_soma_nos_12_anteriores() -> None:
+    def mes(receita: int, ebitda: int) -> dict[str, Decimal]:
+        return {"receita_bruta": D(receita), "ebitda": D(ebitda)}
+
+    real = {
+        date(2025, 8, 1): mes(1000, 900),  # fora: 13 meses antes de set/26
+        date(2025, 9, 1): mes(1000, 100),
+        date(2026, 8, 1): mes(3000, 120),
+        SET: mes(1000, 900),  # o próprio mês fica fora
+    }
+    e = ebitda_dos_meses(real, SET)
+    assert e is not None
+    assert e.meses == (date(2025, 9, 1), date(2026, 8, 1))
+    # (100 + 120) / (1000 + 3000)
+    assert e.margem == D("5.5")
+    assert ebitda_dos_meses({SET: mes(1000, 50)}, SET) is None
+
+
+def test_secao_com_o_ebitda_medio(
+    secao: Callable[[str], Secao], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(custos, "_ebitda", lambda *a: EBITDA_PJ)
+    s = secao("auto")
+    regra = s.indicadores[0].regra
+    assert regra is not None
+    assert "EBITDA médio de 12 meses" in regra
+    # B: CMV de 80% em agosto e setembro; na referência, saudável
+    assert s.indicadores[1].periodos.mes.status == "saudavel"

@@ -4,10 +4,11 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from app.farol.parametro import PADROES
+from app.farol.parametro import PADROES, deslocado
 from app.telas.calendario import feriados_nacionais
 from app.telas.paineis import base, vendas
 from app.telas.visao_geral import padrao
+from app.telas.visao_geral.contra_referencia import gauge
 from app.telas.visao_geral.contrato import (
     CartaoCobertura,
     CartaoInadimplencia,
@@ -85,6 +86,29 @@ def test_indicador_ganha_referencia_curta_e_regra() -> None:
     )
     # longa demais para a linha: o front mostra a referência inteira
     assert longa.periodos.mes.curto is None
+
+
+def test_regra_com_a_frase_do_lado_bom_do_velocimetro() -> None:
+    # maior é melhor: vendas contra a meta, atenção acima de 115
+    vendas = padrao.indicador_vg(
+        _indicador("v", "V").model_copy(update={"gauge": gauge(PADROES["vendas_meta"], "pct")})
+    )
+    frase = "Longe demais do outro lado pede atenção: no velocímetro, atenção acima de 115,0%."
+    assert vendas.regra == f"{padrao.REGRA_INDICADOR} {frase}"
+    # menor é melhor, com a regra do indicador (o CMV de 70%): atenção abaixo de 64,6%
+    cmv = _indicador("c", "C").model_copy(
+        update={
+            "gauge": gauge(deslocado(PADROES["cmv"], D(70)), "pct"),
+            "regra": "Contra o orçado.",
+        }
+    )
+    assert padrao.indicador_vg(cmv).regra == (
+        "Contra o orçado. Longe demais do outro lado pede atenção: no velocímetro, atenção "
+        "abaixo de 64,6%."
+    )
+    # a frase não se repete (o demo já a traz) e não aparece sem as faixas
+    assert padrao.indicador_vg(padrao.indicador_vg(cmv)).regra == padrao.indicador_vg(cmv).regra
+    assert padrao.frase_alem(_indicador("x", "X").gauge) is None
 
 
 def test_custos_com_o_acelerador_e_os_4_primeiros() -> None:
@@ -249,6 +273,8 @@ def _produto(codigo: str, secao: str | None, estoque_: int, custo_ano: int, **kw
         custo_vendas=D(custo_ano),
         estoque=D(estoque_),
         ultima_venda=date(2026, 10, 10) if custo_ano else None,
+        # 100 por dia nos 60 dias: ideal de 10 dias = 1.000
+        venda_dia=D(100) if custo_ano else D(0),
         **kw,
     )
 
@@ -257,11 +283,10 @@ def test_secao_estoque_real_ideal_e_saude() -> None:
     from app.telas.visao_geral import estoque as vg_estoque
 
     hoje = date(2026, 10, 12)
-    # custo de 36.500 no ano: 100 por dia, ideal de 30 dias = 3.000
     produtos = [
-        _produto("a", "BOVINOS", 3000, 36500),  # no ideal
-        _produto("b", "BOVINOS", 6000, 36500),  # excesso (2×)
-        _produto("c", "AVES", 1000, 36500),  # abaixo do mínimo (1/3)
+        _produto("a", "BOVINOS", 1000, 36500),  # no ideal: excesso, nada preso
+        _produto("b", "BOVINOS", 2000, 36500),  # excesso (2×)
+        _produto("c", "AVES", 300, 36500),  # abaixo do ideal
         _produto("d", "AVES", 0, 36500),  # zerado
         _produto("e", None, 500, 0),  # parado (sem venda): só estoque, sem ideal
     ]
@@ -272,15 +297,16 @@ def test_secao_estoque_real_ideal_e_saude() -> None:
     assert [k.rotulo for k in s.kpis] == [
         "Valor em estoque",
         "Acima do ideal",
-        "Abaixo do mínimo",
+        "Abaixo do ideal",
         "Cobertura média",
     ]
     assert all(isinstance(k, KpiVg) and k.tela_destino == "estoque" for k in s.kpis)
     # os mesmos destaques do painel: desvio, referência, explicação e regra
     valor, acima, _, cobertura = s.kpis
-    # 10.500 contra o ideal de 12.000 (4 × 3.000): −13%, entre o mínimo e o ideal (azul)
-    assert (valor.delta, valor.delta_ruim, valor.curto) == ("−13%", False, "ideal R$ 12 mil")
-    assert (acima.curto, acima.status) == ("29% do estoque · 1 produto", "critico")
+    # 3.800 contra o ideal de 4.000 (4 × 1.000): −5%, dentro da faixa (azul)
+    assert (valor.delta, valor.delta_ruim, valor.curto) == ("−5%", False, "ideal R$ 4 mil")
+    # 1.000 do b e os 500 do parado: 39% do estoque
+    assert (acima.curto, acima.status) == ("39% do estoque · 2 produtos", "critico")
     assert acima.regra is not None
     assert cobertura.regra is not None
     assert all(k.explicacao for k in s.kpis)
@@ -288,19 +314,23 @@ def test_secao_estoque_real_ideal_e_saude() -> None:
     assert par.tipo == "vgx-par"
     real_ideal, saude = par.blocos
     linhas = {ln.nome: ln for ln in real_ideal.linhas}
-    # bovinos: 9.000 contra 6.000 = +50% (atenção; crítico só acima de 50%)
+    # bovinos: 3.000 contra 2.000 = +50%
     assert (linhas["Bovinos"].desvio, linhas["Bovinos"].status) == ("+50%", "atencao")
-    # aves: 1.000 contra 6.000 = −83%
-    assert (linhas["Aves"].desvio, linhas["Aves"].desvio_texto) == ("−83%", "abaixo")
+    # aves: 300 contra 2.000 = −85%
+    assert (linhas["Aves"].desvio, linhas["Aves"].desvio_texto) == ("−85%", "abaixo")
     # o produto sem seção e sem venda vai para "Outros" (sem ideal: fora da comparação)
     assert "Outros" not in linhas
-    valor, qtd = saude.linhas
-    assert [p.nome for p in valor.partes] == ["Adequado", "Em excesso", "Abaixo do mínimo"]
-    assert sum(p.percentual for p in valor.partes) == 100
-    assert [p.valor for p in qtd.partes] == [1, 2, 2]
-    assert qtd.partes[2].texto == "2 · 1 zerado"
-    assert valor.partes[1].texto.endswith("além do ideal")
+    assert "60 dias" in real_ideal.explicacao
+    # as duas faixas do BI da PJ
+    # só a linha por produtos (na de valor, um item caro tomava a barra inteira)
+    (qtd,) = saude.linhas
+    assert qtd.rotulo == "Em produtos"
+    assert [p.nome for p in qtd.partes] == ["Em excesso", "Abaixo do ideal"]
+    assert sum(p.percentual for p in qtd.partes) == 100
+    assert [p.valor for p in qtd.partes] == [3, 2]
+    assert qtd.partes[1].texto == "2 · 1 zerado"
     assert s.resumo.endswith("em 12/10.")
+    assert "abaixo do ideal" in s.resumo
 
 
 def test_secao_estoque_so_com_a_distribuidora() -> None:

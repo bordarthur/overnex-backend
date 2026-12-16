@@ -52,12 +52,11 @@ from app.telas.visao_geral.contra_referencia import (
     Definicao,
     Mensal,
     Razao,
+    gauge,
     indicador_contra_referencia,
     rotulo_eixo,
 )
-from app.telas.visao_geral.contrato import Faixa as FaixaGauge
 from app.telas.visao_geral.contrato import (
-    Gauge,
     Indicador,
     IndicadorPeriodo,
     Kpi,
@@ -419,7 +418,7 @@ def _periodo(faturado: Decimal, meta: Decimal, f: Farol, referencia: str) -> Ind
     pct = faturado / meta * 100
     delta = faturado - meta
     return IndicadorPeriodo(
-        status=f.status(pct),
+        status=f.status_no_arco(pct),
         valor=Valor(valor=pct, unidade="pct", casas=1),
         ponteiro=f.ponteiro(pct),
         delta=Valor(valor=delta, unidade="brl", casas=1),
@@ -478,13 +477,7 @@ def indicador_vendas_meta(
         id="vendas-meta",
         nome="Vendas contra a meta",
         origem="dw",
-        gauge=Gauge(
-            min=f.minimo,
-            max=f.maximo,
-            meta=f.meta,
-            unidade="pct",
-            faixas=[FaixaGauge(de=de, ate=ate, status=s) for de, ate, s in f.faixas()],
-        ),
+        gauge=gauge(f, "pct"),
         periodos=PeriodosIndicador(mes=mes, ano=ano),
         tendencia=Tendencia(
             rotulos=[rotulo_eixo(m) for m in tendencia],

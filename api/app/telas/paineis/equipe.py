@@ -3,7 +3,12 @@
 Fontes e mês: ver base.py. Mostra nomes de vendedores: a rota exige perfil que veja dado
 nominal. Filtros: canal e supervisor (cadastro do vendedor).
 
-- equipe: os vendedores com meta no mês (meta pelo código, en_vendedor);
+- equipe: os vendedores com meta no mês (meta pelo código, en_vendedor), menos os códigos
+  que são canal e não pessoa (o e-commerce, por exemplo), marcados no parâmetro do cliente
+  `equipe.fora_da_equipe`: {"codigos": ["900"], "canais": ["E-COMMERCE"]} (código do
+  vendedor ou canal do cadastro do vendedor, sem diferença de acento e maiúsculas). Eles
+  saem de todos os cartões e números da tela, inclusive da meta e da projeção da equipe; o
+  total da empresa e os Canais da Vendas continuam com eles;
 - projeção de cada vendedor: o vendido dele no ritmo do mês (dias úteis); atingimento =
   projeção ÷ meta. Farol: farol.vendas_meta (como na Visão geral);
 - histórico mensal por vendedor: as tabelas de vendas nos meses que elas têm e, antes, o
@@ -34,7 +39,7 @@ from typing import Any, cast
 from psycopg import sql
 
 from app.core.db import Conexao
-from app.farol.parametro import Farol, farol
+from app.farol.parametro import Farol, farol, parametros_do_cliente, vigente
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.calendario import feriados, ultimo_dia_do_mes
 from app.telas.contrato import Status
@@ -58,6 +63,7 @@ from app.telas.paineis.base import (
     parametros,
     rotulo,
     selecao,
+    slug,
     tem_papel,
     vendas_sql,
 )
@@ -78,6 +84,7 @@ from app.telas.paineis.contrato import (
     GrupoColunas,
     ItemContraMeta,
     ItemDestaqueMes,
+    ItemLegenda,
     ItemValor,
     LinhaTabela,
     PontoDispersao,
@@ -124,6 +131,44 @@ GRUPOS_REPORT = (
     ("margem", "Margem e carteira"),
 )
 ZERO = Decimal(0)
+PARAMETRO_FORA = "equipe.fora_da_equipe"
+
+
+def fora_da_equipe(valor: Any, vendedores: Mapping[str, Vendedor]) -> frozenset[str]:
+    """Códigos de vendedor que são canal, não pessoa (`equipe.fora_da_equipe`).
+
+    `valor`: {"codigos": [...], "canais": [...]}, os dois opcionais. Entra o código da
+    lista e o vendedor cujo canal do cadastro está na lista (sem diferença de acento,
+    maiúsculas e espaços). Parâmetro ausente ou fora do formato: ninguém sai.
+    """
+    if not isinstance(valor, dict):
+        return frozenset()
+
+    def textos(chave: str) -> set[str]:
+        lista_ = valor.get(chave)
+        if not isinstance(lista_, list):
+            return set()
+        return {str(x).strip() for x in lista_ if isinstance(x, str | int) and str(x).strip()}
+
+    codigos = textos("codigos")
+    canais = {slug(c) for c in textos("canais")}
+    if canais:
+        codigos |= {c for c, v in vendedores.items() if v.canal and slug(v.canal) in canais}
+    return frozenset(codigos)
+
+
+def _parametro(conn: Conexao, ctx: ContextoConsolidado, chave: str, data: date) -> Any:
+    return vigente(parametros_do_cliente(conn, ctx.cliente_id), chave, data)
+
+
+def nomes_fora(fora: Iterable[str], vendedores: Mapping[str, Vendedor]) -> str:
+    """ "Ecommerce (código 900)": o canal do cadastro, ou só o código."""
+
+    def nome(c: str) -> str:
+        v = vendedores.get(c)
+        return f"{rotulo(v.canal)} (código {c})" if v and v.canal else f"código {c}"
+
+    return lista([nome(c) for c in sorted(fora, key=lambda c: (len(c), c))])
 
 
 @dataclass(frozen=True)
@@ -408,14 +453,17 @@ def montar(
     resumo = inicio.resumo_vendedor
 
     com_vendedor = tem_papel(f.vendas, "vendedor")
+    fora = fora_da_equipe(
+        _parametro(conn, ctx, PARAMETRO_FORA, panorama.mes or carga.data_snapshot), vendedores
+    )
+    # os filtros só com as pessoas: um canal que é só o código de fora não vira opção
+    pessoas = [v for c, v in vendedores.items() if c not in fora]
     canal_o: Opcoes | None = None
     supervisor_o: Opcoes | None = None
-    if com_vendedor and any(v.canal for v in vendedores.values()):
-        canal_o = opcoes("canal", "Canal", (v.canal for v in vendedores.values()))
-    if com_vendedor and any(v.supervisor for v in vendedores.values()):
-        supervisor_o = opcoes(
-            "supervisor", "Supervisor", (v.supervisor for v in vendedores.values())
-        )
+    if com_vendedor and any(v.canal for v in pessoas):
+        canal_o = opcoes("canal", "Canal", (v.canal for v in pessoas))
+    if com_vendedor and any(v.supervisor for v in pessoas):
+        supervisor_o = opcoes("supervisor", "Supervisor", (v.supervisor for v in pessoas))
     filtros = [o.filtro for o in (canal_o, supervisor_o) if o is not None]
     canais = escolher(canal_o, pedidos.get("canal"))
     supervisores = escolher(supervisor_o, pedidos.get("supervisor"))
@@ -437,7 +485,7 @@ def montar(
     equipe = sorted(
         v
         for (m, v) in metas.valor
-        if m == mes and v is not None and (permitidos is None or v in permitidos)
+        if m == mes and v is not None and v not in fora and (permitidos is None or v in permitidos)
     )
     if not equipe:
         return Conteudo(filtros=filtros)
@@ -470,12 +518,15 @@ def montar(
         meta = metas.de(m, [v])
         return None if meta is None else resumo.get((m, v), ZERO) / meta * CEM
 
+    # os códigos de fora que têm meta ou venda no mês (só eles vão para os textos)
+    fora_no_mes = sorted(c for c in fora if metas.de(mes, [c]) is not None or c in dados.mes)
+
     # rampa: só com o resumo por vendedor (o histórico inteiro)
     primeiros = primeiros_meses(resumo)
     inicio_dados = min((m for m, _ in resumo), default=None)
     curva: list[Decimal] | None = None
     if inicio_dados is not None:
-        todos = sorted(v for (m, v) in metas.valor if m == mes and v is not None)
+        todos = sorted(v for (m, v) in metas.valor if m == mes and v is not None and v not in fora)
         curva = curva_de_rampa(todos, mes, primeiros, inicio_dados, atingimento_no_resumo)
 
     linhas = _linhas(equipe, vendedores, metas, dados, mp, f_meta, primeiros, inicio_dados)
@@ -487,7 +538,10 @@ def montar(
         return sorted(
             v
             for (mm, v) in metas.valor
-            if mm == m and v is not None and (permitidos is None or v in permitidos)
+            if mm == m
+            and v is not None
+            and v not in fora
+            and (permitidos is None or v in permitidos)
         )
 
     def vendido(m: date, v: str) -> Decimal:
@@ -515,12 +569,23 @@ def montar(
         cartao_mapa(linhas, mp),
         cartao_calor(linhas, series, curva, primeiros, mes, mp),
         cartao_report(
-            linhas, metas, carteiras, mp, dados, conn, ctx, escolhidos is None, vendedores
+            linhas,
+            metas,
+            carteiras,
+            mp,
+            dados,
+            conn,
+            ctx,
+            escolhidos is None,
+            vendedores,
+            fora_no_mes,
+            f_meta,
         ),
     ]
+    sem_fora = nomes_fora(fora_no_mes, vendedores) if fora_no_mes else None
     return Conteudo(
         filtros=filtros,
-        destaques=destaques(linhas, curva, mp, f_meta, h, primeiros, inicio_dados),
+        destaques=destaques(linhas, curva, mp, f_meta, h, primeiros, inicio_dados, sem_fora),
         apoios=apoios(linhas, dados, h, carteiras),
         cartoes=[c for c in cartoes if c is not None],
     )
@@ -623,7 +688,10 @@ def destaques(
     h: Historico,
     primeiros: Mapping[str, date],
     inicio_dados: date | None,
+    sem_fora: str | None = None,
 ) -> list[ItemVgx]:
+    """`sem_fora`: os códigos que são canal e ficam fora da equipe ("Ecommerce (código 900)"),
+    ditos no texto da projeção."""
     no_ritmo = [x for x in linhas if x.atingimento >= CEM]
     abaixo = [x for x in linhas if x.atingimento < CEM]
     nomes = [x.nome for x in no_ritmo]
@@ -678,6 +746,11 @@ def destaques(
             f"O vendido pela equipe contra a soma das metas ({moeda(meta)}). Em "
             f"{nome_mes(mp.mes)}, a equipe vendeu {moeda(projecao)}, {pct_texto(atingimento)} "
             "da meta."
+        )
+    if sem_fora:
+        texto_proj += (
+            f" Não soma {sem_fora}: é canal, não vendedor. A meta e a venda dele ficam no "
+            "total da empresa e nos Canais da tela Vendas."
         )
     itens = [
         ItemVgx(
@@ -1218,6 +1291,8 @@ def cartao_report(
     ctx: ContextoConsolidado,
     sem_filtro: bool,
     vendedores: Mapping[str, Vendedor],
+    fora_no_mes: Sequence[str] = (),
+    f_meta: Farol | None = None,
 ) -> CartaoEqIndicadores:
     metas_clientes = {x.v.codigo: metas.de(mp.mes, [x.v.codigo], clientes=True) for x in linhas}
     com_clientes = any(m is not None for m in metas_clientes.values())
@@ -1300,7 +1375,11 @@ def cartao_report(
     if sem_filtro:
         na_equipe = {x.v.codigo for x in linhas}
         fora = sorted(
-            (c for c, d in dados.mes.items() if d.valor > 0 and c not in na_equipe),
+            (
+                c
+                for c, d in dados.mes.items()
+                if d.valor > 0 and c not in na_equipe and c not in fora_no_mes
+            ),
             key=lambda c: (len(c), c),
         )
         sem_nome = sorted(
@@ -1308,6 +1387,12 @@ def cartao_report(
             key=lambda c: (len(c), c),
         )
         partes = []
+        if fora_no_mes:
+            partes.append(
+                f"Fora da tabela e da meta da equipe, por ser canal e não vendedor: "
+                f"{nomes_fora(fora_no_mes, vendedores)}. A venda e a meta entram no total da "
+                "empresa e nos Canais da tela Vendas."
+            )
         if fora:
             partes.append(
                 "Ficam fora da tabela os códigos de vendedor com venda no mês e sem meta: "
@@ -1328,6 +1413,7 @@ def cartao_report(
             "meta ganham a cor do farol: azul no ritmo, amarelo perto, vermelho abaixo."
         ),
         nota=nota,
+        legenda=legenda_farol(mp, f_meta),
         colunas=colunas,
         linhas=tabela,
         filtros=[FiltroTabela(coluna=1, rotulo="Canal", todos="Todos os canais")],
@@ -1335,3 +1421,21 @@ def cartao_report(
         grupos=grupos,
         grupo_padrao="vendas",
     )
+
+
+def legenda_farol(mp: MesPainel, f: Farol | None) -> list[ItemLegenda]:
+    """As três cores das células com meta. Os números são os do "% da meta" (o parâmetro do
+    cliente); sem o farol, só os nomes."""
+    if f is None:
+        faixas = ("", "", "")
+    else:
+        a, c = numero(f.faixa.atencao), numero(f.faixa.critico)
+        faixas = (f" ({a}% ou mais)", f" ({c}% a {a}%)", f" (abaixo de {c}%)")
+    return [
+        ItemLegenda(
+            nome=("No ritmo da meta" if mp.aberto else "Bateu a meta") + faixas[0],
+            marca="quadrado-saudavel",
+        ),
+        ItemLegenda(nome="Perto da meta" + faixas[1], marca="quadrado-atencao"),
+        ItemLegenda(nome="Abaixo da meta" + faixas[2], marca="quadrado-critico"),
+    ]
