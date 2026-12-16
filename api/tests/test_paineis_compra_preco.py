@@ -23,6 +23,7 @@ from app.telas.paineis.compra_preco import (
     DadosPreco,
     Devolucao,
     Mensal,
+    cartao_motivos,
     cartao_preco_custo,
     cesta,
     compras_por_item,
@@ -224,6 +225,7 @@ def test_margem_alvo_pela_media_de_12_meses() -> None:
     assert cartao.status == "critico"
     assert _texto(cartao.rodape).startswith("Bovinos: ")
     assert " p.p. abaixo do alvo. Dá +" in _texto(cartao.rodape)
+    assert cartao.limite == 10
 
 
 def test_devolucoes_por_produto_contra_a_venda() -> None:
@@ -238,6 +240,7 @@ def test_devolucoes_por_produto_contra_a_venda() -> None:
     assert carne.celulas[3].valor == "Frigorífico Boi Bom"
     assert cartao.status == "critico"
     assert cartao.chamada is None
+    assert cartao.limite == 10
     assert _texto(cartao.rodape).startswith("Contrafilé volta 5,8% do que vende.")
     assert "Leve ao Frigorífico Boi Bom" in _texto(cartao.rodape)
 
@@ -310,6 +313,17 @@ def test_textos_cabem_no_padrao() -> None:
             for coluna in getattr(c, "colunas", None) or []:
                 assert len(coluna.rotulo) <= 16, coluna.rotulo
             assert "-" not in _texto(getattr(c, "rodape", None)).replace("margem-alvo", "")
+
+
+def test_devolucoes_por_motivo_manda_todos_do_maior_para_o_menor() -> None:
+    devolucoes = [
+        Devolucao(produto=None, motivo=f"motivo {i}", valor=Decimal(100 * i), quantidade=Decimal(0))
+        for i in range(1, 9)
+    ]
+    cartao = cartao_motivos(dados(), devolucoes)
+    # os 8 motivos, sem o "Outros N motivos" de antes: o front mostra os 10 primeiros
+    assert [i.valor for i in cartao.itens] == [Decimal(100 * i) for i in range(8, 0, -1)]
+    assert cartao.limite == 10
 
 
 def test_sem_devolucoes_sem_os_dois_cartoes() -> None:

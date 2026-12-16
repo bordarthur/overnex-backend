@@ -1230,6 +1230,7 @@ def tabela_criticos(
         colunas=COLUNAS_CRITICOS,
         linhas=linhas,
         vazio="Nenhum produto crítico neste recorte.",
+        limite=LIMITE_LISTA,
         rodape=rodape or None,
         link=LinkTela(rotulo="Ver sugestão de compra em Compras →", tela="compras"),
     )

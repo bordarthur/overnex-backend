@@ -426,6 +426,16 @@ def tabelas_lancamentos(conn: Conexao, ctx: ContextoConsolidado) -> list[TabelaD
     )
 
 
+def sem_agrupados(linhas: Linhas) -> bool:
+    """Leu os lançamentos agrupados e não há valor na janela (nenhuma linha, ou só linhas
+    zeradas: a carga dela falhou ou ainda não rodou)? Então a DRE sai da regra sem eles.
+
+    A mesma regra na Visão geral e no painel Resultado (antes o painel só trocava de fonte
+    sem linha nenhuma, e as duas telas podiam ler fontes diferentes: auditoria de 16/12/2026,
+    OV-12)."""
+    return "agrupados" in linhas and not any(r["valor"] for r in linhas["agrupados"])
+
+
 def tabelas_agrupados(conn: Conexao, ctx: ContextoConsolidado) -> list[TabelaDoCliente]:
     return com_as_colunas(
         tabelas_do_cliente(conn, ctx.cliente_id, PREFIXO_AGRUPADOS, COLUNAS_AGRUPADOS)
@@ -813,8 +823,7 @@ def secao_resultado(ctx: ContextoConsolidado, ate: date) -> SecaoDoMes | None:
     de = mes_menos(ate, MESES_HISTORICO)
     # realizado e orçado numa ida ao banco
     linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate))
-    if "agrupados" in linhas and not any(r["valor"] for r in linhas["agrupados"]):
-        # tabela de agrupados sem valor (ex.: a carga dela falhou): a regra sem ela
+    if sem_agrupados(linhas):
         linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate, com_agrupados=False))
     plano, fora = ler_plano(conn), fora_da_dre(conn, ctx.cliente_id)
     # lançamentos, vendas, devoluções e despesas: tudo na operação, com sinal
@@ -914,8 +923,7 @@ def ebitda_medio(
     linhas."""
     if not linhas:
         return None
-    if "agrupados" in linhas and not any(r["valor"] for r in linhas["agrupados"]):
-        # tabela de agrupados sem valor (ex.: a carga dela falhou): a regra sem ela
+    if sem_agrupados(linhas):
         de, ate = _janela_ebitda(ref)
         linhas = em_uma_ida(
             conn, consultas(conn, ctx, de, ate, com_agrupados=False, com_orcamento=False)

@@ -176,6 +176,7 @@ def _linhas() -> dict[str, list[dict[str, Any]]]:
                 "ativo": True,
                 "ultimo_status": "erro",
                 "ultima_mensagem": "arquivo não encontrado",
+                "ultima_pendencia": None,
                 "data_snapshot": None,
                 "linhas_gravadas": None,
             },
@@ -185,6 +186,7 @@ def _linhas() -> dict[str, list[dict[str, Any]]]:
                 "ativo": True,
                 "ultimo_status": "ok",
                 "ultima_mensagem": None,
+                "ultima_pendencia": None,
                 "data_snapshot": date(2026, 11, 9),
                 "linhas_gravadas": 412380,
             },
@@ -206,6 +208,7 @@ def _linhas() -> dict[str, list[dict[str, Any]]]:
                 "erros": 1,
                 "rodando": 0,
                 "mensagem": "arquivo não encontrado",
+                "pendencias": 0,
             }
         ],
         "usuarios": [
@@ -1825,3 +1828,37 @@ def test_editar_unidade_barrada_pelo_banco_e_erro_de_servidor(
     assert (r.status_code, r.json()) == (500, {"detail": "Erro interno."})
     assert "migration 36" in caplog.text
     assert estado["confirmadas"] == 0
+
+
+# ---------- pendência de uma carga ok (auditoria de 16/12/2026, OV-05) ----------
+
+PENDENCIA = "1 unidade do arquivo sem cadastro em nenhuma empresa (20 linhas fora da carga)"
+
+
+def test_fonte_ok_com_pendencia_fica_em_atencao_e_mostra_a_pendencia() -> None:
+    linha = _linhas()["fontes"][1] | {
+        "ultima_mensagem": "arquivo compartilhado: 80 linhas de outras empresas descartadas",
+        "ultima_pendencia": PENDENCIA,
+    }
+    fonte = clientes._fonte(linha)
+    assert (fonte.status, fonte.status_rotulo, fonte.observacao) == (
+        "atencao",
+        "ok, com pendência",
+        PENDENCIA,
+    )
+
+
+def test_fonte_ok_sem_pendencia_nao_mostra_os_avisos_de_rotina() -> None:
+    linha = _linhas()["fontes"][1] | {"ultima_mensagem": "janela de 24 meses: 10 linhas fora"}
+    fonte = clientes._fonte(linha)
+    assert (fonte.status, fonte.status_rotulo, fonte.observacao) == ("saudavel", "ok", None)
+
+
+def test_carga_sem_erro_com_pendencia_fica_em_atencao() -> None:
+    linha = _linhas()["cargas"][0] | {"erros": 0, "mensagem": None, "pendencias": 2}
+    carga = clientes._carga(linha, date(2026, 11, 10))
+    assert (carga.status, carga.status_rotulo, carga.observacao) == (
+        "atencao",
+        "ok, com pendência",
+        "2 fontes com pendência: veja as fontes na aba Prontidão dos dados",
+    )

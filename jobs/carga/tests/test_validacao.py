@@ -46,23 +46,28 @@ def test_data_esperada() -> None:
         conferir_data_esperada(D, date(2026, 10, 14))
 
 
+AMANHA = date(2026, 10, 14)
+
+
 @pytest.mark.parametrize(
-    ("ultima_ok", "exigir", "falha"),
+    ("ultima_ok", "hoje", "exigir", "falha"),
     [
-        (None, True, False),  # primeira carga da fonte
-        (date(2026, 10, 12), True, False),  # mais novo
-        (D, True, True),  # igual: snapshot não foi renovado
-        (date(2026, 10, 14), True, True),  # mais velho
-        (D, False, False),  # sem exigir, igual passa
-        (date(2026, 10, 14), False, False),
+        (None, D, True, False),  # primeira carga da fonte
+        (date(2026, 10, 12), D, True, False),  # mais novo
+        (D, AMANHA, True, True),  # igual e de ontem: o snapshot de hoje não renovou
+        # igual e de hoje: retomada da rodada do mesmo dia, a fonte já entrou (OV-19)
+        (D, D, True, False),
+        (AMANHA, AMANHA, True, True),  # mais velho
+        (D, AMANHA, False, False),  # sem exigir, igual passa
+        (AMANHA, AMANHA, False, False),
     ],
 )
-def test_snapshot_novo(ultima_ok: date | None, exigir: bool, falha: bool) -> None:
+def test_snapshot_novo(ultima_ok: date | None, hoje: date, exigir: bool, falha: bool) -> None:
     if falha:
         with pytest.raises(ErroCarga, match="não foi renovado"):
-            conferir_snapshot_novo(D, ultima_ok, exigir_snapshot_novo=exigir)
+            conferir_snapshot_novo(D, ultima_ok, hoje, exigir_snapshot_novo=exigir)
     else:
-        conferir_snapshot_novo(D, ultima_ok, exigir_snapshot_novo=exigir)
+        conferir_snapshot_novo(D, ultima_ok, hoje, exigir_snapshot_novo=exigir)
 
 
 def test_colunas() -> None:

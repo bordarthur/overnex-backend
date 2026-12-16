@@ -770,6 +770,9 @@ class VisaoGeralPayload(ModeloCamel):
     dados_ate: date | None
     # quando essa carga terminou, com fuso
     atualizado_em: datetime | None
+    # uma fonte que a tela lê ficou para trás de `dadosAte`, como nos painéis por cartões
+    # (PainelPayload.aviso_dados); sem atraso, fora do JSON
+    aviso_dados: str | None = None
     # a chave de cada velocímetro ("Mês", "Acumulado"); o primeiro é o padrão
     periodos: list[Periodo]
     # a nota no topo da tela, sobre como os cartões comparam

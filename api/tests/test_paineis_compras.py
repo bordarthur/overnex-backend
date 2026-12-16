@@ -296,6 +296,8 @@ def test_negociar_prazo_com_os_fornecedores_abaixo_dos_clientes() -> None:
     # o número em tinta: sem cor no prazo
     assert all(c.celulas[1].tom is None for c in cartao.linhas)
     assert tabela_negociar(lista, None, D(0), 15) is None
+    # todos os que dão menos prazo; o front mostra os 10 primeiros
+    assert cartao.limite == 10
 
 
 def test_entrega_do_parametro() -> None:

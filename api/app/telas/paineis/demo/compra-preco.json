@@ -5546,6 +5546,7 @@
     },
     {
       "id": "margem-alvo",
+      "limite": 10,
       "tipo": "tabela",
       "variante": "compacta",
       "largura": 5,
@@ -5772,6 +5773,7 @@
     },
     {
       "id": "devolucoes-motivo",
+      "limite": 10,
       "tipo": "barras-horizontais",
       "largura": 5,
       "titulo": "Devoluções por motivo",
@@ -5807,6 +5809,7 @@
     },
     {
       "id": "devolucoes-produto",
+      "limite": 10,
       "tipo": "tabela",
       "variante": "compacta",
       "largura": 7,

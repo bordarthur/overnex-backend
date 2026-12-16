@@ -20,7 +20,7 @@ Painel financeiro e comercial dos clientes da LANN. Este repositório tem o banc
 | [jobs/snapshot/](jobs/snapshot/) | Azure SQL → Parquet no Supabase Storage (9h de Fortaleza) | [jobs/snapshot/README.md](jobs/snapshot/README.md) |
 | [jobs/carga/](jobs/carga/) | Parquet do Storage → `mart` | [jobs/carga/README.md](jobs/carga/README.md) |
 | [jobs/demo/](jobs/demo/) | dados fictícios da Distribuidora Overnex (empresa de demonstração) → Storage, todo dia | [jobs/demo/README.md](jobs/demo/README.md) |
-| [.github/workflows/](.github/workflows/) | `ci.yml` (checks `api`, `carga` e `demo`), `diario.yml` (snapshot e demo + carga), `convites.yml` (manda os convites da fila da Gestão), `pr-automacao.yml` (merge automático depois da aprovação) | |
+| [.github/workflows/](.github/workflows/) | `ci.yml` (checks `api`, `carga`, `demo` e `banco`, este com o Supabase local: pgTAP e os testes `db` e `integracao`), `diario.yml` (snapshot e demo + carga), `convites.yml` (manda os convites da fila da Gestão), `pr-automacao.yml` (merge automático depois da aprovação) | |
 
 ## Comandos
 

@@ -698,8 +698,11 @@ def test_equipe_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.Mon
     assert elisa["detalhe"] == "Varejo · novo, 6º mês"
     # sem a rampa ao lado, o ranking ocupa a linha inteira
     assert ranking["largura"] == (8 if "rampa" in ids else 12)
+    # todos os vendedores, do maior atingimento para o menor; o front mostra os 10 primeiros
+    assert ranking["limite"] == 10
     report = next(c for c in corpo["cartoes"] if c["id"] == "report-equipe")
     assert report["tipo"] == "eq-indicadores"
+    assert report["limite"] == 10
     rotulos = [c["rotulo"] for c in report["colunas"]]
     assert "% da meta" in rotulos
     # cada grupo começa no vendedor e cobre as outras colunas uma vez
@@ -722,6 +725,7 @@ def test_equipe_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.Mon
     assert "nota" not in report
     # 6 meses num ano só: só o mês, com o "*" da projeção no fim
     calor = next(c for c in corpo["cartoes"] if c["id"] == "atingimento-6-meses")
+    assert calor["limite"] == 10
     assert [c["rotulo"] for c in calor["colunas"]][1:7] == [
         "mai",
         "jun",

@@ -180,12 +180,10 @@ MESES_TENDENCIA = 6
 DIAS_SAFRA = (15, 30, 60, 90)
 JANELAS = (7, 15, 30)
 SEMANAS = 4
-# pedido da demonstração (16/11/2026): eram 8
-QUEM_COBRAR = 20
-# linhas do Quem cobrar antes do "Ver todos"
-PRIMEIRAS_COBRAR = 6
+# linhas do "Quem cobrar hoje" e do "Clientes acima do limite" antes do "Ver todos"; a API
+# manda todas (o Quem cobrar mandava só 20, pedido da demonstração de 16/11/2026)
+PRIMEIRAS = 10
 MAIORES = 6
-LIMITES = 10
 # chance de receber: pago até este número de dias depois do vencimento
 DIAS_CHANCE = 30
 CHANCE_ALTA = Decimal(90)
@@ -617,8 +615,8 @@ def consulta_pessoas(
     atraso: tuple[int, int],
     com_limite: bool,
 ) -> Consulta:
-    """Clientes (ou fornecedores) que algum cartão mostra: os QUEM_COBRAR com mais vencido
-    na faixa de `atraso`, os MAIORES saldos e os LIMITES mais acima do limite de crédito.
+    """Clientes (ou fornecedores) que algum cartão mostra: todos com vencido na faixa de
+    `atraso`, os MAIORES saldos e todos acima do limite de crédito.
 
     `aberto`, `vencido` e `atraso` respeitam o filtro de vendedor; `aberto_total` e
     `vencido_total`, não (o limite é do cliente)."""
@@ -687,8 +685,8 @@ def consulta_pessoas(
               left join n on n.codigo = c.pessoa
         )
         select * from r
-         where ordem_cobrar <= %(cobrar)s or ordem_aberto <= %(maiores)s
-            or ordem_limite <= %(limites)s
+         where ordem_cobrar is not null or ordem_aberto <= %(maiores)s
+            or ordem_limite is not null
         """
     ).format(
         titulos=_titulos(ctx, tabelas, papel_pessoa),
@@ -701,9 +699,7 @@ def consulta_pessoas(
         dias_chance=DIAS_CHANCE,
         atraso_de=atraso[0],
         atraso_ate=atraso[1],
-        cobrar=QUEM_COBRAR,
         maiores=MAIORES,
-        limites=LIMITES,
     )
 
 
@@ -1476,12 +1472,22 @@ def _item_prazo(
     )
 
 
+def prazo_atual(lado: Lado, c: Calculo) -> Decimal | None:
+    """Prazo de liquidação do mês aberto; sem título liquidado nele, o do último mês fechado.
+    Zero é prazo (venda ou pagamento à vista), não falta de dado: só None recorre ao mês
+    anterior (auditoria de 16/12/2026, OV-02)."""
+    atual = lado.prazo(c.pos.aberto)
+    if atual is not None or not c.pos.meses:
+        return atual
+    return lado.prazo(c.pos.meses[-1])
+
+
 def _prazos_do_lado(c: Calculo, lado: Lado, receber: bool) -> list[ItemVgx]:
     cart = lado.carteira
     vencido_hoje = cart.valores["dias_vencido"] / cart.vencido if cart.vencido else None
     serie = [(p.dia.replace(day=1), p.prazo_vencido) for p in lado.serie]
     pagos = [(m, lado.prazo(m)) for m in c.pos.meses]
-    atual_pago = lado.prazo(c.pos.aberto) or (pagos[-1][1] if pagos else None)
+    atual_pago = prazo_atual(lado, c)
     nome = "recebimento" if receber else "pagamento"
     itens = [
         _item_prazo(
@@ -1775,8 +1781,8 @@ def cartao_ciclo(c: Calculo, dias_estoque: Decimal | None) -> CartaoRpCiclo | No
         return None
     pagos_r = [(m, r.prazo(m)) for m in c.pos.meses]
     pagos_p = [(m, p.prazo(m)) for m in c.pos.meses]
-    receb = r.prazo(c.pos.aberto) or pagos_r[-1][1]
-    pag = p.prazo(c.pos.aberto) or pagos_p[-1][1]
+    receb = prazo_atual(r, c)
+    pag = prazo_atual(p, c)
     if receb is None or pag is None:
         return None
     est = arredondado(dias_estoque, 0) if dias_estoque is not None else ZERO
@@ -1976,11 +1982,7 @@ def cartao_cobrar(
         return None
     hoje = c.pos.hoje
     pessoas = sorted(
-        (
-            p
-            for p in c.leitura.clientes
-            if p.ordem_cobrar is not None and p.ordem_cobrar <= QUEM_COBRAR
-        ),
+        (p for p in c.leitura.clientes if p.ordem_cobrar is not None),
         key=lambda p: p.ordem_cobrar or 0,
     )
     if not pessoas:
@@ -2001,7 +2003,7 @@ def cartao_cobrar(
                 vendedor=vendedor,
             )
         )
-    primeiras = min(PRIMEIRAS_COBRAR, len(linhas))
+    primeiras = min(PRIMEIRAS, len(linhas))
     soma = sum((p.vencido for p in pessoas[:primeiras]), ZERO)
     vencido = c.receber.carteira.vencido
     colunas = ["Cliente", "Vencido", "Atraso", "Chance"]
@@ -2054,7 +2056,7 @@ def cartao_limite(c: Calculo) -> CartaoRpLimite | None:
     if c.receber is None or not c.leitura.tem_limite:
         return None
     pessoas = sorted(
-        (p for p in c.leitura.clientes if p.ordem_limite is not None and p.ordem_limite <= LIMITES),
+        (p for p in c.leitura.clientes if p.ordem_limite is not None),
         key=lambda p: p.ordem_limite or 0,
     )
     linhas = [
@@ -2084,6 +2086,8 @@ def cartao_limite(c: Calculo) -> CartaoRpLimite | None:
         regra="Sem status: a lista já é de quem passou do limite.",
         colunas=["Cliente", "Limite", "Em aberto", "Excesso"],
         linhas=linhas,
+        primeiras=min(PRIMEIRAS, len(linhas)),
+        botoes=BotoesCobrar(todos=f"Ver todos os {len(linhas)}", menos="Ver só os maiores"),
         nota="Cliente sem limite cadastrado fica fora da lista.",
         leitura=(
             [

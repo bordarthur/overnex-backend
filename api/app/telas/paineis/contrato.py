@@ -640,6 +640,8 @@ class CartaoContraMeta(CartaoBase):
     rotulo_realizado: str
     rotulo_meta: str
     itens: list[ItemContraMeta]
+    # mostra só os primeiros itens, na ordem da API, com o botão "Ver mais"; sem ele, todos
+    limite: int | None = None
 
 
 class PillComRotulo(ModeloCamel):
@@ -1013,22 +1015,8 @@ class CartaoFaixas(CartaoBase):
     series: tuple[str, str]
     linhas: list[LinhaFaixa]
     escala: Escala
-
-
-class ClasseAbc(ModeloCamel):
-    rotulo: str
-    acao: str
-    quantidade: Exibicao
-    textos: list[list[Trecho]]
-    # sem status: borda neutra
-    status: Status | None = None
-
-
-class CartaoCurvaAbc(CartaoBase):
-    tipo: Literal["curva-abc"]
-    classes: list[ClasseAbc]
-    grafico: GraficoLinhas
-    nota_grafico: str | None = None
+    # mostra só os primeiros itens, na ordem da API, com o botão "Ver mais"; sem ele, todos
+    limite: int | None = None
 
 
 class CelulaMatriz(ModeloCamel):
@@ -1269,6 +1257,8 @@ class CartaoBarrasHorizontais(CartaoBase):
     tipo: Literal["barras-horizontais"]
     escala: Escala
     itens: list[BarraHorizontal]
+    # mostra só os primeiros itens, na ordem da API, com o botão "Ver mais"; sem ele, todos
+    limite: int | None = None
 
 
 class VariacaoNumero(ModeloCamel):
@@ -1859,6 +1849,9 @@ class CartaoEtapas(CartaoBase):
     limite: LimiteEtapas | None = None
     # na ordem da API (o maior total primeiro)
     itens: list[ItemEtapas]
+    # mostra só os primeiros itens, com o botão "Ver mais"; sem ele, todos (o `limite` daqui
+    # é a linha do prazo)
+    mostrar_primeiros: int | None = None
 
 
 class EscalaOcupacao(ModeloCamel):
@@ -1897,6 +1890,8 @@ class CartaoOcupacao(CartaoBase):
     faixas: list[FaixaOcupacao]
     # na ordem da API (a maior ocupação primeiro)
     itens: list[ItemOcupacao]
+    # mostra só os primeiros itens, na ordem da API, com o botão "Ver mais"; sem ele, todos
+    limite: int | None = None
 
 
 Cartao = Annotated[
@@ -1909,7 +1904,6 @@ Cartao = Annotated[
     | CartaoDestaques
     | CartaoGraficos
     | CartaoFaixas
-    | CartaoCurvaAbc
     | CartaoMatriz
     | CartaoDre
     | CartaoArvoreMensal
@@ -1972,6 +1966,10 @@ class PainelPayload(ModeloCamel):
     # texto de frescor pronto, nas telas que são o retrato do dia (Estoque: "Estoque de hoje,
     # 12/10, atualizado às 9h"); sem ele, o front monta o de sempre com dadosAte
     frescor: str | None = None
+    # uma fonte que a tela lê ficou para trás de `dadosAte` (carga parcial ou rodando):
+    # "Contas a pagar até 15/12/2026; o resto até 16/12/2026. A próxima carga completa
+    # atualiza." Sem atraso, fora do JSON (auditoria de 16/12/2026, OV-03)
+    aviso_dados: str | None = None
     filtros: list[FiltroPainel]
     aviso: Aviso | None = None
     # números grandes do topo (até 3); com `padrao: "vgx"` (ItemVgx), os cartões pequenos do
