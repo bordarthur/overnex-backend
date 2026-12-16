@@ -1,4 +1,4 @@
-"""Painel Estoque (EST-01): a regra da Matriz BCG e a rota — sem banco."""
+"""Painel Estoque (EST-01): a regra (a do Power BI da PJ) e a rota — sem banco."""
 
 import json
 from collections.abc import Iterator
@@ -24,12 +24,14 @@ from app.telas.paineis.estoque import (
     ESTRELA,
     INTERROGACAO,
     VACA,
+    Cortes,
     Familia,
-    Medianas,
     Produto,
+    classes,
+    cortes,
+    dias_de_venda,
     dias_ideais,
     frescor,
-    medianas,
     montar_bcg,
     principais,
     quadrante,
@@ -39,21 +41,26 @@ from app.telas.preleitura import Inicio
 from tests import estoque_demo
 
 D = Decimal
+# dias de segunda a sábado num ano (a venda por dia dos produtos de teste)
+DIAS_ANO = D(312)
 
 
 def _p(
     codigo: str,
     faturado: int,
     margem: int,
-    giro: float | None,
+    quantidade: int = 100,
     *,
+    cobertura: float | None = 20,
     familia: str = "Cortes",
     secao: str | None = "BOVINOS",
-    dias: int = 30,
+    dias: int = 10,
 ) -> Produto:
-    """Produto com a margem e o giro pedidos (giro None = sem estoque hoje)."""
+    """Produto com a margem pedida, a venda espalhada no ano e o estoque para `cobertura`
+    dias de venda (None = sem estoque hoje)."""
     fat = D(faturado)
     custo = fat * (100 - margem) / 100
+    venda_dia = custo / DIAS_ANO
     return Produto(
         codigo=codigo,
         nome=f"Produto {codigo}",
@@ -61,89 +68,107 @@ def _p(
         secao=secao,
         faturado=fat,
         custo_vendas=custo,
-        estoque=D(0) if giro is None else custo / 12 / D(str(giro)),
+        estoque=D(0) if cobertura is None else venda_dia * D(str(cobertura)),
         dias_ideais=D(dias),
+        venda_dia=venda_dia,
+        quantidade=D(quantidade),
     )
 
 
 # ---------- a regra ----------
 
 
-def test_margem_giro_e_cobertura() -> None:
-    p = Produto("1", "P", "F", None, D(1200), D(840), D(35), D(30))
+def test_ideal_e_a_venda_por_dia_vezes_os_dias_ideais() -> None:
+    p = Produto("1", "P", "F", None, D(1200), D(840), D(150), D(10), venda_dia=D(10))
+    # o estoque mínimo do BI: 10 por dia × 10 dias
+    assert p.ideal == 100
+    assert p.cobertura == 15
+    assert not p.abaixo_do_ideal
     assert p.margem == 30
-    # 840 ÷ 12 = 70 por mês; 70 ÷ 35 = 2 vezes por mês
-    assert p.giro == 2
-    # 840 ÷ 365 por dia: 35 cobrem 15,2 dias; mínimo = metade de 30 = 15
-    assert p.cobertura is not None
-    assert round(p.cobertura, 1) == D("15.2")
-    assert not p.abaixo_do_minimo
-    assert Produto("2", "P", "F", None, D(1200), D(840), D(30), D(30)).abaixo_do_minimo
+    abaixo = Produto("2", "P", "F", None, D(1200), D(840), D(90), D(10), venda_dia=D(10))
+    assert abaixo.abaixo_do_ideal
 
 
-def test_sem_estoque_e_giro_none_e_abaixo_do_minimo() -> None:
-    p = _p("1", 1000, 30, None)
-    assert p.giro is None
-    assert p.cobertura == 0
-    assert p.abaixo_do_minimo
+def test_dias_de_venda_sao_os_de_segunda_a_sabado_dos_60_dias() -> None:
+    # 14/08 a 12/10/2026: 9 domingos
+    assert dias_de_venda(date(2026, 10, 12)) == 51
+    # 12/08 a 10/10/2026: 8 domingos
+    assert dias_de_venda(date(2026, 10, 10)) == 52
 
 
-def test_sem_custo_de_venda_nunca_fica_abaixo_do_minimo() -> None:
-    p = Produto("1", "P", "F", None, D(1000), D(0), D(0), D(30))
-    assert p.cobertura is None
-    assert not p.abaixo_do_minimo
+def test_sem_venda_nos_60_dias_cobre_sempre_e_nao_fica_abaixo() -> None:
+    p = Produto("1", "P", "F", None, D(1000), D(700), D(50), D(10))
+    assert (p.ideal, p.cobertura, p.abaixo_do_ideal) == (0, None, False)
 
 
 def test_principais_e_a_curva_a_com_o_produto_que_passa_dos_80() -> None:
     # 50 + 30 = 80 de 100: o segundo fecha os 80%, e ninguém mais entra
-    lista = [_p("a", 50, 30, 2), _p("b", 30, 30, 2), _p("c", 15, 30, 2), _p("d", 5, 30, 2)]
+    lista = [_p("a", 50, 30), _p("b", 30, 30), _p("c", 15, 30), _p("d", 5, 30)]
     assert [p.codigo for p in principais(lista)] == ["a", "b"]
     # 50 + 20 = 70 < 80: o terceiro passa dos 80% e entra
-    lista = [_p("a", 50, 30, 2), _p("b", 20, 30, 2), _p("c", 20, 30, 2), _p("d", 10, 30, 2)]
+    lista = [_p("a", 50, 30), _p("b", 20, 30), _p("c", 20, 30), _p("d", 10, 30)]
     assert [p.codigo for p in principais(lista)] == ["a", "b", "c"]
 
 
 def test_principais_no_maximo_40_e_sem_quem_nao_vendeu() -> None:
-    lista = [_p(f"{i:03}", 100, 30, 2) for i in range(60)] + [_p("zero", 0, 30, 2)]
+    lista = [_p(f"{i:03}", 100, 30) for i in range(60)] + [_p("zero", 0, 30)]
     escolhidos = principais(lista)
     assert len(escolhidos) == 40
     assert "zero" not in {p.codigo for p in escolhidos}
 
 
-def test_mediana_conta_o_sem_estoque_como_o_maior_giro() -> None:
-    lista = [_p("a", 100, 10, 1), _p("b", 100, 20, 2), _p("c", 100, 30, None)]
-    m = medianas(lista)
-    assert (m.giro, m.margem) == (2, 20)
-    # se o sem estoque cai na mediana, vale o maior giro que existe
-    lista = [_p("a", 100, 10, 1), _p("b", 100, 20, None), _p("c", 100, 30, None)]
-    assert medianas(lista).giro == 1
+# famílias: Nobres (Estrela), Aves (Vaca leiteira), Suínos (Interrogação), Miúdos (Abacaxi).
+# Quantidade: 1800 + 3600 + 120 + 240 = 5760, 120 por mês por família; margem: 212 + 94 +
+# 50 + 5 = 361 mil, R$ 62,67 por unidade
+CARTEIRA = [
+    _p("1", 270_000, 40, 1200, cobertura=5, familia="Nobres"),  # abaixo do ideal
+    _p("2", 260_000, 40, 600, familia="Nobres", secao="AVES"),
+    _p("3", 250_000, 20, 2400, familia="Aves", secao="AVES"),
+    _p("4", 220_000, 20, 1200, familia="Aves", secao="AVES"),
+    _p("5", 100_000, 50, 120, familia="Suínos", secao="SUÍNOS"),
+    _p("6", 50_000, 10, 240, familia="Miúdos"),
+]
+
+
+def test_familia_volume_por_mes_e_margem_unitaria() -> None:
+    f = Familia("Nobres", tuple(CARTEIRA[:2]))
+    # [SomaQuantidadePorMes]: 1800 ÷ 12
+    assert f.por_mes == 150
+    # [Margem Unit.]: (530 mil − 318 mil) ÷ 1800
+    assert f.margem_unitaria is not None
+    assert round(f.margem_unitaria, 2) == D("117.78")
+    assert Familia("Vazia", (_p("x", 100, 30, 0),)).margem_unitaria is None
+
+
+def test_cortes_nas_medias_de_todas_as_familias() -> None:
+    c = cortes(CARTEIRA)
+    assert c is not None
+    # [giro_medio_mes]: 5760 ÷ 12 ÷ 4 famílias
+    assert c.por_mes == 120
+    # [Margem Unit. Geral]: 361 mil ÷ 5760
+    assert round(c.margem_unitaria, 2) == D("62.67")
+    assert cortes([_p("1", 100, 30, 0)]) is None
 
 
 @pytest.mark.parametrize(
-    ("giro", "margem", "esperado"),
+    ("por_mes", "margem", "esperado"),
     [
-        (D(5), D(40), ESTRELA),
-        (D(4), D(30), ESTRELA),  # empate vai para cima e para a direita
-        (D(5), D(20), VACA),
-        (D(3), D(40), INTERROGACAO),
-        (D(3), D(20), ABACAXI),
-        (None, D(20), VACA),  # sem estoque: giro alto
+        (D(150), D(80), ESTRELA),
+        (D(120), D(60), ESTRELA),  # empate vai para cima e para a direita (o BI: "Outro")
+        (D(150), D(20), VACA),
+        (D(50), D(80), INTERROGACAO),
+        (D(50), D(20), ABACAXI),
     ],
 )
-def test_quadrante(giro: Decimal | None, margem: Decimal, esperado: str) -> None:
-    assert quadrante(giro, margem, Medianas(giro=D(4), margem=D(30))) == esperado
+def test_quadrante(por_mes: Decimal, margem: Decimal, esperado: str) -> None:
+    assert quadrante(por_mes, margem, Cortes(por_mes=D(120), margem_unitaria=D(60))) == esperado
 
 
-def test_familia_soma_e_aplica_a_mesma_formula() -> None:
-    a = _p("a", 1000, 40, 2)
-    b = _p("b", 3000, 20, 4)
-    f = Familia("Cortes", (a, b))
-    assert f.faturado == 4000
-    # (4000 − 600 − 2400) ÷ 4000
-    assert f.margem == 25
-    # custo por mês (3000 ÷ 12 = 250) ÷ estoque (25 + 50 = 75)
-    assert f.giro is not None
-    assert round(f.giro, 4) == round(D(250) / D(75), 4)
+def test_classe_do_produto_e_a_da_familia() -> None:
+    k = classes(CARTEIRA)
+    assert k == {"1": ESTRELA, "2": ESTRELA, "3": VACA, "4": VACA, "5": INTERROGACAO, "6": ABACAXI}
+    # família sem venda em 12 meses: Abacaxi
+    assert classes([*CARTEIRA, _p("7", 0, 0, 0, familia="Nova")])["7"] == ABACAXI
 
 
 def _bcg(
@@ -154,166 +179,119 @@ def _bcg(
     return cartoes
 
 
-CARTEIRA = [
-    _p("1", 270, 40, 6, familia="Nobres", secao="BOVINOS", dias=12),  # estrela, abaixo do mín.
-    _p("2", 260, 40, 2, familia="Nobres", secao="BOVINOS"),  # interrogação
-    _p("3", 250, 20, 6, familia="Aves", secao="AVES"),  # vaca
-    _p("4", 220, 20, 1, familia="Aves", secao="AVES"),  # abacaxi
-]
-
-
-def test_cartao_bcg_familias_com_os_produtos_e_os_cortes() -> None:
+def test_cartao_bcg_familias_sem_abrir_e_os_cortes() -> None:
     bcg, _ = _bcg(CARTEIRA)
     assert (bcg.tipo, bcg.largura, bcg.id) == ("bcg", 8, "matriz-bcg")
-    assert bcg.corte_x.rotulo == "mediana 4,0×"
-    assert bcg.corte_y.rotulo == "mediana 30%"
+    assert bcg.corte_x.rotulo == "média 120 por mês"
+    assert bcg.corte_y.rotulo == "média R$ 62,67"
+    assert (bcg.eixo_x.unidade, bcg.eixo_y.unidade) == ("qtd", "brl")
     assert [k.id for k in bcg.quadrantes] == [ESTRELA, VACA, INTERROGACAO, ABACAXI]
-    assert bcg.trilha == "2 famílias · 4 principais produtos · clique numa bolha para abrir"
-    nobres, aves = bcg.pontos
-    assert (nobres.nome, nobres.trilha) == ("Nobres", "Nobres · 2 produtos")
-    assert nobres.subtitulo_aberto is not None
-    assert nobres.produtos is not None
-    assert [p.quadrante for p in nobres.produtos] == [ESTRELA, INTERROGACAO]
-    assert aves.produtos is not None
-    assert [p.quadrante for p in aves.produtos] == [VACA, ABACAXI]
-    assert all(p.produtos is None and p.trilha is None for p in nobres.produtos)
-    # a dica, pronta
-    rotulos = [i.rotulo for i in nobres.produtos[0].dica]
-    assert rotulos == [
+    assert bcg.trilha == "4 famílias vendidas em 12 meses"
+    assert [(p.nome, p.quadrante) for p in bcg.pontos] == [
+        ("Nobres", ESTRELA),
+        ("Aves", VACA),
+        ("Suínos", INTERROGACAO),
+        ("Miúdos", ABACAXI),
+    ]
+    nobres = bcg.pontos[0]
+    assert (nobres.x, nobres.y) == (150, D("117.78"))
+    # o BI não classifica produto: a família não abre
+    assert all(p.produtos is None and p.trilha is None for p in bcg.pontos)
+    assert [i.rotulo for i in nobres.dica] == [
         "Seção",
-        "Família",
+        "Produtos",
         "Quadrante",
-        "Giro",
-        "Margem",
+        "Volume vendido",
+        "Margem unitária",
+        "Margem bruta",
         "Faturamento 12m",
         "Estoque hoje",
     ]
-    assert nobres.produtos[0].dica[3].valor == "6,0×"
-    assert [i.rotulo for i in nobres.dica][1] == "Produtos"
+    assert (nobres.dica[0].valor, nobres.dica[3].valor) == ("Várias", "150 por mês")
+    assert nobres.dica[4].valor == "R$ 117,78"
+    assert bcg.nota is None
 
 
-def _todos_os_pontos(bcg: CartaoBcg) -> list[Any]:
-    return [*bcg.pontos, *(p for f in bcg.pontos for p in (f.produtos or []))]
-
-
-def test_secao_tira_as_familias_de_fora_sem_mudar_as_medianas() -> None:
+def test_secao_soma_so_os_produtos_dela_sem_mudar_cortes_nem_quadrante() -> None:
     todos, _ = _bcg(CARTEIRA)
-    aves, _ = _bcg(CARTEIRA, secoes=("AVES",))
-    assert (aves.corte_x, aves.corte_y) == (todos.corte_x, todos.corte_y)
-    assert [p.nome for p in aves.pontos] == ["Aves"]
-    assert aves.trilha == "1 família · 2 principais produtos · clique numa bolha para abrir"
-    assert aves.subtitulo == todos.subtitulo
-    # o quadrante de cada produto é o mesmo de sem filtro
-    assert aves.pontos[0].produtos is not None
-    assert [p.quadrante for p in aves.pontos[0].produtos] == [VACA, ABACAXI]
-    assert not any(p.apagado for p in _todos_os_pontos(aves))
-    assert aves.nota is None
+    bovinos, _ = _bcg(CARTEIRA, secoes=("BOVINOS",))
+    assert (bovinos.corte_x, bovinos.corte_y) == (todos.corte_x, todos.corte_y)
+    assert [p.nome for p in bovinos.pontos] == ["Nobres", "Miúdos"]
+    nobres = bovinos.pontos[0]
+    # só o produto 1: 1200 ÷ 12 = 100 por mês, abaixo do corte, e continua Estrela
+    assert (nobres.x, nobres.quadrante) == (100, ESTRELA)
+    assert bovinos.trilha == "2 famílias vendidas em 12 meses"
+    assert not any(p.apagado for p in bovinos.pontos)
 
 
-def test_classe_mostra_os_produtos_dela_sem_abrir() -> None:
-    # principais: a, b, f, c e d (o "e" fica fora da curva A); medianas 8× e 40%
-    lista = [
-        _p("a", 300, 40, 8, familia="Nobres"),  # estrela
-        _p("b", 290, 30, 2, familia="Nobres"),  # abacaxi
-        _p("f", 285, 50, 9, familia="Moídas"),  # estrela
-        _p("c", 280, 20, 6, familia="Aves", secao="AVES"),  # abacaxi
-        _p("d", 270, 45, None, familia="Aves", secao="AVES"),  # estrela, sem estoque
-        _p("e", 260, 35, 1, familia="Aves", secao="AVES"),
-    ]
-    estrelas, acoes = _bcg(lista, classe=ESTRELA)
-    # do maior faturamento para o menor, de todas as famílias
-    assert [p.id for p in estrelas.pontos] == ["a", "f", "d"]
-    assert all(p.quadrante == ESTRELA for p in estrelas.pontos)
-    assert all(
-        p.produtos is None and p.trilha is None and p.subtitulo_aberto is None
-        for p in estrelas.pontos
-    )
-    assert all(p.rotular and not p.apagado for p in estrelas.pontos)
-    assert estrelas.trilha == "3 produtos Estrela"
-    assert estrelas.subtitulo == "Só os produtos Estrela, 12 meses. Toque no quadrante para voltar."
-    # a nota só com um produto sem estoque entre os mostrados
-    assert estrelas.nota == "1 produto sem estoque hoje fica na borda direita, como giro alto."
-    abacaxis, _ = _bcg(lista, classe=ABACAXI)
-    assert ([p.id for p in abacaxis.pontos], abacaxis.trilha) == (["b", "c"], "2 produtos Abacaxi")
-    assert abacaxis.nota is None
-    vacas, _ = _bcg(lista, classe=VACA)
-    assert (vacas.pontos, vacas.trilha) == ([], "0 produtos Vaca leiteira")
+def test_classe_mostra_so_as_familias_dela() -> None:
+    estrelas, acoes = _bcg(CARTEIRA, classe=ESTRELA)
+    assert [p.nome for p in estrelas.pontos] == ["Nobres"]
+    assert all(p.rotular for p in estrelas.pontos)
+    assert estrelas.trilha == "1 família Estrela"
+    assert estrelas.subtitulo == "Só as famílias Estrela, 12 meses. Toque no quadrante para voltar."
+    vacas, _ = _bcg(CARTEIRA, secoes=("BOVINOS",), classe=VACA)
+    assert (vacas.pontos, vacas.trilha) == ([], "0 famílias Vaca leiteira")
     # o "O que fazer" só marca a classe
     assert [i.selecionado for i in acoes.itens] == [True, False, False, False]
 
 
-def test_classe_rotula_so_os_8_maiores() -> None:
-    lista = [_p(f"{i:02}", 100 - i, 40, 6, familia=f"F{i % 3}") for i in range(12)]
-    lista += [_p(f"x{i}", 10, 10, 1) for i in range(12)]
+def test_classe_rotula_so_as_8_maiores() -> None:
+    lista = [_p(f"{i:02}", 1000 - i, 60, 500, familia=f"F{i}") for i in range(12)]
+    lista += [_p(f"x{i}", 10, 10, 10, familia=f"X{i}") for i in range(12)]
     estrelas, _ = _bcg(lista, classe=ESTRELA)
-    assert len(estrelas.pontos) > 8
+    assert len(estrelas.pontos) == 12
     assert [p.rotular for p in estrelas.pontos].count(True) == 8
     assert all(p.rotular for p in estrelas.pontos[:8])
 
 
-def test_classe_com_secao() -> None:
-    abacaxis, _ = _bcg(CARTEIRA, secoes=("BOVINOS",), classe=ABACAXI)
-    assert (abacaxis.pontos, abacaxis.trilha) == ([], "0 produtos Abacaxi")
-    vacas, _ = _bcg(CARTEIRA, secoes=("AVES",), classe=VACA)
-    assert [p.id for p in vacas.pontos] == ["3"]
-
-
-def test_sem_estoque_fica_na_borda_direita_com_nota() -> None:
-    lista = [*CARTEIRA, _p("5", 350, 35, None, familia="Nobres")]
-    bcg, _ = _bcg(lista)
-    produto = next(p for f in bcg.pontos for p in (f.produtos or []) if p.id == "5")
-    maior = max(p.x for f in bcg.pontos for p in (f.produtos or []) if p.id != "5")
-    assert produto.x > maior
-    assert produto.dica[3].valor == "sem estoque hoje"
-    assert bcg.nota == "1 produto sem estoque hoje fica na borda direita, como giro alto."
-    # a seção sem o produto sem estoque: sem a nota
-    aves, _ = _bcg(lista, secoes=("AVES",))
-    assert aves.nota is None
-
-
-def test_acoes_respeitam_a_secao_e_ignoram_a_classe() -> None:
+def test_acoes_contam_as_familias_respeitam_a_secao_e_ignoram_a_classe() -> None:
     _, acoes = _bcg(CARTEIRA, classe=VACA)
     assert (acoes.tipo, acoes.largura) == ("acoes-bcg", 4)
     por_quad = {i.quadrante: i for i in acoes.itens}
     assert list(por_quad) == [ESTRELA, VACA, INTERROGACAO, ABACAXI]
     assert [i.selecionado for i in acoes.itens] == [False, True, False, False]
     assert por_quad[ESTRELA].acao == "Repor e não deixar faltar."
-    # o produto 1 (Estrela) cobre 30,4 ÷ 6 ≈ 5 dias, abaixo da metade de 12
-    assert por_quad[ESTRELA].nota == "1 abaixo do mínimo"
+    assert por_quad[ESTRELA].numeros[0].rotulo == "Famílias"
+    assert por_quad[ESTRELA].numeros[0].valor.valor == 1  # type: ignore[union-attr]
+    # o produto 1 (Estrela) cobre 5 dias, abaixo dos 10 ideais
+    assert por_quad[ESTRELA].nota == "1 produto abaixo do ideal"
     assert por_quad[ESTRELA].numeros[2].status == "critico"
     # o alerta vira o sinal do cartão; padrão M3.8: cabeçalho e explicação
     assert (acoes.status, acoes.cabecalho, bool(acoes.explicacao)) == ("critico", "vgx", True)
-    # vaca: 250 de 1000 faturados (os quatro somam 1000; 27 + 26 + 25 = 78%: todos são A)
-    assert por_quad[VACA].nota == "25% do faturamento"
-    assert por_quad[INTERROGACAO].nota == "26% do faturamento"
-    assert por_quad[ABACAXI].nota.endswith("% do estoque")
+    # vaca: 470 de 1.150 mil faturados; interrogação, 100
+    assert por_quad[VACA].nota == "41% do faturamento"
+    assert por_quad[INTERROGACAO].nota == "9% do faturamento"
+    assert por_quad[ABACAXI].nota == "7% do estoque"
+    assert por_quad[ABACAXI].numeros[2].status is None
 
     _, so_aves = _bcg(CARTEIRA, secoes=("AVES",))
     por_quad = {i.quadrante: i for i in so_aves.itens}
-    assert por_quad[ESTRELA].numeros[0].valor.valor == 0  # type: ignore[union-attr]
-    assert por_quad[ESTRELA].nota == "nenhum abaixo do mínimo"
+    # o produto 2, da família Nobres, está na seção Aves e no ideal
+    assert por_quad[ESTRELA].nota == "nenhum produto abaixo do ideal"
     assert por_quad[ESTRELA].numeros[2].status is None
-    # na seção Aves, a vaca faz 250 de 470
-    assert por_quad[VACA].nota == "53% do faturamento"
+    # na seção Aves, a vaca faz 470 de 730 mil
+    assert por_quad[VACA].nota == "64% do faturamento"
 
 
 def test_alerta_do_abacaxi_acima_de_20_por_cento_do_estoque() -> None:
-    _, acoes = _bcg(CARTEIRA, secoes=("AVES",))
+    _, acoes = _bcg(CARTEIRA, secoes=("BOVINOS",))
     abacaxi = next(i for i in acoes.itens if i.quadrante == ABACAXI)
-    # Aves: estoque do abacaxi (176 ÷ 12 ÷ 1) contra o da vaca (200 ÷ 12 ÷ 6)
-    assert abacaxi.nota == "84% do estoque"
+    # Bovinos: o estoque do 6 (20 dias de 45 mil ÷ 312) contra o do 1 (5 dias de 162 mil ÷ 312)
+    assert abacaxi.nota == "53% do estoque"
     assert abacaxi.numeros[2].status == "critico"
 
 
 def test_sem_venda_nenhum_cartao() -> None:
-    assert montar_bcg([_p("1", 0, 30, 2)], None, None) is None
+    assert montar_bcg([_p("1", 0, 30, 0)], None, None) is None
 
 
 def test_dias_ideais_do_parametro() -> None:
-    assert dias_ideais(None) == (D(30), {})
+    # o padrão é o do estoque mínimo do BI da PJ
+    assert dias_ideais(None) == (D(10), {})
     assert dias_ideais({"padrao": 12, "secoes": {"Aves ": 8}}) == (D(12), {"aves": D(8)})
     # inválido: o padrão
-    assert dias_ideais({"padrao": "muitos"}) == (D(30), {})
+    assert dias_ideais({"padrao": "muitos"}) == (D(10), {})
 
 
 def test_frescor_e_janela() -> None:
@@ -331,8 +309,11 @@ def test_demo_bate_com_a_regra() -> None:
     original = json.loads((paineis.DEMO / "estoque.json").read_text("utf-8"))
     assert estoque_demo.como_json(estoque_demo.payload()) == original
     bcg = original["cartoes"][0]
-    assert bcg["trilha"] == "15 famílias · 38 principais produtos · clique numa bolha para abrir"
-    assert (bcg["corteX"]["rotulo"], bcg["corteY"]["rotulo"]) == ("mediana 4,2×", "mediana 33%")
+    assert bcg["trilha"] == "16 famílias vendidas em 12 meses"
+    assert (bcg["corteX"]["rotulo"], bcg["corteY"]["rotulo"]) == (
+        "média 26.189 por mês",
+        "média R$ 7,00",
+    )
 
 
 # ---------- a rota ----------
@@ -451,7 +432,7 @@ def test_rota_monta_a_bcg_com_os_filtros_e_o_frescor(client: TestClient) -> None
     ] == [
         ("Valor em estoque", "vgx"),
         ("Acima do ideal", "vgx"),
-        ("Abaixo do mínimo", "vgx"),
+        ("Abaixo do ideal", "vgx"),
         ("Cobertura média", "vgx"),
     ]
     assert all(c.cabecalho == "vgx" for c in corpo.cartoes)

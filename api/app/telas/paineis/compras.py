@@ -24,8 +24,11 @@ REGRAS PROVISÓRIAS (do mockup M3.2.0, pacote 03; confirmar com a LANN, ver TODO
   fornecedor + o horizonte), menos o estoque de hoje e o em trânsito, nunca abaixo de zero.
   Entrega: parâmetro `compras.dias_entrega` (`{"padrao": 2, "fornecedores": {"<código>":
   3}}`; sem ele, 2 dias): o DW não tem a data de recebimento.
-- **Mínimo:** a venda por dia (sem a simulação) × metade dos dias ideais da seção (os do
-  Estoque). **Dias de venda:** estoque ÷ venda por dia. Zerado: sem estoque.
+- **Mínimo** (BI da PJ: [Estoque Mínimo2], decisão do usuário em 15/12/2026): o ideal do
+  Estoque, a venda por dia dos últimos 60 dias (÷ os dias de segunda a sábado) × os dias
+  ideais (10). **Dias de venda** (BI: dias_de_venda): estoque ÷ a mesma venda por dia; sem
+  venda nos 60 dias, pela venda por dia dos 3 meses. Abaixo do mínimo: estoque menor que o
+  mínimo. Zerado: sem estoque. A sugestão continua com a venda dos 3 meses.
 - **Em trânsito:** as linhas de compra sem recebimento, emitidas nos últimos 60 dias. Sem o
   papel recebimento, sem trânsito (e sem o KPI).
 - **Fornecedor principal** de um produto: o de maior compra dele em 12 meses. **Prazo** de um
@@ -352,14 +355,19 @@ class Sugestao:
 
     @property
     def dias_minimo(self) -> Decimal:
-        return self.p.dias_ideais / 2
+        return self.p.dias_ideais
 
     @property
     def minimo(self) -> Decimal:
-        return self.venda_dia * self.dias_minimo
+        """O ideal do Estoque (o estoque mínimo do BI da PJ)."""
+        return self.p.ideal
 
     @property
     def cobertura(self) -> Decimal:
+        """Dias de venda pela venda dos 60 dias do Estoque; sem ela, pela dos 3 meses."""
+        c = self.p.cobertura
+        if c is not None:
+            return c
         return self.p.estoque / self.venda_dia if self.venda_dia > 0 else ZERO
 
     @property
@@ -368,7 +376,7 @@ class Sugestao:
 
     @property
     def abaixo(self) -> bool:
-        return self.zerado or self.cobertura < self.dias_minimo
+        return self.zerado or self.p.abaixo_do_ideal
 
     @property
     def vencimento(self) -> date:
@@ -382,13 +390,8 @@ class Sugestao:
 
 
 def quadrantes(produtos: Sequence[estoque.Produto]) -> dict[str, IdQuadranteBcg]:
-    """A Classe BCG de cada produto, como no Estoque (fora dos principais, Abacaxi)."""
-    todos = [p for p in produtos if estoque.conta(p)]
-    principais = estoque.principais(todos)
-    if not principais:
-        return {}
-    m = estoque.medianas(principais)
-    return {p.codigo: estoque.quadrante(p.giro, p.margem, m) for p in principais}
+    """A Classe BCG de cada produto, como no Estoque (a da família dele)."""
+    return estoque.classes([p for p in produtos if estoque.conta(p)])
 
 
 def sugestoes(d: DadosCompras, horizonte: int, fator: Decimal) -> list[Sugestao]:
@@ -715,7 +718,8 @@ def lista_sugestao(
             "conta é a venda média por dia dos últimos 3 meses, a preço de custo, vezes os dias "
             f"até o pedido chegar mais os {horizonte} dias do horizonte, menos o estoque e o "
             "que já está a caminho. Embaixo do nome vem o motivo: abaixo do mínimo é o estoque "
-            "que dura menos que metade dos dias ideais da seção; zerado, com o fundo vermelho, "
+            "que dura menos que os dias ideais da seção, pela venda média dos últimos 60 dias "
+            "(o estoque mínimo do Power BI da PJ); zerado, com o fundo vermelho, "
             "é para comprar já. O sinal no canto e o aviso em cima dizem se os pagamentos "
             "desses pedidos cabem no caixa (azul), apertam (laranja) ou furam o caixa mínimo "
             "(vermelho)."

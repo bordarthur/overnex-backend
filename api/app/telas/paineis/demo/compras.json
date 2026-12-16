@@ -199,7 +199,7 @@
       "cabecalho": "vgx",
       "titulo": "Sugestão de compra",
       "subtitulo": "Para cobrir a entrega e os próximos 15 dias, já sem o estoque e o trânsito",
-      "explicacao": "Pense na lista do mercado de casa: você anota o que precisa para durar até a próxima compra, sem contar o que ainda tem na despensa. Para cada produto, a conta é a venda média por dia dos últimos 3 meses, a preço de custo, vezes os dias até o pedido chegar mais os 15 dias do horizonte, menos o estoque e o que já está a caminho. Embaixo do nome vem o motivo: abaixo do mínimo é o estoque que dura menos que metade dos dias ideais da seção; zerado, com o fundo vermelho, é para comprar já. O sinal no canto e o aviso em cima dizem se os pagamentos desses pedidos cabem no caixa (azul), apertam (laranja) ou furam o caixa mínimo (vermelho).",
+      "explicacao": "Pense na lista do mercado de casa: você anota o que precisa para durar até a próxima compra, sem contar o que ainda tem na despensa. Para cada produto, a conta é a venda média por dia dos últimos 3 meses, a preço de custo, vezes os dias até o pedido chegar mais os 15 dias do horizonte, menos o estoque e o que já está a caminho. Embaixo do nome vem o motivo: abaixo do mínimo é o estoque que dura menos que os dias ideais da seção, pela venda média dos últimos 60 dias (o estoque mínimo do Power BI da PJ); zerado, com o fundo vermelho, é para comprar já. O sinal no canto e o aviso em cima dizem se os pagamentos desses pedidos cabem no caixa (azul), apertam (laranja) ou furam o caixa mínimo (vermelho).",
       "resumo": {
         "valor": {
           "valor": 611000,

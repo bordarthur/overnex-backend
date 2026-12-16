@@ -12,9 +12,10 @@ from app.farol.parametro import PADROES, Parametro
 from app.telas.plano import Plano
 from app.telas.visao_geral import resultado
 from app.telas.visao_geral.contra_referencia import Mensal, Razao
+from app.telas.visao_geral.contrato import KpiVg
 from app.telas.visao_geral.relativo import Serie, indicador_relativo
 from app.telas.visao_geral.resultado import (
-    DESPESAS_FIXAS_RECEITA,
+    DESPESAS_VARIAVEIS_RECEITA,
     MARGEM_EBITDA,
     Operacao,
     cenario_do_orcamento,
@@ -24,19 +25,24 @@ from app.telas.visao_geral.resultado import (
     kpis_resultado,
     medidas_da_dre,
     orcado_das_linhas,
+    ordenar_cenarios,
+    rotulo_cenario,
     somar_orcado,
 )
 
 D = Decimal
 SET = date(2026, 9, 1)
 EBITDA = Razao("ebitda", "receita_liquida")
-FIXAS = Razao("despesas_fixas", "receita_liquida")
+VARIAVEIS = Razao("despesas_variaveis", "receita_liquida")
 
 
-def _dre(ebitda: str, fixas: str = "200", receita: str = "1000", mc: str = "300") -> dict[str, D]:
+def _dre(
+    ebitda: str, fixas: str = "200", receita: str = "1000", mc: str = "300", variaveis: str = "50"
+) -> dict[str, D]:
     return {
         "receita_liquida": D(receita),
         "margem_contribuicao": D(mc),
+        "despesas_variaveis": D(variaveis),
         "despesas_fixas": D(fixas),
         "folha": D(100),
         "ebitda": D(ebitda),
@@ -66,8 +72,10 @@ def test_dre_pelo_grupo_com_despesa_negativa_ou_positiva() -> None:
     for grupos in (negativas, positivas):
         m = medidas_da_dre(grupos, D(-120))
         assert m == {
+            "receita_bruta": D(1000),
             "receita_liquida": D(950),
             "margem_contribuicao": D(300),
+            "despesas_variaveis": D(50),
             "despesas_fixas": D(200),
             "folha": D(120),
             "ebitda": D(100),
@@ -204,18 +212,43 @@ def test_sem_receita_bruta_nao_ha_dre() -> None:
     assert medidas_da_dre({"140": D(-200)}, D(0)) is None
 
 
-def test_cenario_base_ou_o_unico() -> None:
+def test_cenario_padrao_pela_ordem_base_orcado_meta_sem_cadastro() -> None:
     assert cenario_do_orcamento(["Meta", " BASE "]) == "base"
     assert cenario_do_orcamento(["Realista", "realista "]) == "realista"
-    assert cenario_do_orcamento(["Meta", "Otimista"]) is None
+    # sem "Base": "Orçado", depois "Meta", depois o primeiro em ordem alfabética
+    assert cenario_do_orcamento(["Meta", "Orçado", "Otimista"]) == "orçado"
+    assert cenario_do_orcamento(["Meta", "Otimista"]) == "meta"
+    assert cenario_do_orcamento(["Pessimista", "Otimista"]) == "otimista"
+    # sem cenário nomeado: None (o orçado soma tudo)
+    assert cenario_do_orcamento(["", "  "]) is None
+
+
+def test_cenarios_na_ordem_base_orcado_meta_com_acento() -> None:
+    assert ordenar_cenarios(["meta", "orcado", "base"]) == ["base", "orcado", "meta"]
+    assert ordenar_cenarios(["otimista", "meta", "orçado", "base"]) == [
+        "base",
+        "orçado",
+        "meta",
+        "otimista",
+    ]
+    assert [rotulo_cenario(c) for c in ("base", "orcado", "orçado", "meta", "super meta")] == [
+        "Base",
+        "Orçado",
+        "Orçado",
+        "Meta",
+        "Super meta",
+    ]
+    # o parâmetro com acento acha o cenário gravado sem ele (e o contrário)
+    assert cenario_do_orcamento(["Base", "Orcado", "Meta"], "Orçado") == "orcado"
+    assert cenario_do_orcamento(["base", "orçado"], "orcado") == "orçado"
 
 
 def test_cenario_escolhido_por_parametro() -> None:
     cenarios = ["Conservador", "Meta", "Super Meta", "Base"]
     # o parâmetro vence o "Base"
     assert cenario_do_orcamento(cenarios, " meta ") == "meta"
-    # cenário que não existe no orçamento: sem orçado
-    assert cenario_do_orcamento(cenarios, "Otimista") is None
+    # cenário que não existe no orçamento: o padrão
+    assert cenario_do_orcamento(cenarios, "Otimista") == "base"
 
 
 def test_margem_ebitda_contra_o_orcado() -> None:
@@ -238,7 +271,16 @@ def test_margem_ebitda_contra_o_orcado() -> None:
     assert (mes.delta.valor, mes.delta.unidade) == (D("-2.2"), "pp")
     assert mes.delta_ruim
     assert mes.referencia == "contra 10,0% orçado"
-    assert (ind.gauge.min, ind.gauge.max, ind.gauge.meta) == (D(5), D(12), D(10))
+    # o arco simétrico em torno do orçado (10%): 5 a 15, com as 4 faixas; do lado bom,
+    # atenção só na ponta (15 − meia largura da atenção, 1 p.p.)
+    assert (ind.gauge.min, ind.gauge.max, ind.gauge.meta) == (D(5), D(15), D(10))
+    assert [(f.de, f.ate, f.status) for f in ind.gauge.faixas] == [
+        (D(5), D("7.5"), "critico"),
+        (D("7.5"), D("9.5"), "atencao"),
+        (D("9.5"), D(14), "saudavel"),
+        (D(14), D(15), "atencao"),
+    ]
+    # o fundo do minigráfico continua até o limite antigo (+2 p.p.)
     assert ind.tendencia.faixa == (D("9.5"), D(12))
     # ano: (6 × 100 + 78) / 7.000 = 9,69%, contra 10% orçado
     assert ind.periodos.ano.status == "saudavel"
@@ -246,19 +288,62 @@ def test_margem_ebitda_contra_o_orcado() -> None:
 
 
 def test_sem_orcado_compara_com_a_media_dos_meses_anteriores() -> None:
-    real = {date(2026, 7, 1): _dre("100", fixas="200"), SET: _dre("100", fixas="210")}
-    real[date(2026, 8, 1)] = _dre("100", fixas="200")
+    real = {date(2026, 7, 1): _dre("100", variaveis="50"), SET: _dre("100", variaveis="60")}
+    real[date(2026, 8, 1)] = _dre("100", variaveis="50")
 
     ind = indicador_relativo(
-        DESPESAS_FIXAS_RECEITA, SET, Serie(real, FIXAS, D(100)), None, PADROES["despesas_fixas"]
+        DESPESAS_VARIAVEIS_RECEITA,
+        SET,
+        Serie(real, VARIAVEIS, D(100)),
+        None,
+        PADROES["despesas_variaveis"],
     )
 
     assert ind is not None
+    assert (ind.id, ind.nome) == ("despesas-variaveis", "Despesas variáveis")
+    assert ind.explicacao is not None
+    assert "comissões" in ind.explicacao
     mes = ind.periodos.mes
-    assert mes.valor.valor == D(21)
+    assert mes.valor.valor == D(6)
     assert mes.status == "critico"  # +1 p.p., acima de +0,6
     assert mes.delta_ruim
-    assert mes.referencia == "da receita líquida, contra a média de 2 meses (jul a ago): 20,0%"
+    assert mes.referencia == "da receita líquida, contra a média de 2 meses (jul a ago): 5,0%"
+
+
+def test_despesas_variaveis_muito_abaixo_da_referencia_pedem_atencao() -> None:
+    # arco de 2,4 a 7,6 em torno de 5,0%; atenção abaixo de 2,7% (2,6 − 0,3 p.p. da meta)
+    real = {date(2026, 7, 1): _dre("100"), date(2026, 8, 1): _dre("100")}
+    real[SET] = _dre("100", variaveis="42")
+    ind = indicador_relativo(
+        DESPESAS_VARIAVEIS_RECEITA,
+        SET,
+        Serie(real, VARIAVEIS, D(100)),
+        None,
+        PADROES["despesas_variaveis"],
+    )
+    assert ind is not None
+    assert ind.periodos.mes.status == "saudavel"  # 4,2%: 0,8 p.p. abaixo, ainda saudável
+
+    real[SET] = _dre("100", variaveis="25")
+
+    ind = indicador_relativo(
+        DESPESAS_VARIAVEIS_RECEITA,
+        SET,
+        Serie(real, VARIAVEIS, D(100)),
+        None,
+        PADROES["despesas_variaveis"],
+    )
+
+    assert ind is not None
+    assert ind.periodos.mes.status == "atencao"
+    assert not ind.periodos.mes.delta_ruim
+    assert [(f.de, f.ate, f.status) for f in ind.gauge.faixas] == [
+        (D("2.4"), D("2.7"), "atencao"),
+        (D("2.7"), D(5), "saudavel"),
+        (D(5), D("5.6"), "atencao"),
+        (D("5.6"), D("7.6"), "critico"),
+    ]
+    assert ind.tendencia.faixa == (D("4.4"), D(5))
 
 
 def test_um_mes_so_nao_tem_indicador() -> None:
@@ -296,9 +381,25 @@ def test_kpis_sem_orcado_e_sem_margem_de_contribuicao() -> None:
 
     kpis = kpis_resultado(SET, real, {}, None)
 
-    # sem margem de contribuição positiva não existe ponto de equilíbrio
-    assert [k.rotulo for k in kpis] == ["EBITDA de setembro", "Lucro líquido de setembro"]
+    # sem margem de contribuição positiva não existe ponto de equilíbrio: o aviso no lugar
+    assert [k.rotulo for k in kpis] == [
+        "EBITDA de setembro",
+        "Lucro líquido de setembro",
+        "Ponto de equilíbrio",
+        "Margem de segurança",
+    ]
     assert kpis[0].contexto == "mês anterior: -R$ 50"
+    ponto, seguranca = kpis[2], kpis[3]
+    assert isinstance(ponto, KpiVg)
+    assert isinstance(seguranca, KpiVg)
+    assert (ponto.valor, ponto.curto, ponto.status) == (
+        "Não há",
+        "margem de contribuição negativa",
+        "critico",
+    )
+    assert seguranca.explicacao == (
+        "A margem de contribuição de setembro foi negativa: não há ponto de equilíbrio."
+    )
 
 
 # ---------- leitura numa ida: realizado e orçado de `consultas` ----------
@@ -329,13 +430,18 @@ def test_orcado_no_cenario_base_no_escolhido_ou_em_tudo_sem_nome() -> None:
     assert sem_nome[SET]["folha"] == D(300)
 
 
-def test_orcado_com_varios_cenarios_e_nenhum_escolhido_fica_vazio(
+def test_orcado_com_varios_cenarios_sem_base_e_sem_cadastro_usa_a_ordem(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     linhas = [*_orcamento("meta", "1000", "-300"), *_orcamento("otimista", "1200", "-250")]
 
-    assert orcado_das_linhas(linhas, None, Plano(), _nada_fora, uuid4()) == {}
-    assert "sem cenário escolhido" in caplog.text
+    # sem parâmetro: "meta" (vem antes dos outros), sem aviso
+    assert orcado_das_linhas(linhas, None, Plano(), _nada_fora, uuid4())[SET]["ebitda"] == D(700)
+    assert caplog.text == ""
+    # parâmetro com cenário que o orçamento não tem: o padrão, com aviso
+    orcado = orcado_das_linhas(linhas, "Base", Plano(), _nada_fora, uuid4())
+    assert orcado[SET]["ebitda"] == D(700)
+    assert "sem o cenário 'Base'" in caplog.text
 
 
 def test_orcado_com_valor_nulo_mantem_o_mes() -> None:

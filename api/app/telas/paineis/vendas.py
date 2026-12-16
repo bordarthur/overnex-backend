@@ -680,7 +680,8 @@ class Calculo:
         uteis = uteis_do_mes(mes, self.util)
         fim = ultimo_dia_do_mes(mes)
         if corridos:
-            ponto = min(mes.replace(day=self.mp.ultimo_dia.day), fim)
+            # o dia 29 a 31 cai no último dia do mês mais curto (antes, o replace dava erro)
+            ponto = mes.replace(day=min(self.mp.ultimo_dia.day, fim.day))
         else:
             n = self.mp.du_passados
             if not n or len(uteis) < n:

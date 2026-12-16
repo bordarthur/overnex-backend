@@ -574,3 +574,22 @@ def test_nomes_demo(client: TestClient, estado: dict[str, Any]) -> None:
     # o demo também exige o perfil
     estado["perfis"] = {str(CLIENTE): False}
     assert client.get(NOMES).status_code == 403
+
+
+# ---------- listas em páginas (o resto em test_paineis_carteira.py) ----------
+
+
+@pytest.mark.parametrize(
+    "caminho",
+    [
+        "/api/telas/carteira/cartoes/sem-comprar/linhas",
+        "/api/telas/vendas/cartoes/clientes-segmento/linhas",
+        "/api/telas/nenhuma/cartoes/clientes-segmento/linhas",
+    ],
+)
+def test_linhas_de_lista_sem_paginas_404(
+    client: TestClient, estado: dict[str, Any], caminho: str
+) -> None:
+    r = client.get(caminho)
+    assert r.status_code == 404
+    assert r.json() == {"detail": "Esta lista não tem páginas."}

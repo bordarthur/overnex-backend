@@ -17,10 +17,11 @@ from decimal import Decimal
 
 from app.telas.moldura import Cliente
 from app.telas.paineis.contrato import PainelPayload
-from app.telas.paineis.estoque import Produto, montar_conteudo
+from app.telas.paineis.estoque import DIAS_JANELA_VENDA, Produto, dias_de_venda, montar_conteudo
 from app.telas.paineis.router import DEMO
 
-# dias ideais de estoque da demo (frigorífico: carne gira rápido); o mínimo é a metade
+# dias ideais de estoque da demo (o parâmetro da Distribuidora Overnex; o padrão do BI da PJ
+# é 10)
 DIAS_IDEAIS = Decimal(12)
 # o dia da carga da demo
 DATA = date(2026, 10, 12)
@@ -86,6 +87,18 @@ CUSTO_KG: dict[str, Decimal] = {
     "SUÍNOS": Decimal(18),
     "AVES": Decimal(11),
 }
+# custo da unidade na Mercearia
+CUSTO_UN = Decimal(8)
+
+
+def _quantidade(secao: str, custo: Decimal) -> Decimal:
+    """A quantidade vendida (kg ou unidade) de um custo vendido."""
+    return (custo / CUSTO_KG.get(secao, CUSTO_UN)).quantize(Decimal(1))
+
+
+def _venda_dia(custo_ano: Decimal) -> Decimal:
+    """Venda espalhada no ano: o custo dos 60 dias ÷ os dias de segunda a sábado deles."""
+    return custo_ano * DIAS_JANELA_VENDA / 365 / dias_de_venda(DATA)
 
 
 def _quilos(secao: str, estoque: Decimal) -> Decimal | None:
@@ -110,6 +123,8 @@ def _produto(
         dias_ideais=DIAS_IDEAIS,
         ultima_venda=DATA,
         quilos=_quilos(secao, estoque),
+        venda_dia=_venda_dia(custo),
+        quantidade=_quantidade(secao, custo),
     )
 
 
@@ -143,6 +158,8 @@ def produtos() -> list[Produto]:
                 dias_ideais=DIAS_IDEAIS,
                 ultima_venda=None if sem_venda is None else DATA - timedelta(days=sem_venda),
                 quilos=_quilos(secao, Decimal(estoque)),
+                # sem venda nos 60 dias
+                quantidade=Decimal(0) if sem_venda is None else _quantidade(secao, Decimal(6300)),
             )
         )
     return lista

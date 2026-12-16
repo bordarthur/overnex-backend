@@ -6,8 +6,10 @@ novos, a presença por cidade, a curva ABC de clientes e as devoluções por cli
 Análise cliente a cliente: só contam as vendas com o código do cliente (o aviso diz quanto
 pesam as outras). A montagem é a função pura `montar_conteudo`, sobre os dados de
 `ler_dados`. Filtro da tela: `retencao` (safra ou ativos), a chave do cartão da retenção.
-A escolha de segmento, a busca, os filtros e a ordenação das listas são do front, sobre as
-linhas que vieram.
+A lista dos clientes por segmento vem em páginas de 50 (`paginada`): a primeira no cartão
+e as outras, com a busca, os filtros (segmento e vendedor) e a ordem, pela rota de linhas
+(router.py, sobre `lista_segmentos_completa`). Nas outras listas, a busca, os filtros e a
+ordenação são do front, sobre as linhas que vieram.
 
 REGRAS PROVISÓRIAS (do mockup M3.2.0, pacote 01: regras D-01 a D-05, D-18, D-19 e D-22 da
 ficha 6.2 do manual M3.1; confirmar com a LANN, ver TODO.md):
@@ -36,8 +38,8 @@ ficha 6.2 do manual M3.1; confirmar com a LANN, ver TODO.md):
   âmbar; a partir de 3×, vermelho.
 - **Compra média por mês:** o comprado em 12 meses ÷ os meses em que o cliente comprou (da
   primeira à última compra dos 12 meses, de 1 a 12).
-- **Clientes por segmento:** até 200 linhas: as 10 de maior venda em 12 meses de cada
-  segmento e, até completar, as maiores do total; da maior para a menor.
+- **Clientes por segmento:** todos os clientes da análise, da maior venda em 12 meses para
+  a menor, 50 por página.
 - **Clientes sem comprar:** com ciclo, sem comprar há 2× o ciclo ou mais e ainda ativos;
   "Ligar hoje" a partir de 3×. Ligar hoje primeiro; dentro de cada um, a maior compra média.
 - **Vendedor:** o do cadastro do cliente; vazio, o da última venda.
@@ -144,6 +146,7 @@ from app.telas.paineis.contrato import (
     NomesEntraSai,
     OpcaoFiltro,
     OrdenacaoLista,
+    PaginadaLista,
     PillComRotulo,
     PontoEntraSai,
     QuadroRfv,
@@ -165,6 +168,7 @@ from app.telas.paineis.formato import (
     q,
     qtd,
 )
+from app.telas.paineis.paginas import com_primeira_pagina
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS, rotulo_eixo
 from app.telas.visao_geral.contrato import Trecho, Valor
 from app.telas.visao_geral.texto import moeda, numero
@@ -189,9 +193,8 @@ COLUNAS_DEVOLUCAO: Mapping[str, str] = {
 ZERO = Decimal(0)
 # régua da carteira ativa (regra D-02)
 DIAS_ATIVO = 90
-# lista dos clientes por segmento: no máximo, e de cada segmento no mínimo
-MAX_LINHAS = 200
-POR_SEGMENTO = 10
+# lista dos clientes por segmento: linhas por página
+POR_PAGINA = 50
 # linhas que o front mostra antes do "Mostrar mais"
 LIMITE_LISTA = 10
 # sem comprar: atenção a partir de 2× o ciclo, crítico a partir de 3×
@@ -670,22 +673,18 @@ def _filtros(*filtros: FiltroLista | None) -> list[FiltroLista] | None:
     return validos or None
 
 
-def escolher_linhas(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv]) -> list[Cliente]:
-    """As 10 de maior venda de cada segmento e, até 200, as maiores do total; da maior para
-    a menor."""
-    ordem = sorted(clientes, key=lambda c: (-c.valor, c.nome, c.codigo))
-    escolhidos: set[str] = set()
-    vistos: Counter[str] = Counter()
-    for c in ordem:
-        s = rfv[c.codigo].segmento
-        if vistos[s] < POR_SEGMENTO:
-            vistos[s] += 1
-            escolhidos.add(c.codigo)
-    for c in ordem:
-        if len(escolhidos) >= MAX_LINHAS:
-            break
-        escolhidos.add(c.codigo)
-    return [c for c in ordem if c.codigo in escolhidos]
+FILTRO_SEGMENTO = FiltroLista(
+    id="segmento",
+    rotulo="Segmento",
+    todos="Todos os segmentos",
+    # na ordem da matriz; o clique num quadro da Matriz RFV escolhe este filtro
+    opcoes=[OpcaoFiltro(id=s.id, rotulo=s.nome) for s in SEGMENTOS],
+)
+
+
+def ordem_da_lista(clientes: Sequence[Cliente]) -> list[Cliente]:
+    """Da maior venda em 12 meses para a menor (o empate pelo nome e pelo código)."""
+    return sorted(clientes, key=lambda c: (-c.valor, c.nome, c.codigo))
 
 
 def _celula_sem_comprar(c: Cliente, ref: date) -> Celula:
@@ -716,10 +715,13 @@ COLUNAS_SEGMENTO = [
 ]
 
 
-def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: date) -> CartaoLista:
+def lista_segmentos_completa(
+    clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: date
+) -> CartaoLista:
+    """A lista com todos os clientes da análise (a rota de linhas pagina esta); no painel vai
+    `lista_segmentos`, só com a primeira página."""
     linhas = []
-    escolhidos = escolher_linhas(clientes, rfv)
-    for c in escolhidos:
+    for c in ordem_da_lista(clientes):
         s = POR_ID[rfv[c.codigo].segmento]
         linhas.append(
             LinhaLista(
@@ -755,9 +757,9 @@ def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: da
         colunas=COLUNAS_SEGMENTO,
         linhas=linhas,
         ordenacao=OrdenacaoLista(coluna=2, direcao="desc"),
-        limite=LIMITE_LISTA,
+        paginada=PaginadaLista(por_pagina=POR_PAGINA),
         busca=BuscaLista(rotulo="Buscar cliente ou cidade"),
-        filtros=_filtros(_filtro_vendedor(escolhidos)),
+        filtros=_filtros(FILTRO_SEGMENTO, _filtro_vendedor(clientes)),
         rotulo_total="clientes",
         total=len(clientes),
         segmento=SegmentoLista(
@@ -767,6 +769,11 @@ def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: da
         ),
         vazio="Nenhum cliente com esses filtros.",
     )
+
+
+def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: date) -> CartaoLista:
+    """O cartão do painel: a primeira página, da maior venda para a menor."""
+    return com_primeira_pagina(lista_segmentos_completa(clientes, rfv, ref))
 
 
 def _doze_meses(ref: date) -> list[date]:
@@ -2083,6 +2090,19 @@ def ler_dados(ctx: ContextoConsolidado, ref: date) -> DadosCarteira | None:
         return None
     consultas, com_devolucoes = montadas
     return dados_das_linhas(ref, em_uma_ida(ctx.sessao.conn, consultas), com_devolucoes)
+
+
+def segmentos_completa(
+    ctx: ContextoConsolidado, escolhido: date | None, carga: UltimaCarga
+) -> CartaoLista | None:
+    """A lista inteira dos clientes por segmento, para a rota de linhas (com o mesmo `mes`
+    do painel). None sem vendas com o código do cliente."""
+    dados = ler_dados(ctx, referencia(escolhido, carga))
+    if dados is None or not dados.clientes:
+        return None
+    return lista_segmentos_completa(
+        dados.clientes, classificar(dados.clientes, dados.ref), dados.ref
+    )
 
 
 def montar(

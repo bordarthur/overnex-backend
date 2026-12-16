@@ -116,6 +116,8 @@ def leituras(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
     monkeypatch.setattr(equipe, "farol", lambda conn, c, indicador, ref: PADROES[indicador])
     monkeypatch.setattr(base, "feriados", _feriados)
     monkeypatch.setattr(clientes, "_parametro", lambda conn, ctx, chave, mes: None)
+    # o parâmetro dos códigos fora da equipe (os testes que o usam trocam)
+    monkeypatch.setattr(equipe, "_parametro", lambda conn, ctx, chave, data: chamadas.get(chave))
     return chamadas
 
 
@@ -525,6 +527,33 @@ def test_vendas_mes_fechado_sem_projecao(
     assert andamento["visoes"][0]["regua"]["trechos"][1]["rotulo"] == "Abaixo da meta"
     ritmo = next(c for c in corpo["cartoes"] if c["id"] == "ritmo")
     assert not any(d.get("futuro") for d in ritmo["dias"])
+
+
+def test_dias_corridos_no_dia_31_cai_no_fim_do_mes_mais_curto() -> None:
+    # última venda em 31/10: fevereiro e setembro param no último dia deles
+    dados = _dados_vendas()
+    mp = base.MesPainel(
+        mes=OUTUBRO,
+        ultimo_dia=date(2026, 10, 31),
+        fechado=False,
+        feriados=frozenset(),
+        du_mes=21,
+        du_passados=20,
+    )
+    c = vendas.Calculo(
+        mp=mp, atual=dados.meses[OUTUBRO], dados=dados, metas=_metas(), escolhidos=None
+    )
+
+    fevereiro = c.no_ponto(date(2026, 2, 1), True)
+    setembro = c.no_ponto(date(2026, 9, 1), True)
+    agosto = c.no_ponto(date(2026, 8, 1), True)
+    assert fevereiro is not None
+    assert fevereiro.ponto == date(2026, 2, 28)
+    assert fevereiro.dias_resto == 0
+    assert setembro is not None
+    assert setembro.ponto == date(2026, 9, 30)
+    assert agosto is not None
+    assert agosto.ponto == date(2026, 8, 31)
 
 
 def test_meta_do_dia_soma_a_meta_e_pesa_o_pos_feriado() -> None:

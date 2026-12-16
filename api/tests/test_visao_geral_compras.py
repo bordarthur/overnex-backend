@@ -78,9 +78,9 @@ def test_secao_com_o_mes_em_aberto() -> None:
     assert sug.linhas[0].produto == "Produto contrafile"
     assert sug.linhas[0].quantidade == "5.451 kg"
     assert sug.dias_ideal == 15
-    # mínimos diferentes (15 e 12 dias ideais): o de cada linha
+    # mínimos diferentes (15 e 12 dias ideais, o mínimo do BI): o de cada linha
     assert sug.dias_minimo is None
-    assert {ln.dias_minimo for ln in sug.linhas} >= {D("7.5"), D(6)}
+    assert {ln.dias_minimo for ln in sug.linhas} >= {D(15), D(12)}
     assert sug.resumo[1].texto == "itens a repor em 15 dias"
     assert sug.rotulo_link is not None
     assert sug.rotulo_link.startswith("Ver os ")
@@ -93,7 +93,7 @@ def test_minimo_comum_vai_no_bloco() -> None:
     assert s is not None
     _, sug = _blocos(s)
     assert sug is not None
-    assert sug.dias_minimo == 7
+    assert sug.dias_minimo == 14
     assert all(ln.dias_minimo is None for ln in sug.linhas)
 
 

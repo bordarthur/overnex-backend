@@ -12,7 +12,8 @@ plano gerencial (Id_Descritivo) em vez de só por grupo:
   mensal) e devoluções (f_devolucao_*). Faturado, custo e devoluções não têm Id_Descritivo:
   entram em 100.01 (Venda de produtos), 120.01 (CMV) e 110.02 (Devoluções de venda);
 - orçado: f_orcamento_* (menos o comercial e o de ticket), no cenário do filtro ou no padrão
-  da Visão geral (`orcamento.cenario` em cfg.parametro_cliente; sem ele, "Base" ou o único).
+  da Visão geral (`orcamento.cenario` em cfg.parametro_cliente, opcional; sem ele, o
+  primeiro na ordem Base, Orçado, Meta e os outros). O filtro lista os cenários do orçamento.
   Cada conta entra pelo valor absoluto da soma do mês (o DW não grava o sinal), na direção
   do fator dela no plano (uma redutora de custo abate o grupo);
 - plano de contas padrão da LANN (cfg.plano_conta, app/telas/plano.py): entram na DRE só as
@@ -131,6 +132,9 @@ from app.telas.visao_geral.resultado import (
     cenario_ou_aviso,
     consultas,
     fora_da_dre,
+    ordenar_cenarios,
+    rotulo_cenario,
+    sem_ponto_de_equilibrio,
     tabelas_agrupados,
     tabelas_lancamentos,
     taxa_inadimplencia,
@@ -1059,7 +1063,32 @@ def apoios(k: Calculo) -> list[ItemVgx]:
             )
         )
     pe = ponto_equilibrio(t)
-    if pe is not None:
+    if pe is None and rl > 0:
+        aviso = sem_ponto_de_equilibrio(t.margem_contribuicao, texto)
+        itens += [
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Ponto de equilíbrio",
+                valor="Não há",
+                curto=(
+                    "margem de contribuição negativa"
+                    if t.margem_contribuicao < 0
+                    else "margem de contribuição zero"
+                ),
+                explicacao=(
+                    f"{aviso} Os custos e as despesas variáveis passaram da receita líquida, "
+                    "e nenhum volume de vendas paga as despesas fixas com essa margem."
+                ),
+            ),
+            ItemVgx(
+                padrao="vgx",
+                rotulo="Margem de segurança",
+                valor="Não há",
+                curto="sem ponto de equilíbrio",
+                explicacao=aviso,
+            ),
+        ]
+    elif pe is not None:
         ponto, seguranca = pe
         if ponto <= rl:
             curto_ponto = f"{pct_texto(ponto / rl * CEM, 0)} da receita líquida"
@@ -1312,11 +1341,49 @@ def cartao_cascata(k: Calculo) -> CartaoGraficos | None:
     )
 
 
+def cartao_sem_equilibrio(k: Calculo) -> CartaoBarraPartes:
+    """O cartão do ponto de equilíbrio com margem de contribuição negativa ou zero: a
+    receita líquida inteira na barra e o aviso no texto, no lugar de sumir."""
+    t = k.t
+    rl = t.receita_liquida
+    variaveis = t.custos + t.g("130")
+    return CartaoBarraPartes(
+        id="ponto-equilibrio",
+        tipo="barra-partes",
+        largura=6,
+        titulo="Ponto de equilíbrio",
+        subtitulo="Quanto a empresa precisa vender para pagar todas as contas",
+        partes=[
+            ParteBarra(
+                rotulo=f"Receita líquida {moeda(rl)}",
+                proporcao=Decimal(1),
+                estilo="critico",
+                dica=f"Receita líquida · {moeda_cheia(rl)}",
+            )
+        ],
+        escala=EscalaPartes(inicio="0", fim=f"Receita líquida de {k.periodo.texto}: {moeda(rl)}"),
+        texto=[
+            Trecho(
+                texto=sem_ponto_de_equilibrio(t.margem_contribuicao, k.periodo.texto),
+                destaque=True,
+            ),
+            Trecho(
+                texto=(
+                    f" Os custos e as despesas variáveis ({moeda(variaveis)}) passaram da "
+                    f"receita líquida ({moeda(rl)}): com essa margem, nenhum volume de vendas "
+                    f"paga as despesas fixas de {moeda(t.despesas_fixas)}. Confira se alguma "
+                    "despesa foi lançada no grupo errado da DRE."
+                )
+            ),
+        ],
+    )
+
+
 def cartao_ponto_equilibrio(k: Calculo, f_seguranca: Farol) -> CartaoBarraPartes | None:
     t = k.t
     pe = ponto_equilibrio(t)
     if pe is None:
-        return None
+        return cartao_sem_equilibrio(k) if t.receita_liquida > 0 else None
     ponto, folga = pe
     rl = t.receita_liquida
     margem = t.margem_contribuicao / rl * CEM
@@ -1621,7 +1688,10 @@ def opcoes_cenario(cenarios: Sequence[str], padrao: str) -> Opcoes:
         filtro=FiltroPainel(
             id="cenario",
             rotulo="Orçamento",
-            opcoes=[OpcaoFiltro(id=slug(c), rotulo=c.capitalize()) for c in sorted(cenarios)],
+            opcoes=[
+                OpcaoFiltro(id=slug(c), rotulo=rotulo_cenario(c))
+                for c in ordenar_cenarios(cenarios)
+            ],
             padrao=slug(padrao),
         ),
         valores={slug(c): (c,) for c in cenarios},

@@ -631,6 +631,56 @@ def test_cenario_so_com_mais_de_um(leituras: dict[str, Any]) -> None:
         _montar({"cenario": "pessimista"})
 
 
+def test_cenarios_do_orcamento_no_filtro_sem_base_e_sem_cadastro(
+    leituras: dict[str, Any],
+) -> None:
+    # caso da PJ: vários cenários, nenhum "Base" e nada em orcamento.cenario
+    leituras["linhas"] = _linhas(cenarios=("otimista", "meta"))
+    c = _montar()
+    cenario = next(f for f in c.filtros if f.id == "cenario")
+    assert cenario.padrao == "meta"
+    assert [(o.id, o.rotulo) for o in cenario.opcoes] == [
+        ("meta", "Meta"),
+        ("otimista", "Otimista"),
+    ]
+    assert c.aviso is None
+    assert c.destaques[0].curto == "15,2% abaixo do orçado"
+    assert _montar({"cenario": "otimista"}).destaques[0].curto != c.destaques[0].curto
+
+
+def test_cenarios_na_ordem_base_orcado_meta(leituras: dict[str, Any]) -> None:
+    leituras["linhas"] = _linhas(cenarios=("meta", "orçado", "base"))
+    cenario = next(f for f in _montar().filtros if f.id == "cenario")
+    assert cenario.padrao == "base"
+    assert [(o.id, o.rotulo) for o in cenario.opcoes] == [
+        ("base", "Base"),
+        ("orcado", "Orçado"),
+        ("meta", "Meta"),
+    ]
+    assert _montar({"cenario": "orcado"}).destaques
+
+
+def test_margem_de_contribuicao_negativa_avisa_no_lugar_do_ponto(
+    leituras: dict[str, Any],
+) -> None:
+    # setembro: custo de 1.100 sobre receita líquida de 980
+    for r in leituras["linhas"]["vendas"]:
+        if r["mes"] == SETEMBRO and r["medida"] == "custo":
+            r["valor"] = D(1100)
+    c = _montar()
+
+    aviso = "A margem de contribuição de setembro foi negativa: não há ponto de equilíbrio."
+    apoios = {a.rotulo: a for a in c.apoios}
+    assert apoios["Ponto de equilíbrio"].valor == "Não há"
+    assert apoios["Ponto de equilíbrio"].curto == "margem de contribuição negativa"
+    assert apoios["Margem de segurança"].explicacao == aviso
+    cartao = _cartao(c, "ponto-equilibrio")
+    assert isinstance(cartao, CartaoBarraPartes)
+    assert cartao.texto is not None
+    assert cartao.texto[0].texto == aviso
+    assert [(p.proporcao, p.estilo) for p in cartao.partes] == [(1, "critico")]
+
+
 def test_filtro_desconhecido_422(leituras: dict[str, Any]) -> None:
     for pedidos in ({"visao": "trimestre"}, {"comparar": "ano-anterior"}):
         with pytest.raises(HTTPException) as erro:

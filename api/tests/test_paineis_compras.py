@@ -56,6 +56,7 @@ def _produto(
     faturado: int = 100_000,
     quilos: Decimal | None = None,
     dias: int = 15,
+    venda_dia: int = 0,
 ) -> Produto:
     return Produto(
         codigo=codigo,
@@ -68,6 +69,7 @@ def _produto(
         dias_ideais=D(dias),
         ultima_venda=REF,
         quilos=quilos,
+        venda_dia=D(venda_dia),
     )
 
 
@@ -75,9 +77,10 @@ def dados_ficticios() -> DadosCompras:
     """O Contrafilé e o Peito de frango do mockup, mais 12 fornecedores e 13 meses."""
     produtos = [
         # 29 mil a custo, vendido a peso: 726,8 kg a R$ 39,90
-        _produto("contrafile", 29_000, quilos=D("726.817")),
-        _produto("peito", 68_000, secao="AVES", dias=12),
-        _produto("queijo", 5_000, secao="LATICINIOS", faturado=20_000),
+        # a venda por dia do Estoque (60 dias) igual à dos 3 meses
+        _produto("contrafile", 29_000, quilos=D("726.817"), venda_dia=14_500),
+        _produto("peito", 68_000, secao="AVES", dias=12, venda_dia=14_170),
+        _produto("queijo", 5_000, secao="LATICINIOS", faturado=20_000, venda_dia=100),
     ]
     # custo vendido nos 92 dias da janela
     venda3 = {"contrafile": D(14_500) * 92, "peito": D(14_170) * 92, "queijo": D(100) * 92}
@@ -133,8 +136,8 @@ def test_sugestao_a_conta_do_mockup() -> None:
     # ≈ 5.451 kg a R$ 39,90 por kg (o preço sai do estoque: 29 mil ÷ 726,8 kg)
     assert contrafile.quilos is not None
     assert round(contrafile.quilos) == 5451
-    # mínimo: metade dos 15 dias ideais; 2 dias de venda: abaixo do mínimo
-    assert (contrafile.dias_minimo, contrafile.minimo) == (D("7.5"), 108_750)
+    # mínimo: o ideal do Estoque (o estoque mínimo do BI), 15 dias; 2 dias de venda: abaixo
+    assert (contrafile.dias_minimo, contrafile.minimo) == (D(15), 217_500)
     assert contrafile.cobertura == 2
     assert contrafile.abaixo
     # o pedido sai amanhã e vence no prazo do fornecedor principal (18 dias)
