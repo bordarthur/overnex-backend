@@ -82,6 +82,12 @@ Formato de cada entrada:
 - **Por quê:** pedido do usuário; o erro apareceu na leitura do código para documentar os painéis.
 - **Produção:** nada além do deploy da API.
 - **Testado / não testado:** o teste novo falha sem a correção e passa com ela; ruff, mypy e os 1.215 testes sem banco da API passaram. Não rodaram: os testes `db` e a tela com o front.
+## 14/12/2026 — Lançamentos agrupados da PJ com a coluna `Id_Descritivo`
+
+- **O que mudou:** script novo [pj_cortes_agrupados_id_descritivo.sql](../supabase/producao/pj_cortes_agrupados_id_descritivo.sql), para o SQL Editor: tira a chave `Id_Descritivo` do `de_para_colunas` da fonte `f_lancamentos_agrupados` da PJ, que passa a ler a coluna `Id_Descritivo` do arquivo direto (o nome do mart). A carga, o mart e a API não mudam.
+- **Por quê:** na carga 78 (14/12/2026), a fonte 26 falhou com "colunas faltando: ID Descritivo": o `dbo_f_lancamentos_agrupados.parquet` do DW voltou a trazer `Id_Descritivo`, e o de-para do [pj_cortes_dw_compartilhado.sql](../supabase/producao/pj_cortes_dw_compartilhado.sql) ainda pedia `ID Descritivo`. Até rodar o script, a DRE da PJ fica com os dados da última carga boa.
+- **Produção:** rodar o script no SQL Editor e depois a carga (ou esperar a do dia); a consulta do fim mostra a fonte `ok`.
+- **Testado / não testado:** o script passou no pglast. Não rodou contra um banco nem a carga.
 
 ## 14/12/2026 — `diario.yml` disparado pelo `pg_cron` do Supabase, com o `schedule` do GitHub de reserva
 
