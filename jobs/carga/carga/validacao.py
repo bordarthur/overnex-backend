@@ -34,13 +34,19 @@ def conferir_data_esperada(data_snapshot: date, data_esperada: date | None) -> N
 
 
 def conferir_snapshot_novo(
-    data_snapshot: date, ultima_ok: date | None, *, exigir_snapshot_novo: bool
+    data_snapshot: date, ultima_ok: date | None, hoje: date, *, exigir_snapshot_novo: bool
 ) -> None:
     """Com EXIGIR_SNAPSHOT_NOVO, o arquivo precisa ser mais novo que a última carga ok da fonte.
 
-    Arquivo que não foi renovado = o snapshot daquela tabela falhou hoje.
+    Arquivo que não foi renovado = o snapshot daquela tabela falhou hoje. A exceção é o
+    arquivo de `hoje` (dia de Fortaleza, de quem chama) já carregado: numa segunda rodada
+    agendada do mesmo dia (retomada de uma carga parcial), a fonte que já entrou carrega de
+    novo o mesmo arquivo, sem erro (a troca é idempotente). Antes, ela falhava e a rodada
+    terminava em erro com todas as fontes em dia (auditoria de 16/12/2026, OV-19).
     """
     if not exigir_snapshot_novo or ultima_ok is None:
+        return
+    if data_snapshot == ultima_ok == hoje:
         return
     if data_snapshot <= ultima_ok:
         raise ErroCarga(

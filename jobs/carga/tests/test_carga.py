@@ -7,6 +7,7 @@ import psycopg
 import pytest
 from pydantic import SecretStr
 
+from carga import arquivo
 from carga.config import Settings
 from carga.erros import BancoSemEspaco
 from carga.main import ResultadoCarga, executar
@@ -166,6 +167,21 @@ def test_exigir_snapshot_novo_com_mesma_data_falha(
     for status, data, _lidas, gravadas, mensagem in carga_fontes(admin, resultado).values():
         assert (status, data, gravadas) == ("erro", D, None)
         assert "não foi renovado" in str(mensagem)
+
+
+def test_exigir_snapshot_novo_retomada_no_mesmo_dia_passa(
+    settings: Settings, bucket: Bucket, admin: AdminConn, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OV-19: segunda rodada agendada no dia do arquivo (retomada) carrega de novo, sem erro."""
+    monkeypatch.setattr(arquivo, "hoje_em_fortaleza", lambda: D)
+    subir_os_dois(bucket)
+    assert executar(settings).status == "ok"
+    antes = (mart(admin, CLIENTE_A), mart(admin, CLIENTE_B))
+
+    resultado = executar(settings.model_copy(update={"exigir_snapshot_novo": True}))
+
+    assert resultado.status == "ok"
+    assert (mart(admin, CLIENTE_A), mart(admin, CLIENTE_B)) == antes
 
 
 def test_exigir_snapshot_novo_com_data_nova_passa(

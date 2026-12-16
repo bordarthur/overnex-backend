@@ -144,8 +144,6 @@ REPASSE_CRITICO = Decimal(55)
 REPASSE_ATENCAO = Decimal(90)
 # margem do mês até 2 p.p. abaixo da média: atenção; mais, crítico
 TOLERANCIA_MARGEM = Decimal(2)
-MOTIVOS = 6
-NA_TABELA_DEVOLUCOES = 10
 SEM_MOTIVO = "Sem motivo"
 SEM_SECAO = "Sem seção"
 TODAS = "todas"
@@ -1231,6 +1229,7 @@ def tabela_margem_alvo(d: DadosPreco, lista: Sequence[Item]) -> CartaoTabela | N
             ColunaTabela(rotulo="ou custo cai", ocultar_no_celular=True),
         ],
         linhas=linhas,
+        limite=LIMITE_LISTA,
         rodape=rodape,
     )
 
@@ -1244,12 +1243,8 @@ def cartao_motivos(d: DadosPreco, devolucoes: Sequence[Devolucao]) -> CartaoBarr
     for x in devolucoes:
         por[_motivo(x.motivo)] = por.get(_motivo(x.motivo), ZERO) + x.valor
     ordem = sorted(por.items(), key=lambda x: (-x[1], x[0]))
-    itens = [BarraHorizontal(rotulo=k, valor=q(v)) for k, v in ordem[:MOTIVOS]]
-    if len(ordem) > MOTIVOS:
-        resto = sum((v for _, v in ordem[MOTIVOS:]), ZERO)
-        itens.append(
-            BarraHorizontal(rotulo=f"Outros {len(ordem) - MOTIVOS} motivos", valor=q(resto))
-        )
+    # todos, do maior valor para o menor: o front mostra os `LIMITE_LISTA` primeiros
+    itens = [BarraHorizontal(rotulo=k, valor=q(v)) for k, v in ordem]
     total = sum(por.values(), ZERO)
     subtitulo = f"Últimos 3 meses · {moeda(total)} devolvidos"
     if d.total3 > 0:
@@ -1264,6 +1259,7 @@ def cartao_motivos(d: DadosPreco, devolucoes: Sequence[Devolucao]) -> CartaoBarr
         explicacao=EXPLICACAO_MOTIVOS,
         escala=Escala(unidade="brl"),
         itens=itens,
+        limite=LIMITE_LISTA,
     )
 
 
@@ -1280,11 +1276,14 @@ def tabela_devolucoes(
     for c in sorted(compras, key=lambda c: -c.valor):
         principal.setdefault(c.produto, d.nomes.get(c.fornecedor) or c.fornecedor)
     soma = {p: sum((x.valor for x in xs), ZERO) for p, xs in por.items()}
-    ordem = sorted(soma, key=lambda p: (-soma[p], p))[:NA_TABELA_DEVOLUCOES]
+    # todos, do maior valor devolvido para o menor; o status e o rodapé olham os
+    # `LIMITE_LISTA` primeiros, os que o front mostra antes do "Ver mais"
+    ordem = sorted(soma, key=lambda p: (-soma[p], p))
     linhas = []
     rodape: list[Trecho] | None = None
     piores: list[Status] = []
-    for p in ordem:
+    for i, p in enumerate(ordem):
+        visivel = i < LIMITE_LISTA
         xs = por[p]
         motivos: dict[str, Decimal] = {}
         for x in xs:
@@ -1294,7 +1293,7 @@ def tabela_devolucoes(
         parte = soma[p] / venda * CEM if venda > 0 else None
         quilos = sum((x.quantidade for x in xs), ZERO)
         tom = status_devolucao(parte) if parte is not None else None
-        if tom is not None:
+        if tom is not None and visivel:
             piores.append(tom)
         linhas.append(
             LinhaTabela(
@@ -1315,7 +1314,7 @@ def tabela_devolucoes(
                 ]
             )
         )
-        if rodape is None and parte is not None and parte >= DEVOLUCAO_ATENCAO:
+        if visivel and rodape is None and parte is not None and parte >= DEVOLUCAO_ATENCAO:
             rodape = [
                 Trecho(texto=f"{d.nome(p)} volta {pct_texto(parte)} do que vende.", destaque=True),
                 Trecho(texto=f" Principalmente por {motivo.lower()}: {moeda(soma[p])} em 3 meses."),
@@ -1339,6 +1338,7 @@ def tabela_devolucoes(
             ColunaTabela(rotulo="Fornecedor", alinhar="esquerda", ocultar_no_celular=True),
         ],
         linhas=linhas,
+        limite=LIMITE_LISTA,
         rodape=rodape,
     )
 

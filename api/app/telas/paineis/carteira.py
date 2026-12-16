@@ -6,8 +6,10 @@ novos, a presença por cidade, a curva ABC de clientes e as devoluções por cli
 Análise cliente a cliente: só contam as vendas com o código do cliente (o aviso diz quanto
 pesam as outras). A montagem é a função pura `montar_conteudo`, sobre os dados de
 `ler_dados`. Filtro da tela: `retencao` (safra ou ativos), a chave do cartão da retenção.
-A escolha de segmento, a busca, os filtros e a ordenação das listas são do front, sobre as
-linhas que vieram.
+A lista dos clientes por segmento vem em páginas de 50 (`paginada`): a primeira no cartão
+e as outras, com a busca, os filtros (segmento e vendedor) e a ordem, pela rota de linhas
+(router.py, sobre `lista_segmentos_completa`). Nas outras listas, a busca, os filtros e a
+ordenação são do front, sobre as linhas que vieram.
 
 REGRAS PROVISÓRIAS (do mockup M3.2.0, pacote 01: regras D-01 a D-05, D-18, D-19 e D-22 da
 ficha 6.2 do manual M3.1; confirmar com a LANN, ver TODO.md):
@@ -36,8 +38,8 @@ ficha 6.2 do manual M3.1; confirmar com a LANN, ver TODO.md):
   âmbar; a partir de 3×, vermelho.
 - **Compra média por mês:** o comprado em 12 meses ÷ os meses em que o cliente comprou (da
   primeira à última compra dos 12 meses, de 1 a 12).
-- **Clientes por segmento:** até 200 linhas: as 10 de maior venda em 12 meses de cada
-  segmento e, até completar, as maiores do total; da maior para a menor.
+- **Clientes por segmento:** todos os clientes da análise, da maior venda em 12 meses para
+  a menor, 50 por página.
 - **Clientes sem comprar:** com ciclo, sem comprar há 2× o ciclo ou mais e ainda ativos;
   "Ligar hoje" a partir de 3×. Ligar hoje primeiro; dentro de cada um, a maior compra média.
 - **Vendedor:** o do cadastro do cliente; vazio, o da última venda.
@@ -50,8 +52,10 @@ ficha 6.2 do manual M3.1; confirmar com a LANN, ver TODO.md):
   metade mais antiga das safras que chegaram ao M3 contra a mais recente.
 - **Presença por cidade:** participação de cada cidade (cadastro) nas vendas dos últimos 3
   meses e dos 3 anteriores; as 7 maiores e as outras juntas.
-- **Curva ABC:** A até 70% da venda de 12 meses (com o cliente que passa dos 70%), B até
-  90%, C o resto. "A cada N dias": a mediana dos ciclos da curva.
+- **Curva ABC (`cl-abc`, o padrão de toda curva ABC):** A até 70% da venda de 12 meses (com o
+  cliente que passa dos 70%), B até 90%, C o resto. "A cada N dias": a mediana dos ciclos da
+  curva. "Mudou": quem entrou e quem saiu de cada curva contra a curva dos 12 meses que
+  terminam 3 meses antes (só com a venda lida desde o começo dessa janela).
 - **Devoluções:** 3 meses, por cliente: devolvido, % das compras do cliente nos mesmos 3
   meses (âmbar a partir de 2%, vermelho a partir de 5%), documentos e o motivo de maior
   valor.
@@ -114,14 +118,12 @@ from app.telas.paineis.contrato import (
     BuscaLista,
     Cartao,
     CartaoBarrasHorizontais,
-    CartaoCurvaAbc,
     CartaoFaixas,
     CartaoGraficos,
     CartaoLista,
     CartaoRfv,
     CartaoTabela,
     Celula,
-    ClasseAbc,
     ColunaLista,
     ColunaTabela,
     EixosRfv,
@@ -139,11 +141,11 @@ from app.telas.paineis.contrato import (
     LinhaFaixa,
     LinhaLista,
     LinhaTabela,
-    Marcador,
     MarcaLegenda,
     NomesEntraSai,
     OpcaoFiltro,
     OrdenacaoLista,
+    PaginadaLista,
     PillComRotulo,
     PontoEntraSai,
     QuadroRfv,
@@ -151,6 +153,16 @@ from app.telas.paineis.contrato import (
     SegmentoLista,
     SegmentoRfv,
     SerieLinha,
+)
+from app.telas.paineis.contrato_clientes import (
+    BlocoAbc,
+    BlocosAbc,
+    CartaoClAbc,
+    ClasseAbcCl,
+    LinhaAbc,
+    MarcaPareto,
+    Pareto,
+    RotulosAbc,
 )
 from app.telas.paineis.formato import (
     CEM,
@@ -165,6 +177,8 @@ from app.telas.paineis.formato import (
     q,
     qtd,
 )
+from app.telas.paineis.paginas import com_primeira_pagina
+from app.telas.paineis.vendas import inteiros_que_somam_cem
 from app.telas.visao_geral.contra_referencia import MESES_CURTOS, rotulo_eixo
 from app.telas.visao_geral.contrato import Trecho, Valor
 from app.telas.visao_geral.texto import moeda, numero
@@ -189,9 +203,8 @@ COLUNAS_DEVOLUCAO: Mapping[str, str] = {
 ZERO = Decimal(0)
 # régua da carteira ativa (regra D-02)
 DIAS_ATIVO = 90
-# lista dos clientes por segmento: no máximo, e de cada segmento no mínimo
-MAX_LINHAS = 200
-POR_SEGMENTO = 10
+# lista dos clientes por segmento: linhas por página
+POR_PAGINA = 50
 # linhas que o front mostra antes do "Mostrar mais"
 LIMITE_LISTA = 10
 # sem comprar: atenção a partir de 2× o ciclo, crítico a partir de 3×
@@ -206,7 +219,6 @@ MAX_DEVOLUCOES = 200
 # curva ABC de clientes: limites da venda acumulada
 LIMITE_A = Decimal(70)
 LIMITE_B = Decimal(90)
-PONTOS_CURVA = (0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100)
 MESES_GRAFICO = 12
 # retenção: safras na tabela, idades (M1 a M8), a primeira idade dos ativos e a tolerância
 # (pontos abaixo da média das safras na mesma idade) do âmbar
@@ -214,7 +226,6 @@ SAFRAS = 8
 IDADES = 8
 IDADE_ATIVOS = 3
 TOLERANCIA_SAFRA = Decimal(4)
-CIDADES = 7
 # nome de item de legenda: até 22 caracteres, para não quebrar (padrão M3.8)
 MAX_LEGENDA = 22
 DIAS_MES = 30.4375
@@ -420,6 +431,8 @@ class DadosCarteira:
     total3: Decimal = ZERO
     # None: sem fonte de devoluções com cliente
     devolucoes: list[Devolucao] | None = None
+    # venda de 12 meses terminados 3 meses antes, por cliente (o "mudou" da curva ABC)
+    valor_antes: Mapping[str, Decimal] = field(default_factory=dict)
 
 
 # ---------- a regra ----------
@@ -670,22 +683,18 @@ def _filtros(*filtros: FiltroLista | None) -> list[FiltroLista] | None:
     return validos or None
 
 
-def escolher_linhas(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv]) -> list[Cliente]:
-    """As 10 de maior venda de cada segmento e, até 200, as maiores do total; da maior para
-    a menor."""
-    ordem = sorted(clientes, key=lambda c: (-c.valor, c.nome, c.codigo))
-    escolhidos: set[str] = set()
-    vistos: Counter[str] = Counter()
-    for c in ordem:
-        s = rfv[c.codigo].segmento
-        if vistos[s] < POR_SEGMENTO:
-            vistos[s] += 1
-            escolhidos.add(c.codigo)
-    for c in ordem:
-        if len(escolhidos) >= MAX_LINHAS:
-            break
-        escolhidos.add(c.codigo)
-    return [c for c in ordem if c.codigo in escolhidos]
+FILTRO_SEGMENTO = FiltroLista(
+    id="segmento",
+    rotulo="Segmento",
+    todos="Todos os segmentos",
+    # na ordem da matriz; o clique num quadro da Matriz RFV escolhe este filtro
+    opcoes=[OpcaoFiltro(id=s.id, rotulo=s.nome) for s in SEGMENTOS],
+)
+
+
+def ordem_da_lista(clientes: Sequence[Cliente]) -> list[Cliente]:
+    """Da maior venda em 12 meses para a menor (o empate pelo nome e pelo código)."""
+    return sorted(clientes, key=lambda c: (-c.valor, c.nome, c.codigo))
 
 
 def _celula_sem_comprar(c: Cliente, ref: date) -> Celula:
@@ -716,10 +725,13 @@ COLUNAS_SEGMENTO = [
 ]
 
 
-def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: date) -> CartaoLista:
+def lista_segmentos_completa(
+    clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: date
+) -> CartaoLista:
+    """A lista com todos os clientes da análise (a rota de linhas pagina esta); no painel vai
+    `lista_segmentos`, só com a primeira página."""
     linhas = []
-    escolhidos = escolher_linhas(clientes, rfv)
-    for c in escolhidos:
+    for c in ordem_da_lista(clientes):
         s = POR_ID[rfv[c.codigo].segmento]
         linhas.append(
             LinhaLista(
@@ -755,9 +767,9 @@ def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: da
         colunas=COLUNAS_SEGMENTO,
         linhas=linhas,
         ordenacao=OrdenacaoLista(coluna=2, direcao="desc"),
-        limite=LIMITE_LISTA,
+        paginada=PaginadaLista(por_pagina=POR_PAGINA),
         busca=BuscaLista(rotulo="Buscar cliente ou cidade"),
-        filtros=_filtros(_filtro_vendedor(escolhidos)),
+        filtros=_filtros(FILTRO_SEGMENTO, _filtro_vendedor(clientes)),
         rotulo_total="clientes",
         total=len(clientes),
         segmento=SegmentoLista(
@@ -767,6 +779,11 @@ def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: da
         ),
         vazio="Nenhum cliente com esses filtros.",
     )
+
+
+def lista_segmentos(clientes: Sequence[Cliente], rfv: Mapping[str, Rfv], ref: date) -> CartaoLista:
+    """O cartão do painel: a primeira página, da maior venda para a menor."""
+    return com_primeira_pagina(lista_segmentos_completa(clientes, rfv, ref))
 
 
 def _doze_meses(ref: date) -> list[date]:
@@ -970,6 +987,7 @@ def lista_sem_comprar(
         status=("critico" if n_hoje else "atencao") if lista else None,
         colunas=COLUNAS_SEM_COMPRAR,
         linhas=linhas,
+        limite=LIMITE_LISTA,
         busca=BuscaLista(rotulo="Buscar cliente ou cidade"),
         filtros=_filtros(
             FiltroLista(
@@ -1377,20 +1395,9 @@ def cartao_cidades(clientes: Sequence[Cliente]) -> CartaoFaixas | None:
     def par(rec: Decimal, ant: Decimal) -> tuple[Decimal, Decimal]:
         return (q(ant / t_ant * CEM if t_ant > 0 else ZERO, 1), q(rec / t_rec * CEM, 1))
 
+    # todas, da maior venda recente para a menor: o front mostra as `LIMITE_LISTA` primeiras
     ordem = sorted(nomes, key=lambda k: (-recente[k], nomes[k]))
-    # "Outras" só com 2 ou mais: uma só sai pelo nome
-    mostradas = ordem if len(ordem) <= CIDADES + 1 else ordem[:CIDADES]
-    outras = ordem[len(mostradas) :]
-    linhas = [LinhaFaixa(rotulo=nomes[k], valores=par(recente[k], antes[k])) for k in mostradas]
-    if outras:
-        linhas.append(
-            LinhaFaixa(
-                rotulo=f"Outras {numero(Decimal(len(outras)))} cidades",
-                valores=par(
-                    sum((recente[k] for k in outras), ZERO), sum((antes[k] for k in outras), ZERO)
-                ),
-            )
-        )
+    linhas = [LinhaFaixa(rotulo=nomes[k], valores=par(recente[k], antes[k])) for k in ordem]
     return CartaoFaixas(
         id="presenca-cidade",
         tipo="faixas",
@@ -1408,6 +1415,7 @@ def cartao_cidades(clientes: Sequence[Cliente]) -> CartaoFaixas | None:
         series=("3 meses anteriores", "Últimos 3 meses"),
         escala=Escala(unidade="pct", casas=1),
         linhas=linhas,
+        limite=LIMITE_LISTA,
         nota=(
             f"{moeda(sem_cidade)} das vendas dos últimos 3 meses são de clientes sem cidade "
             "no cadastro e ficam fora da conta."
@@ -1425,19 +1433,53 @@ class ClienteAbc:
     acumulado: Decimal
 
 
-def curva_abc(clientes: Sequence[Cliente]) -> list[ClienteAbc] | None:
-    validos = sorted((c for c in clientes if c.valor > 0), key=lambda c: (-c.valor, c.codigo))
-    total = sum((c.valor for c in validos), ZERO)
+def _fila(valores: Iterable[tuple[str, Decimal]]) -> list[tuple[str, Decimal, str, Decimal]]:
+    """(código, valor, curva, acumulado) do que mais comprou ao que menos comprou; vazia com
+    menos de 3 clientes com venda."""
+    validos = sorted(((k, v) for k, v in valores if v > 0), key=lambda x: (-x[1], x[0]))
+    total = sum((v for _, v in validos), ZERO)
     if len(validos) < 3 or total <= 0:
-        return None
+        return []
     saida = []
     antes = ZERO
-    for c in validos:
+    for k, v in validos:
         # a classe é a do ponto em que o cliente começa: o que cruza 70% ainda é A
         classe = "A" if antes < LIMITE_A else "B" if antes < LIMITE_B else "C"
-        antes += c.valor / total * CEM
-        saida.append(ClienteAbc(c=c, classe=classe, acumulado=antes))
+        antes += v / total * CEM
+        saida.append((k, v, classe, antes))
     return saida
+
+
+def curva_abc(clientes: Sequence[Cliente]) -> list[ClienteAbc] | None:
+    por_codigo = {c.codigo: c for c in clientes}
+    fila = _fila((c.codigo, c.valor) for c in clientes)
+    if not fila:
+        return None
+    return [ClienteAbc(c=por_codigo[k], classe=x, acumulado=a) for k, _, x, a in fila]
+
+
+def curva_antes(d: DadosCarteira) -> dict[str, str] | None:
+    """A curva de cada cliente nos 12 meses terminados 3 meses antes. None sem a venda lida
+    desde o começo dessa janela (aí todo cliente pareceria novo) ou com menos de 3 clientes."""
+    inicio = um_ano_antes(menos_meses(d.ref, 3))
+    if d.inicio is None or d.inicio > inicio + timedelta(days=1):
+        return None
+    fila = _fila(d.valor_antes.items())
+    return {k: x for k, _, x, _ in fila} or None
+
+
+def _mudou(letra: str, agora: set[str], antes: Mapping[str, str] | None) -> str | None:
+    """ "9 entraram e 5 saíram em 3 meses"; None sem a curva de antes ou sem mudança."""
+    if antes is None:
+        return None
+    eram = {k for k, x in antes.items() if x == letra}
+    entraram, sairam = len(agora - eram), len(eram - agora)
+    partes = []
+    if entraram:
+        partes.append(f"{numero(Decimal(entraram))} {'entrou' if entraram == 1 else 'entraram'}")
+    if sairam:
+        partes.append(f"{numero(Decimal(sairam))} {'saiu' if sairam == 1 else 'saíram'}")
+    return f"{' e '.join(partes)} em 3 meses" if partes else None
 
 
 # as curvas sem cor de status (padrão M3.8: sem borda colorida; curva não é saúde)
@@ -1446,101 +1488,176 @@ _CLASSES: Mapping[str, tuple[str, str | None]] = {
     "B": ("Desenvolver", "Dá para subir para A com mix e frequência."),
     "C": ("Custo baixo", "Televendas e pedido mínimo."),
 }
+# os N primeiros clientes, marcados no Pareto (com mais de 2N clientes)
+DESTAQUE_PARETO = 10
 
 
-def cartao_curva(curva: Sequence[ClienteAbc]) -> CartaoCurvaAbc:
+def _clientes(n: int) -> str:
+    return plural(n, "cliente", "clientes")
+
+
+def _pct_int(v: Decimal) -> str:
+    return f"{numero(q(v, 0))}%"
+
+
+def cartao_curva(
+    curva: Sequence[ClienteAbc], antes: Mapping[str, str] | None = None
+) -> CartaoClAbc:
+    """O cartão no padrão `cl-abc` (o mesmo da curva dos itens, em Clientes). `antes`: a curva
+    de cada cliente 3 meses antes (o "mudou"); None sem ela."""
     n = len(curva)
     total = sum((i.c.valor for i in curva), ZERO)
-    com_custo = [i for i in curva if i.c.custo is not None]
-    margem_total = sum((i.c.valor - (i.c.custo or ZERO) for i in com_custo), ZERO)
+    letras = [x for x in _CLASSES if any(i.classe == x for i in curva)]
+    por = {x: [i for i in curva if i.classe == x] for x in letras}
+
+    def margem(itens: Iterable[ClienteAbc]) -> Decimal:
+        return sum((i.c.valor - i.c.custo for i in itens if i.c.custo is not None), ZERO)
+
+    def inteiros(valores: list[Decimal]) -> dict[str, int]:
+        return dict(zip(letras, (int(v) for v in inteiros_que_somam_cem(valores)), strict=True))
+
+    margens = [max(margem(por[x]), ZERO) for x in letras]
+    com_custo = any(i.c.custo is not None for i in curva) and sum(margens, ZERO) > 0
+    pct_itens = inteiros([Decimal(len(por[x])) for x in letras])
+    pct_receita = inteiros([sum((i.c.valor for i in por[x]), ZERO) for x in letras])
+    pct_margem = inteiros(margens) if com_custo else None
+
     classes = []
-    for letra, (acao, fim) in _CLASSES.items():
-        dela = [i for i in curva if i.classe == letra]
-        if not dela:
-            continue
+    for x in letras:
+        dela = por[x]
+        k = len(dela)
+        acao, fim = _CLASSES[x]
         valor = sum((i.c.valor for i in dela), ZERO)
-        resumo = [
-            Trecho(texto=f"{pct_texto(Decimal(len(dela)) / n * CEM, 0)} dos clientes · "),
-            Trecho(texto=pct_texto(valor / total * CEM, 0), destaque=True),
-            Trecho(texto=" da receita"),
-        ]
-        custos = [i for i in dela if i.c.custo is not None]
-        margem_classe = sum((i.c.valor - (i.c.custo or ZERO) for i in custos), ZERO)
-        if margem_total > 0 and custos:
-            resumo += [
-                Trecho(texto=" · "),
-                Trecho(texto=pct_texto(margem_classe / margem_total * CEM, 0), destaque=True),
-                Trecho(texto=" da margem"),
-            ]
-        texto = f"Compram {moeda_mil(valor / len(dela) / MESES_GRAFICO)} por mês"
+        texto = f"Compram {moeda_mil(valor / k / MESES_GRAFICO)} por mês"
         ciclos = [ciclo for i in dela if (ciclo := i.c.ciclo) is not None]
         if ciclos:
             texto += f", a cada {_ciclo_texto(mediana(ciclos))}"
-        venda_custos = sum((i.c.valor for i in custos), ZERO)
         if fim is None:
-            if venda_custos > 0:
-                texto += f", com margem de {pct_texto(margem_classe / venda_custos * CEM)}"
+            venda_custos = sum((i.c.valor for i in dela if i.c.custo is not None), ZERO)
+            if com_custo and venda_custos > 0:
+                texto += f", com margem de {pct_texto(margem(dela) / venda_custos * CEM)}"
             texto += "."
         else:
             texto += f". {fim}"
         classes.append(
-            ClasseAbc(
-                rotulo=f"Curva {letra}",
+            ClasseAbcCl(
+                id=x,
+                nome=f"Curva {x}",
                 acao=acao,
-                quantidade=qtd(Decimal(len(dela)), sufixo="clientes"),
-                textos=[resumo, [Trecho(texto=texto)]],
+                itens=k,
+                rotulo_itens=_clientes(k),
+                pct_itens=pct_itens[x],
+                pct_receita=pct_receita[x],
+                pct_margem=None if pct_margem is None else pct_margem[x],
+                texto=texto,
+                mudou=_mudou(x, {i.c.codigo for i in dela}, antes),
+                zona=f"{x} · {_clientes(k)}",
+                # a Carteira não tem a lista da curva: o front não mostra o link
+                link="Ver o cliente" if k == 1 else f"Ver os {numero(Decimal(k))} clientes",
             )
         )
+    linhas = [
+        LinhaAbc(id="itens", rotulo="Clientes", total=_clientes(n)),
+        LinhaAbc(id="receita", rotulo="Receita", total=moeda(total)),
+    ]
+    if pct_margem is not None:
+        linhas.append(LinhaAbc(id="margem", rotulo="Margem bruta", total=moeda(margem(curva))))
 
-    n_a = sum(1 for i in curva if i.classe == "A")
-    pct_a = q(Decimal(n_a) / n * CEM, 0)
-    pontos = sorted({Decimal(p) for p in PONTOS_CURVA} | {pct_a})
+    primeira = letras[0]
+    leitura_peso = [
+        Trecho(
+            texto=f"{pct_itens[primeira]}% dos clientes fazem {pct_receita[primeira]}% da receita",
+            destaque=True,
+        ),
+        Trecho(texto=f" e {pct_margem[primeira]}% da margem." if pct_margem is not None else "."),
+    ]
+    if "C" in letras:
+        leitura_peso.append(
+            Trecho(
+                texto=f" A curva C tem {pct_itens['C']}% dos clientes e faz "
+                f"{pct_receita['C']}% da receita."
+            )
+        )
+    leitura_itens: list[Trecho] = []
+    destaque: MarcaPareto | None = None
+    if n > 2 * DESTAQUE_PARETO:
+        topo = _pct_int(curva[DESTAQUE_PARETO - 1].acumulado)
+        destaque = MarcaPareto(apos=DESTAQUE_PARETO, rotulo=f"{DESTAQUE_PARETO} primeiros: {topo}")
+        leitura_itens.append(
+            Trecho(
+                texto=f"Os {DESTAQUE_PARETO} primeiros clientes fazem {topo} da receita.",
+                destaque=True,
+            )
+        )
+    if "C" in letras:
+        da_c = por["C"]
+        receita_c = sum((i.c.valor for i in da_c), ZERO)
+        texto = f" Os {numero(Decimal(len(da_c)))} da curva C, somados, fazem {pct_receita['C']}%"
+        primeiro = curva[0].c
+        if receita_c < primeiro.valor:
+            texto += f": menos que o 1º cliente sozinho ({primeiro.nome}, {moeda(primeiro.valor)})."
+        else:
+            texto += " da receita."
+        leitura_itens.append(Trecho(texto=texto if leitura_itens else texto.lstrip()))
 
-    def acumulado(pct_clientes: Decimal) -> Decimal:
-        k = int((pct_clientes / CEM * n).to_integral_value())
-        return ZERO if k <= 0 else curva[min(k, n) - 1].acumulado
-
-    return CartaoCurvaAbc(
+    cortes: list[MarcaPareto] = []
+    contados = 0
+    for x in letras[:-1]:
+        contados += len(por[x])
+        cortes.append(MarcaPareto(apos=contados, rotulo=_pct_int(curva[contados - 1].acumulado)))
+    return CartaoClAbc(
         id="curva-abc-clientes",
-        tipo="curva-abc",
+        tipo="cl-abc",
         largura=12,
         titulo="Curva ABC de clientes",
-        subtitulo="Poucos clientes fazem a maior parte da receita; cada curva pede um atendimento",
-        explicacao=(
+        explicacao_simples=(
             "Pense numa loja em que poucos fregueses fazem a maior parte do caixa. Os clientes "
-            "vão do que mais comprou em 12 meses para o que menos comprou: a curva A são os "
-            "poucos que fazem 70% da receita, a B os que levam até 90% e a C os muitos que "
-            "fazem pouco. A linha é a receita acumulada contra a parte dos clientes. Preocupe-"
-            "se quando a curva A fica muito pequena: perder um cliente grande pesa demais."
+            "vão do que mais comprou ao que menos comprou: os primeiros (a curva A, em cinza "
+            "escuro) são poucos e fazem quase toda a receita. Os últimos (a curva C, em cinza "
+            "claro) são muitos e compram pouco. As faixas mostram como a fatia de cada curva "
+            "muda quando se olha para a quantidade de clientes, para a receita e para a margem."
         ),
-        cabecalho="vgx",
+        explicacao=(
+            f"Os clientes que compraram nos últimos {MESES_GRAFICO} meses, ordenados pela "
+            f"receita. A curva A são os primeiros, até somarem {numero(LIMITE_A)}% da receita; "
+            f"a B, os que levam de {numero(LIMITE_A)}% a {numero(LIMITE_B)}%; a C, o resto. "
+            + (
+                "A margem é a margem bruta das vendas de cada cliente. "
+                if pct_margem is not None
+                else "Sem o custo das vendas na fonte, a margem não aparece. "
+            )
+            + "Preocupe-se quando a curva A fica muito pequena: perder um cliente grande pesa "
+            "demais."
+        ),
+        regra="Sem status: é a composição da receita da carteira.",
         classes=classes,
-        grafico=GraficoLinhas(
-            tipo="linhas",
-            unidade="pct",
-            casas=0,
-            piso=ZERO,
-            rotulos=[f"{numero(p)}%" for p in pontos],
-            titulos=[f"{numero(p)}% dos clientes" for p in pontos],
-            series=[
-                SerieLinha(
-                    nome="Receita acumulada",
-                    valores=[q(acumulado(p), 1) for p in pontos],
-                    estilo="principal",
-                    area=True,
-                )
-            ],
-            marcadores=[
-                Marcador(
-                    serie=0,
-                    i=pontos.index(pct_a),
-                    rotulo=f"Curva A: {numero(pct_a)}% → {numero(acumulado(pct_a))}%",
-                )
-            ],
+        linhas=linhas,
+        blocos=BlocosAbc(
+            peso=BlocoAbc(
+                titulo="Quanto cada curva pesa",
+                apoio=f"últimos {MESES_GRAFICO} meses",
+                leitura=leitura_peso,
+            ),
+            itens=BlocoAbc(
+                titulo="Cada cliente, do que mais compra ao que menos compra",
+                apoio=f"{_clientes(n)} · linha: receita acumulada",
+                leitura=leitura_itens,
+            ),
         ),
-        nota_grafico=(
-            "Receita acumulada de 12 meses contra o percentual de clientes, do que mais compra "
-            "para o que menos compra."
+        pareto=Pareto(
+            nomes=[i.c.nome for i in curva],
+            receitas=[q(i.c.valor, 0) for i in curva],
+            acumulado=[q(i.acumulado, 1) for i in curva],
+            classes=[i.classe for i in curva],
+            cortes=cortes,
+            destaque=destaque,
+        ),
+        rotulos=RotulosAbc(
+            itens="Clientes",
+            receita="Receita",
+            margem="Margem",
+            acumulado="Receita acumulada",
+            receita_item=f"Receita {MESES_GRAFICO} meses",
         ),
     )
 
@@ -1824,7 +1941,7 @@ def montar_conteudo(d: DadosCarteira, pedidos: Mapping[str, str | None]) -> Cont
         cartao_inatividade(d.clientes, ref),
         retencao,
         cartao_cidades(d.clientes),
-        cartao_curva(curva) if curva is not None else None,
+        cartao_curva(curva, curva_antes(d)) if curva is not None else None,
         # só com alguma devolução: a fonte vazia (a PJ não alimenta) não quer dizer zero
         lista_devolucoes(d.devolucoes, por_codigo, d.total3) if d.devolucoes else None,
     ]
@@ -1900,6 +2017,7 @@ def _consultas(ctx: ContextoConsolidado, ref: date) -> tuple[dict[str, Consulta]
         inicio=um_ano_antes(ref),
         tres=menos_meses(ref, 3),
         seis=menos_meses(ref, 6),
+        inicio_antes=um_ano_antes(menos_meses(ref, 3)),
     )
     consultas: dict[str, Consulta] = {
         "meses": (
@@ -1948,6 +2066,18 @@ def _consultas(ctx: ContextoConsolidado, ref: date) -> tuple[dict[str, Consulta]
                   from a
                   left join l on l.cliente = a.cliente
                   left join u on u.cliente = a.cliente
+                """
+            ).format(v=v),
+            p,
+        ),
+        # a curva ABC de 3 meses antes: os 12 meses terminados em `tres`
+        "antes": (
+            sql.SQL(
+                """
+                select cliente, sum(valor) as valor
+                  from ({v}) v
+                 where cliente is not null and dia > %(inicio_antes)s and dia <= %(tres)s
+                 group by cliente
                 """
             ).format(v=v),
             p,
@@ -2060,6 +2190,7 @@ def dados_das_linhas(
         total=totais.get("total") or ZERO,
         sem_cliente=totais.get("sem_cliente") or ZERO,
         total3=totais.get("total3") or ZERO,
+        valor_antes={r["cliente"]: r["valor"] or ZERO for r in linhas.get("antes", [])},
         devolucoes=(
             [
                 Devolucao(
@@ -2083,6 +2214,19 @@ def ler_dados(ctx: ContextoConsolidado, ref: date) -> DadosCarteira | None:
         return None
     consultas, com_devolucoes = montadas
     return dados_das_linhas(ref, em_uma_ida(ctx.sessao.conn, consultas), com_devolucoes)
+
+
+def segmentos_completa(
+    ctx: ContextoConsolidado, escolhido: date | None, carga: UltimaCarga
+) -> CartaoLista | None:
+    """A lista inteira dos clientes por segmento, para a rota de linhas (com o mesmo `mes`
+    do painel). None sem vendas com o código do cliente."""
+    dados = ler_dados(ctx, referencia(escolhido, carga))
+    if dados is None or not dados.clientes:
+        return None
+    return lista_segmentos_completa(
+        dados.clientes, classificar(dados.clientes, dados.ref), dados.ref
+    )
 
 
 def montar(

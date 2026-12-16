@@ -220,6 +220,7 @@
     },
     {
       "id": "ranking",
+      "limite": 10,
       "tipo": "contra-meta",
       "largura": 8,
       "titulo": "Ranking por projeção",
@@ -709,6 +710,7 @@
     },
     {
       "id": "atingimento-6-meses",
+      "limite": 10,
       "tipo": "tabela",
       "variante": "calor",
       "largura": 12,
@@ -1145,6 +1147,7 @@
     },
     {
       "id": "report-equipe",
+      "limite": 10,
       "tipo": "eq-indicadores",
       "variante": "compacta",
       "largura": 12,

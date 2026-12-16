@@ -29,8 +29,9 @@ Dado do painel: `exige` são prefixos de tabela do mart (cfg.fonte_carga.tabela_
 painel está disponível se alguma fonte ativa com um desses prefixos já teve carga `ok`.
 REGRA PROVISÓRIA: é a fonte principal de cada painel, tirada dos montadores (vendas.py,
 paineis/base.py, receber_pagar.py, pessoas.py, resultado.py, fluxo_caixa.py); se um painel
-passar a ler outra fonte, ajuste aqui. `usa` é só para a coluna "Usada por" da aba
-Prontidão dos dados.
+passar a ler outra fonte, ajuste aqui. `usa` (em app/telas/fontes_da_tela.py, que as telas
+também leem para o aviso de fonte atrasada) dá a coluna "Usada por" da aba Prontidão dos
+dados.
 """
 
 from dataclasses import dataclass
@@ -38,6 +39,7 @@ from dataclasses import dataclass
 from app.core.tabelas import da_familia
 from app.seguranca.perfis import CLIENTE_PRINCIPAL, CLIENTE_USUARIO, CONSULTOR
 from app.seguranca.setores import DISTRIBUIDORA, setores_da_tela
+from app.telas.fontes_da_tela import USA
 from app.telas.paineis.router import CODIGOS, NOMES, NOMINAL
 from app.telas.visao_geral.router import CODIGO_TELA as CODIGO_VISAO_GERAL
 
@@ -138,7 +140,7 @@ PAINEIS: tuple[Painel, ...] = (
         "comercial",
         BASICO,
         exige=("f_vendas_",),
-        usa=("f_vendas_", "f_metas_", "f_receitas_", "f_despesas_", "f_lancamentos_"),
+        usa=USA["visao-geral"],
         grupo_no_menu=MENU_VISAO,
     ),
     Painel(
@@ -148,7 +150,7 @@ PAINEIS: tuple[Painel, ...] = (
         "comercial",
         BASICO,
         exige=("f_vendas_",),
-        usa=("f_vendas_", "f_metas_", "d_bitem_"),
+        usa=USA["vendas"],
     ),
     Painel(
         CODIGOS["equipe-comercial"],
@@ -157,7 +159,7 @@ PAINEIS: tuple[Painel, ...] = (
         "comercial",
         BASICO,
         exige=("f_vendas_",),
-        usa=("f_vendas_", "f_metas_", "d_vendedor_"),
+        usa=USA["equipe-comercial"],
         nominal="equipe-comercial" in NOMINAL,
     ),
     Painel(
@@ -167,7 +169,7 @@ PAINEIS: tuple[Painel, ...] = (
         "comercial",
         BASICO,
         exige=("f_vendas_",),
-        usa=("f_vendas_", "d_bitem_"),
+        usa=USA["clientes"],
     ),
     Painel(
         CODIGOS["carteira"],
@@ -178,7 +180,7 @@ PAINEIS: tuple[Painel, ...] = (
         # o cadastro (d_cliente_) dá nome, cidade e vendedor; sem ele, o painel sai com os
         # códigos
         exige=("f_vendas_",),
-        usa=("f_vendas_", "d_cliente_", "d_vendedor_", "f_devolucao_"),
+        usa=USA["carteira"],
         nominal="carteira" in NOMINAL,
     ),
     Painel(
@@ -188,7 +190,7 @@ PAINEIS: tuple[Painel, ...] = (
         "financeiro",
         COMPLETO,
         exige=("f_lancamentos_",),
-        usa=("f_lancamentos_", "f_orcamento_", "f_despesas_", "f_devolucao_", "f_vendas_"),
+        usa=USA["resultado"],
         padrao=frozenset({CONSULTOR, CLIENTE_PRINCIPAL}),
     ),
     Painel(
@@ -198,7 +200,7 @@ PAINEIS: tuple[Painel, ...] = (
         "financeiro",
         BASICO,
         exige=("f_receitas_", "f_despesas_"),
-        usa=("f_receitas_", "f_despesas_", "d_cliente_", "d_fornecedor_", "d_vendedor_"),
+        usa=USA["receber-pagar"],
         nominal="receber-pagar" in NOMINAL,
     ),
     Painel(
@@ -208,7 +210,7 @@ PAINEIS: tuple[Painel, ...] = (
         "financeiro",
         COMPLETO,
         exige=("f_fluxo_",),
-        usa=("f_fluxo_", "f_receitas_", "f_despesas_"),
+        usa=USA["fluxo-caixa"],
         padrao=frozenset({CONSULTOR, CLIENTE_PRINCIPAL}),
     ),
     Painel(
@@ -218,7 +220,7 @@ PAINEIS: tuple[Painel, ...] = (
         "pessoas",
         BASICO,
         exige=("f_folha_",),
-        usa=("f_folha_", "f_vendas_"),
+        usa=USA["pessoas"],
         padrao=frozenset({CLIENTE_PRINCIPAL}),
         nomes_opcionais=any(tela == "pessoas" for tela, _ in NOMES),
     ),
@@ -229,7 +231,7 @@ PAINEIS: tuple[Painel, ...] = (
         "estoque",
         MODULO_DISTRIBUIDORA,
         exige=("f_estoque_",),
-        usa=("f_estoque_", "f_vendas_", "d_bitem_"),
+        usa=USA["estoque"],
     ),
     Painel(
         CODIGOS["compras"],
@@ -239,16 +241,7 @@ PAINEIS: tuple[Painel, ...] = (
         MODULO_DISTRIBUIDORA,
         # o estoque, as vendas e o caixa completam; sem compras por produto, a tela fica vazia
         exige=("f_compras_",),
-        usa=(
-            "f_compras_",
-            "f_estoque_",
-            "f_vendas_",
-            "d_bitem_",
-            "d_fornecedor_",
-            "f_receitas_",
-            "f_despesas_",
-            "f_fluxo_",
-        ),
+        usa=USA["compras"],
     ),
     Painel(
         CODIGOS["compra-preco"],
@@ -258,7 +251,7 @@ PAINEIS: tuple[Painel, ...] = (
         MODULO_DISTRIBUIDORA,
         # as vendas com quantidade fazem o preço e o custo; compras e devoluções completam
         exige=("f_vendas_",),
-        usa=("f_vendas_", "d_bitem_", "f_compras_", "d_fornecedor_", "f_devolucao_"),
+        usa=USA["compra-preco"],
     ),
     Painel(
         CODIGOS["logistica"],
@@ -269,17 +262,7 @@ PAINEIS: tuple[Painel, ...] = (
         # as entregas fazem a tela; rotas, veículos e motoristas só dão nome e capacidade (sem
         # as entregas, não há o que mostrar). Em 04/12/2026, nenhum cliente tem essas tabelas
         exige=("f_entregas_",),
-        usa=(
-            "f_entregas_",
-            "d_rotas_",
-            "d_veiculos_",
-            "d_motorista_",
-            "f_vendas_",
-            "d_cliente_",
-            "f_devolucao_",
-            "f_lancamentos_",
-            "f_folha_",
-        ),
+        usa=USA["logistica"],
         nominal="logistica" in NOMINAL,
     ),
 )

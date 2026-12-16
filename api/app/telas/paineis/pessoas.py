@@ -143,7 +143,8 @@ SEM_ACENTO = "AAAAAEEEEIIIIOOOOOUUUUCNaaaaaeeeeiiiiooooouuuucn"
 
 MESES_JANELA = 12
 MESES_MEDIA = 6
-ITENS_CARGOS = 12
+# linhas (ou itens) que o front mostra antes do "Ver mais"; a API manda todas
+LIMITE_LISTA = 10
 # a composição tem até 6 faixas: do 6º setor em diante, "Outros"
 SERIES_EMPILHADO = 6
 # cor (índice da paleta das séries) de cada setor, pela ordem dos setores (o do mockup:
@@ -1092,8 +1093,9 @@ def cartao_cargos(folha: Folha, p: Periodo) -> CartaoTabela | None:
         c.setores[x.setor] += 1
     if not cargos:
         return None
+    # todos, do maior custo para o menor: o front mostra os `LIMITE_LISTA` primeiros (e as
+    # `LIMITE_LISTA` primeiras pessoas com os nomes)
     ordem = sorted(cargos, key=lambda k: (-cargos[k].total, folha.cargos.get(k, k)))
-    mostrados, resto = ordem[:ITENS_CARGOS], ordem[ITENS_CARGOS:]
 
     def linha(k: str) -> LinhaTabela:
         c = cargos[k]
@@ -1121,14 +1123,6 @@ def cartao_cargos(folha: Folha, p: Periodo) -> CartaoTabela | None:
             ]
         )
 
-    nota = None
-    if resto:
-        n = sum(cargos[k].pessoas for k in resto)
-        custo = sum((cargos[k].total for k in resto), ZERO)
-        nota = (
-            f"Mais {len(resto)} {'cargo' if len(resto) == 1 else 'cargos'}, com "
-            f"{_pessoas_texto(n)} e {moeda(custo)} no mês."
-        )
     return CartaoTabela(
         id="cargos-salarios",
         cabecalho="vgx",
@@ -1143,8 +1137,8 @@ def cartao_cargos(folha: Folha, p: Periodo) -> CartaoTabela | None:
             ColunaTabela(rotulo="Salário médio"),
             ColunaTabela(rotulo="Custo mensal"),
         ],
-        linhas=[linha(k) for k in mostrados],
-        nota=nota,
+        linhas=[linha(k) for k in ordem],
+        limite=LIMITE_LISTA,
     )
 
 
@@ -1259,6 +1253,7 @@ def cartao_folha_setor(folha: Folha, p: Periodo) -> CartaoBarrasHorizontais | No
             )
             for s, (n, total) in sorted(por_setor.items(), key=lambda x: -x[1][1])
         ],
+        limite=LIMITE_LISTA,
     )
 
 
@@ -1377,6 +1372,7 @@ def cartao_turnover_setor(
         subtitulo=f"Saídas em {p.texto} sobre a média de pessoas do setor",
         escala=Escala(unidade="pct", casas=0),
         itens=sorted(itens, key=lambda x: -x.valor),
+        limite=LIMITE_LISTA,
     )
 
 

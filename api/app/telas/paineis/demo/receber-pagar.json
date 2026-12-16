@@ -1478,7 +1478,7 @@
       "explicacaoSimples": "É a lista de ligações do dia: quem deve mais aparece primeiro. Comece por quem deve muito e tem chance alta de pagar; quem parou de comprar precisa de mais atenção.",
       "explicacao": "Os maiores vencidos, do maior para o menor. A chance de receber vem do histórico de pagamento de cada cliente: Alta paga quase sempre depois de cobrado; Baixa costuma atrasar mais de 60 dias. \"Parou de comprar\" é cliente sem pedido há mais de 60 dias, que tem menos motivo para pagar.",
       "tipo": "rp-cobrar",
-      "primeiras": 6,
+      "primeiras": 10,
       "colunas": [
         "Cliente",
         "Vencido",
@@ -1701,6 +1701,7 @@
     },
     {
       "id": "limite",
+      "primeiras": 10,
       "largura": 6,
       "titulo": "Clientes acima do limite de crédito",
       "explicacaoSimples": "Cada cliente tem um teto de quanto pode ficar devendo. Esta lista mostra quem passou do teto e por quanto. Antes de vender mais a prazo para eles, vale conversar.",

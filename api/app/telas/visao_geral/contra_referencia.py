@@ -88,6 +88,18 @@ class Definicao:
     delta_percentual: bool = False
 
 
+def gauge(f: Farol, unidade: Unidade) -> Gauge:
+    """O velocímetro do farol: o arco simétrico em torno da meta e as 4 faixas."""
+    inicio, fim = f.arco()
+    return Gauge(
+        min=inicio,
+        max=fim,
+        meta=f.meta,
+        unidade=unidade,
+        faixas=[FaixaGauge(de=de, ate=ate, status=s) for de, ate, s in f.faixas()],
+    )
+
+
 def intervalo(meses: Sequence[date]) -> str:
     """ "mar a ago"; com um mês só, "set"."""
     primeiro, ultimo = MESES_CURTOS[meses[0].month - 1], MESES_CURTOS[meses[-1].month - 1]
@@ -129,7 +141,7 @@ def indicador_contra_referencia(
             )
         pior = valor < referencia if f.faixa.maior_melhor else valor > referencia
         return IndicadorPeriodo(
-            status=f.status(pct),
+            status=f.status_no_arco(pct),
             valor=Valor(
                 valor=valor, unidade=d.unidade, casas=d.casas, compacto=d.compacto, sufixo=d.sufixo
             ),
@@ -152,13 +164,7 @@ def indicador_contra_referencia(
         id=d.id,
         nome=d.nome,
         origem="dw",
-        gauge=Gauge(
-            min=f.minimo,
-            max=f.maximo,
-            meta=f.meta,
-            unidade="pct",
-            faixas=[FaixaGauge(de=de, ate=ate, status=s) for de, ate, s in f.faixas()],
-        ),
+        gauge=gauge(f, "pct"),
         periodos=PeriodosIndicador(
             mes=periodo(valor_mes, f"contra {alvo}"),
             ano=periodo(valor_ano, f"de {intervalo(meses_ano)}, contra {alvo}"),

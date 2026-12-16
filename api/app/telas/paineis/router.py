@@ -45,6 +45,17 @@ confere de novo (a chave não vale como permissão: qualquer um pode chamar a UR
 - o pedido vai para seg.log_acesso com o recurso "<código da tela>:<cartão>:nomes" e os
   filtros no motivo (quem, de qual cliente e unidades, com quais filtros).
 
+Listas em páginas (PAGINADAS; hoje só "clientes-segmento" da Carteira): o cartão traz
+`paginada` e a primeira página; as outras, com busca, filtros e ordem sobre a lista
+inteira, vêm de GET /api/telas/{tela}/cartoes/{id}/linhas (app/telas/paineis/paginas.py),
+com os mesmos `cliente`, `unidades` e `mes` do painel (as chaves da tela, como `retencao`, não
+mudam a lista e são ignoradas). Mesma checagem da tela (com dado nominal, se a tela exige),
+com o recurso "<código da tela>:<cartão>:linhas" no log; a lista inteira fica em memória
+pelo mesmo prazo e com a mesma chave da resposta da tela (sem os filtros dela), e cada
+página sai com Cache-Control: no-store. 404 "Esta lista não tem páginas." para tela ou
+cartão fora de PAGINADAS; 422 "Coluna sem ordem.", "Filtro desconhecido: {id}." ou "Filtro
+inválido.". Sem carga, sem unidade do setor ou sem dados: 200 com a página vazia.
+
 Provisões por cartão (PROVISOES; hoje só "provisoes" do Fluxo de caixa): quem tem a tela
 grava o período da média e cada grupo (PUT /api/telas/{tela}/cartoes/{id}/periodo e
 .../grupos/{grupo}), para o cliente e as unidades do filtro (app/telas/paineis/provisoes.py).
@@ -80,9 +91,11 @@ from app.seguranca.acesso import (
     verificar_acesso_consolidado,
 )
 from app.seguranca.setores import aviso_fora_do_escopo, rotulo_escopo
-from app.telas.moldura import UltimaCarga
+from app.telas.fontes_da_tela import USA
+from app.telas.moldura import UltimaCarga, aviso_de_atraso
 from app.telas.paineis import (
     carteira,
+    carteira_demo,
     clientes,
     compra_preco,
     compras,
@@ -90,6 +103,7 @@ from app.telas.paineis import (
     estoque,
     fluxo_caixa,
     logistica,
+    paginas,
     pessoas,
     provisoes,
     receber_pagar,
@@ -107,12 +121,14 @@ from app.telas.paineis.base import (
 from app.telas.paineis.contrato import (
     Aviso,
     Cartao,
+    CartaoLista,
     CartaoTabela,
     CartoesDemo,
     EscopoSetor,
     MudancaGrupoProvisao,
     MudancaPeriodoProvisoes,
     NomesCartao,
+    PaginaLista,
     PainelPayload,
     TabelaNomes,
     TelaPainel,
@@ -192,7 +208,17 @@ CHAVE_NOMES = NomesCartao(rotulo="Mostrar nomes")
 MSG_SEM_NOMES = "Este cartão não tem nomes."
 MSG_NOMES_NEGADO = "Você não pode ver os nomes deste cartão."
 
+# (contexto, mês escolhido ou None, a última carga) → a lista inteira (None: sem dados)
+type MontadorLista = Callable[[ContextoConsolidado, date | None, UltimaCarga], CartaoLista | None]
+# listas com `paginada`: a rota de linhas pagina a lista inteira
+PAGINADAS: dict[tuple[TelaPainel, str], MontadorLista] = {
+    ("carteira", "clientes-segmento"): carteira.segmentos_completa,
+}
+MSG_SEM_PAGINAS = "Esta lista não tem páginas."
+
 _respostas: CacheComPrazo[PainelPayload] = CacheComPrazo(maximo=256)
+# as listas inteiras (são grandes: poucas)
+_listas: CacheComPrazo[CartaoLista | None] = CacheComPrazo(maximo=32)
 
 router = APIRouter(prefix="/api/telas", tags=["telas"])
 
@@ -200,6 +226,17 @@ RESPOSTAS: dict[int | str, dict[str, str]] = {
     401: {"description": "Não autenticado."},
     403: {"description": "Acesso negado."},
     422: {"description": "`mes` fora do formato AAAA-MM, mês sem dados ou filtro inválido."},
+}
+RESPOSTAS_LINHAS: dict[int | str, dict[str, str]] = {
+    401: {"description": "Não autenticado."},
+    403: {"description": "Acesso negado (as mesmas negações da tela)."},
+    404: {"description": MSG_SEM_PAGINAS},
+    422: {
+        "description": (
+            '"Coluna sem ordem.", "Filtro desconhecido: {id}.", "Filtro inválido." ou `mes` '
+            "fora do formato AAAA-MM ou sem dados."
+        )
+    },
 }
 RESPOSTAS_NOMES: dict[int | str, dict[str, str]] = {
     401: {"description": "Não autenticado."},
@@ -542,6 +579,8 @@ def montar(
         dados_ate=carga.data_snapshot if carga else None,
         atualizado_em=carga.fim if carga else None,
         frescor=conteudo.frescor,
+        # o demo não tem carga de verdade por trás
+        aviso_dados=None if settings.visao_geral_demo else aviso_de_atraso(carga, USA[tela]),
         filtros=conteudo.filtros,
         aviso=conteudo.aviso,
         destaques=list(conteudo.destaques),
@@ -679,6 +718,140 @@ def nomes_do_cartao(
         return NOMES[(tela_painel, id_cartao)](ctx, escolhido, inicio.carga)
 
 
+# ---------- listas em páginas ----------
+
+
+def _lista_paginada(tela: str, cartao: str) -> tuple[TelaPainel, str]:
+    for chave in PAGINADAS:
+        if chave == (tela, cartao):
+            return chave
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=MSG_SEM_PAGINAS)
+
+
+def exigir_linhas(
+    sessao: Annotated[Sessao, Depends(get_sessao)],
+    tela: TelaUrl,
+    cartao: CartaoUrl,
+    unidades: UnidadesDaQuery = None,
+    mes: Mes = None,
+    cliente: ClienteDaQuery = None,
+) -> ContextoConsolidado:
+    """Lista com páginas (senão 404) e as 6 etapas da tela, como no painel. O log leva o
+    cartão."""
+    tela_painel, id_cartao = _lista_paginada(tela, cartao)
+    codigo = CODIGOS[tela_painel]
+    return verificar_acesso_consolidado(
+        sessao,
+        codigo,
+        ler_unidades(unidades),
+        exige_dado_nominal=tela_painel in NOMINAL,
+        recurso=f"{codigo}:{id_cartao}:linhas",
+        cliente=cliente,
+        junto=consultas_adiantadas(sessao.conn, com_meses=mes is not None),
+    )
+
+
+@router.get(
+    "/{tela}/cartoes/{cartao}/linhas",
+    response_model_exclude_defaults=True,
+    responses=RESPOSTAS_LINHAS,
+)
+def linhas_da_lista(
+    ctx: Annotated[ContextoConsolidado, Depends(exigir_linhas)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    response: Response,
+    tela: TelaUrl,
+    cartao: CartaoUrl,
+    mes: Mes = None,
+    pagina: Annotated[int, Query(ge=1, le=100_000, description="Página, a partir de 1.")] = 1,
+    busca: Annotated[
+        str | None,
+        Query(
+            max_length=100,
+            description="Procura no texto de busca da linha, sem caixa e sem acento.",
+        ),
+    ] = None,
+    ordem: Annotated[
+        int | None,
+        Query(description="Índice da coluna (só coluna ordenável). Sem ele, o da `ordenacao`."),
+    ] = None,
+    direcao: Annotated[
+        paginas.Direcao | None, Query(description="asc ou desc. Sem ela, a da `ordenacao`.")
+    ] = None,
+    filtro: Annotated[
+        list[str] | None,
+        Query(
+            max_length=30,
+            description="`id:valor`, um por filtro escolhido (`segmento:risco`), pelos "
+            "`filtros` da lista.",
+        ),
+    ] = None,
+) -> PaginaLista:
+    """Uma página da lista (`paginada` no cartão): a busca, os filtros e a ordem valem sobre
+    a lista inteira. Página além do fim: sem linhas, com o `total`."""
+    response.headers["Cache-Control"] = "no-store"
+    tela_painel, id_cartao = _lista_paginada(tela, cartao)
+    lista = lista_inteira(ctx, settings, tela_painel, id_cartao, mes)
+    if lista is None:
+        # sem carga, sem unidade do setor ou sem dados: a página vazia (os parâmetros não
+        # são conferidos: não há colunas nem filtros contra o que conferir)
+        return PaginaLista(linhas=[], total=0, pagina=pagina, por_pagina=carteira.POR_PAGINA)
+    return paginas.pagina(
+        lista,
+        pagina,
+        busca=busca,
+        ordem=ordem,
+        direcao=direcao,
+        filtros=filtro or [],
+    )
+
+
+def lista_inteira(
+    ctx: ContextoConsolidado,
+    settings: Settings,
+    tela: TelaPainel,
+    cartao: str,
+    mes: str | None,
+) -> CartaoLista | None:
+    """A lista com todas as linhas: do cache ou montada (a mesma chave da resposta da tela,
+    sem os filtros dela)."""
+    hoje = date.today()
+    with por_requisicao():
+        inicio = preler(ctx.sessao, ctx.cliente_id, com_meses=mes is not None)
+        chave = (
+            tela,
+            cartao,
+            ctx.cliente_id,
+            ctx.unidades,
+            ctx.empresas,
+            mes,
+            inicio.carga,
+            hoje,
+            settings.visao_geral_demo,
+            inicio.versao,
+        )
+
+        def montar_lista() -> CartaoLista | None:
+            escolhido = None if mes is None else mes_escolhido(mes, inicio.meses or [])
+            if ctx.escopo is not None and not ctx.empresas:
+                return None
+            if settings.visao_geral_demo:
+                return _lista_demo(tela, cartao)
+            if inicio.carga is None:
+                return None
+            return PAGINADAS[(tela, cartao)](ctx, escolhido, inicio.carga)
+
+        return _listas.obter_ou_montar(chave, montar_lista, settings.visao_geral_cache_segundos)
+
+
+def _lista_demo(tela: TelaPainel, cartao: str) -> CartaoLista | None:
+    """A lista inteira do demo: a do mockup com todos os clientes fictícios."""
+    for c in demo(tela).cartoes:
+        if c.id == cartao and isinstance(c, CartaoLista):
+            return carteira_demo.completa(c) if tela == "carteira" else c
+    return None
+
+
 # ---------- provisões (Fluxo de caixa) ----------
 
 # cartões com provisões que quem vê a tela muda (PUT); hoje só o do Fluxo de caixa
@@ -729,6 +902,7 @@ def apagar_respostas_do_cliente(cliente_id: UUID) -> int:
     """Apaga as respostas prontas das telas do cliente (todas as telas, meses e filtros) e os
     dados lidos delas."""
     apagar_lidos_do_cliente(cliente_id)
+    _listas.apagar_se(lambda chave: isinstance(chave, tuple) and chave[2] == cliente_id)
     return _respostas.apagar_se(lambda chave: isinstance(chave, tuple) and chave[1] == cliente_id)
 
 

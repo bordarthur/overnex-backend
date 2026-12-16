@@ -8,8 +8,15 @@ custos.abertura em cfg.parametro_cliente (padrão: ramo do cliente).
 
 - referência: o CMV dos até 6 meses anteriores (soma do custo ÷ soma do faturado); não há
   orçado por ramo;
-- farol: limites em p.p. acima da referência (farol.cmv em cfg.parametro_cliente; padrão
-  do mockup: +0,3 atenção, +1,5 crítico, escala de −4 a +6);
+- farol (desde 15/12/2026, pedido de 10/12): a variação do CMV contra a referência
+  convertida em variação do EBITDA médio dos 12 meses antes do mês (EBITDA da DRE da seção
+  Resultado, em % do faturado, soma ÷ soma): 1 p.p. de CMV pesa 100 ÷ margem % do EBITDA
+  (EBITDA de 5,5%: cerca de 18%). Limites em % do EBITDA (farol.cmv_ebitda em
+  cfg.parametro_cliente; padrão: acima da referência atenção, acima de 10% do EBITDA
+  crítico, escala de −30% a +30%). Sem o EBITDA médio (cliente sem lançamentos da DRE ou
+  EBITDA ≤ 0 nos 12 meses), a regra antiga, em p.p. acima da referência (farol.cmv; padrão
+  do mockup: +0,3 atenção, +1,5 crítico, escala de −4 a +6). A DRE dos 12 meses vai na
+  mesma ida do histórico (consultas_de_custos);
 - velocímetros: as N linhas (ramos) de maior custo no mês e um "Outros (K linhas)" com o
   resto somado (inclusive o ramo vazio). N vem do seletor "Linhas de custo", salvo para o
   cliente (preferencias.py): de 1 a 7 ou, no automático, o menor número de linhas que soma
@@ -35,15 +42,26 @@ from psycopg import sql
 from pydantic import BaseModel, ValidationError
 
 from app.core.cache import existe_coluna
-from app.core.db import Conexao, Consulta
-from app.farol.parametro import Farol, deslocado, farol, parametros_do_cliente, vigente
+from app.core.db import Conexao, Consulta, em_uma_ida
+from app.farol.parametro import (
+    Farol,
+    deslocado,
+    escalado,
+    farol,
+    parametros_do_cliente,
+    vigente,
+)
 from app.seguranca.acesso import ContextoConsolidado
 from app.telas.contrato import Status
 from app.telas.moldura import MESES
-from app.telas.visao_geral.contra_referencia import MESES_CURTOS, Mensal, Razao, rotulo_eixo
-from app.telas.visao_geral.contrato import Faixa as FaixaGauge
+from app.telas.visao_geral.contra_referencia import (
+    MESES_CURTOS,
+    Mensal,
+    Razao,
+    gauge,
+    rotulo_eixo,
+)
 from app.telas.visao_geral.contrato import (
-    Gauge,
     Indicador,
     IndicadorPeriodo,
     Kpi,
@@ -61,6 +79,7 @@ from app.telas.visao_geral.preferencias import (
 )
 from app.telas.visao_geral.preferencias import valor as preferencia
 from app.telas.visao_geral.projecao import projetar_faturado
+from app.telas.visao_geral.resultado import EbitdaMedio, consultas_ebitda_medio, ebitda_medio
 from app.telas.visao_geral.texto import moeda, numero
 from app.telas.visao_geral.vendas import (
     BaseVendas,
@@ -75,6 +94,8 @@ logger = logging.getLogger(__name__)
 MESES_REFERENCIA = 6
 MESES_TENDENCIA = 6
 INDICADOR = "cmv"
+# o farol do CMV em % do EBITDA médio (com ele, no lugar de INDICADOR)
+INDICADOR_EBITDA = "cmv_ebitda"
 CMV = Razao("custo", "faturado")
 # rótulo da carga para linhas com o ramo vazio (carga/resumo.py, SEM_DIMENSAO)
 SEM_RAMO = "(vazio)"
@@ -142,7 +163,54 @@ def _pct(valor: Decimal) -> str:
     return f"{numero(valor, 1)}%"
 
 
-def indicador_cmv(id_: str, nome: str, ref: date, mensal: Mensal, base: Farol) -> Indicador | None:
+def _qtd(valor: Decimal, casas: int = 1) -> str:
+    """10 → "10"; 7,5 → "7,5"."""
+    return numero(valor, 0 if valor == valor.to_integral_value() else casas)
+
+
+def _pp(valor: Decimal) -> str:
+    return f"{'+' if valor > 0 else ''}{numero(valor, 2)} p.p."
+
+
+REGRA_PROVISORIA = "Regra provisória: os limites vão ser ajustáveis por empresa."
+
+
+def farol_do_cmv(
+    base_pp: Farol, base_ebitda: Farol, ebitda: EbitdaMedio | None
+) -> tuple[Farol, str]:
+    """O farol do CMV (limites relativos, em p.p., antes do deslocado()) e o texto de
+    "Como o status é dado". Com o EBITDA médio positivo, os limites em % do EBITDA levados
+    para p.p. de CMV (× margem ÷ 100); sem ele, os em p.p. (farol.cmv)."""
+    if ebitda is None or ebitda.margem <= 0:
+        a, c = base_pp.faixa.atencao, base_pp.faixa.critico
+        return base_pp, (
+            "Sem EBITDA positivo nos 12 meses anteriores, o status vem da distância do CMV "
+            f"à referência: atenção a partir de {_pp(a)}, crítico a partir de {_pp(c)}. "
+            + REGRA_PROVISORIA
+        )
+    fator = ebitda.margem / 100
+    f = escalado(base_ebitda, fator)
+    n = len(ebitda.meses)
+    janela = (
+        f"do mês anterior ({rotulo_eixo(ebitda.meses[0])})"
+        if n == 1
+        else f"de {n} meses ({rotulo_eixo(ebitda.meses[0])} a {rotulo_eixo(ebitda.meses[-1])})"
+    )
+    a, c = base_ebitda.faixa.atencao, base_ebitda.faixa.critico
+    saudavel = (
+        "até a referência" if a == 0 else f"até {_qtd(a)}% do EBITDA ({_pp(f.faixa.atencao)})"
+    )
+    return f, (
+        f"O aumento do CMV sobre a referência é medido em % do EBITDA médio {janela}: "
+        f"{_pct(ebitda.margem)} do faturado, então 1 p.p. de CMV pesa "
+        f"{_qtd(100 / ebitda.margem)}% do EBITDA. Saudável {saudavel}; atenção até "
+        f"{_qtd(c)}% do EBITDA ({_pp(f.faixa.critico)}); crítico acima disso. " + REGRA_PROVISORIA
+    )
+
+
+def indicador_cmv(
+    id_: str, nome: str, ref: date, mensal: Mensal, base: Farol, regra: str | None = None
+) -> Indicador | None:
     """Velocímetro de CMV; None sem dado no mês, sem mês anterior ou com tendência curta."""
     meses = sorted(m for m in mensal if m <= ref and CMV.tem(mensal, m))
     if not meses or meses[-1] != ref:
@@ -160,7 +228,7 @@ def indicador_cmv(id_: str, nome: str, ref: date, mensal: Mensal, base: Farol) -
 
     def periodo(valor: Decimal, texto: str) -> IndicadorPeriodo:
         return IndicadorPeriodo(
-            status=f.status(valor),
+            status=f.status_no_arco(valor),
             valor=Valor(valor=valor, unidade="pct", casas=1),
             ponteiro=f.ponteiro(valor),
             delta=Valor(valor=valor - referencia.valor, unidade="pp", casas=1),
@@ -174,13 +242,7 @@ def indicador_cmv(id_: str, nome: str, ref: date, mensal: Mensal, base: Farol) -
         id=id_,
         nome=nome,
         origem="dw",
-        gauge=Gauge(
-            min=f.minimo,
-            max=f.maximo,
-            meta=f.meta,
-            unidade="pct",
-            faixas=[FaixaGauge(de=de, ate=ate, status=s) for de, ate, s in f.faixas()],
-        ),
+        gauge=gauge(f, "pct"),
         periodos=PeriodosIndicador(
             mes=periodo(valor_mes, f"do faturado, contra {contra}"),
             ano=periodo(valor_ano, f"de {intervalo}, contra {contra}"),
@@ -189,11 +251,12 @@ def indicador_cmv(id_: str, nome: str, ref: date, mensal: Mensal, base: Farol) -
             rotulos=[rotulo_eixo(m) for m in tendencia],
             real=[cmv(mensal, [m]) or Decimal(0) for m in tendencia],
             referencia=[referencia.valor] * len(tendencia),
-            # faixa saudável: do início da escala até o limite de atenção
-            faixa=(f.minimo, f.faixa.atencao),
+            # a faixa saudável do velocímetro
+            faixa=f.faixa_saudavel(),
             unidade="pct",
             casas=1,
         ),
+        regra=regra,
     )
 
 
@@ -326,12 +389,33 @@ def consultas_de_custos(
         consultas[LIDA_HISTORICO] = _consulta_historico_por_ramo(ctx, tabelas, inicio, ref)
     if do_mes_das_tabelas:
         consultas[LIDA_RAMOS] = _consulta_ramos_do_mes(ctx, tabelas, ref)
+    # a DRE dos 12 meses anteriores, para o farol em % do EBITDA
+    for nome, consulta in consultas_ebitda_medio(ctx.sessao.conn, ctx, ref).items():
+        consultas[PREFIXO_DRE + nome] = consulta
     return consultas
 
 
 # nomes das linhas lidas junto com a seção Vendas (BaseVendas.lidas)
 LIDA_HISTORICO = "custos.historico"
 LIDA_RAMOS = "custos.ramos"
+# + nome da leitura de resultado.consultas ("agrupados", "lancamentos"...)
+PREFIXO_DRE = "custos.dre."
+
+
+def _ebitda(ctx: ContextoConsolidado, base: BaseVendas) -> EbitdaMedio | None:
+    """EBITDA médio dos 12 meses antes do mês: das linhas lidas junto com a seção Vendas
+    ou, sem elas, lidas aqui."""
+    conn, ref = ctx.sessao.conn, base.mes.mes
+    if base.lidas is not None:
+        linhas = {
+            nome.removeprefix(PREFIXO_DRE): lidas
+            for nome, lidas in base.lidas.items()
+            if nome.startswith(PREFIXO_DRE)
+        }
+    else:
+        consultas = consultas_ebitda_medio(conn, ctx, ref)
+        linhas = em_uma_ida(conn, consultas) if consultas else {}
+    return ebitda_medio(conn, ctx, ref, linhas)
 
 
 def _somar(mensais: list[Mensal]) -> Mensal:
@@ -417,7 +501,11 @@ def secao_custos(ctx: ContextoConsolidado, base: BaseVendas) -> SecaoDoMes | Non
     # sem custo no mês (en_precus vazio), CMV de 0% enganaria: a seção não sai
     if not v.faturado or not v.custo:
         return None
-    f = farol(conn, ctx.cliente_id, INDICADOR, v.mes)
+    f, regra = farol_do_cmv(
+        farol(conn, ctx.cliente_id, INDICADOR, v.mes),
+        farol(conn, ctx.cliente_id, INDICADOR_EBITDA, v.mes),
+        _ebitda(ctx, base),
+    )
 
     a = abertura(conn, ctx.cliente_id)
     # lidas na mesma ida da seção Vendas (consultas_de_custos); sem elas, lê aqui
@@ -437,7 +525,9 @@ def secao_custos(ctx: ContextoConsolidado, base: BaseVendas) -> SecaoDoMes | Non
 
     escolha = preferencia(conn, ctx.cliente_id, LINHAS_CUSTO)
     destaque = linhas_em_destaque({r: m["custo"] for r, m in do_mes.items()}, escolha)
-    indicadores = [indicador_cmv(_id(r), _nome(r, a), v.mes, historico[r], f) for r in destaque]
+    indicadores = [
+        indicador_cmv(_id(r), _nome(r, a), v.mes, historico[r], f, regra) for r in destaque
+    ]
     resto = [r for r in do_mes if r not in destaque]
     if resto:
         ids = {_id(r) for r in destaque}
@@ -448,6 +538,7 @@ def secao_custos(ctx: ContextoConsolidado, base: BaseVendas) -> SecaoDoMes | Non
                 v.mes,
                 _somar([m for r, m in historico.items() if r not in destaque]),
                 f,
+                regra,
             )
         )
 

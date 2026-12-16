@@ -344,6 +344,26 @@ def test_com_o_modulo_distribuidora(leituras: dict[str, Any]) -> None:
     assert ciclo["mensal"]["serie"]["valores"][-1] == 26
 
 
+def test_prazo_zero_no_mes_aberto_nao_vira_o_do_mes_anterior(leituras: dict[str, Any]) -> None:
+    """Auditoria de 16/12/2026, OV-02: recebimento à vista no mês aberto é prazo 0, não
+    falta de dado. Sem estoque, o ciclo é 0 − 24 = −24 (antes ia aos 30 do mês anterior)."""
+    leituras["receber"].append({"parte": "pagos", "dia": OUTUBRO, "v": [D(1000), D(0)]})
+    corpo = _payload(_montar())
+
+    ciclo = next(c for c in corpo["cartoes"] if c["id"] == "ciclo")
+    assert ciclo["mensal"]["serie"]["valores"][-1] == -24
+    prazos = next(c for c in corpo["cartoes"] if c["id"] == "prazos")
+    recebimento = prazos["grupos"][0]["itens"][1]
+    assert recebimento["rotulo"] == "Prazo médio de recebimento"
+    assert recebimento["valor"]["valor"] == 0
+
+
+def test_sem_liquidacao_no_mes_aberto_usa_o_ultimo_mes_fechado(leituras: dict[str, Any]) -> None:
+    # sem pagos no mês aberto: 30 de recebimento (último fechado) − 24 de pagamento
+    ciclo = next(c for c in _payload(_montar())["cartoes"] if c["id"] == "ciclo")
+    assert ciclo["mensal"]["serie"]["valores"][-1] == 6
+
+
 def test_destaques(leituras: dict[str, Any]) -> None:
     receber, pagar, inad = _payload(_montar())["destaques"]
 
@@ -506,6 +526,9 @@ def test_limite_de_credito(leituras: dict[str, Any]) -> None:
             "excesso": 82000,
         }
     ]
+    # todas as linhas; o front mostra as 10 primeiras, com os botões do Quem cobrar
+    assert limite["primeiras"] == 1
+    assert limite["botoes"] == {"todos": "Ver todos os 1", "menos": "Ver só os maiores"}
     # sem limite no cadastro, o Quem cobrar fica sozinho na fileira
     leituras["fontes"] = _fontes(limite=False)
     corpo = _payload(_montar(distribuidora=True))

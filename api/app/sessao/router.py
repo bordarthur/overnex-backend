@@ -47,6 +47,7 @@ from app.telas.moldura import (
     cliente_da_linha,
     meses_disponiveis,
     rotulo_mes,
+    rotulo_mes_curto,
 )
 from app.telas.preleitura import CLIENTE_ATUAL
 
@@ -81,6 +82,10 @@ class PeriodoDisponivel(ModeloCamel):
     rotulo: str
     # data dos dados mais recentes do mês
     dados_ate: date
+    # o ano do mês (agrupa a grade do calendário do filtro "Período")
+    ano: int
+    # nome curto do mês, com a inicial maiúscula (a célula da grade), ex.: "Dez"
+    rotulo_curto: str
 
 
 class SessaoPayload(ModeloCamel):
@@ -205,7 +210,11 @@ def sessao(
         # do mais recente para o mais antigo; o primeiro é o padrão da Visão geral
         periodos = [
             PeriodoDisponivel(
-                id=m.mes.strftime("%Y-%m"), rotulo=rotulo_mes(m.mes), dados_ate=m.dados_ate
+                id=m.mes.strftime("%Y-%m"),
+                rotulo=rotulo_mes(m.mes),
+                dados_ate=m.dados_ate,
+                ano=m.mes.year,
+                rotulo_curto=rotulo_mes_curto(m.mes),
             )
             for m in meses_disponiveis(
                 [r["mes"] for r in linhas.get("meses", [])],

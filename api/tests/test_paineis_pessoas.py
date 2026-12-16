@@ -257,6 +257,10 @@ def test_cartoes_na_ordem_e_o_contrato_valida() -> None:
     larguras = {x["id"]: x["largura"] for x in corpo["cartoes"]}
     assert (larguras["cargos-salarios"], larguras["folha-por-setor"]) == (6, 6)
     assert (larguras["turnover-por-setor"], larguras["tempo-de-casa"]) == (6, 6)
+    # os setores com o "Ver mais"; as faixas fixas do tempo de casa, sem
+    limites = {x["id"]: x.get("limite") for x in corpo["cartoes"]}
+    assert (limites["folha-por-setor"], limites["turnover-por-setor"]) == (10, 10)
+    assert limites["tempo-de-casa"] is None
     # os cartões de sempre com o cabeçalho do padrão M3.8 e a explicação
     # (os textos fixos entram na rota, por app/telas/paineis/explicacoes.py)
     for x in corpo["cartoes"]:
@@ -376,6 +380,12 @@ def test_cargos_agregados_sem_nome() -> None:
     assert motorista[2].sub == "+ R$ 350 de ajuda de custo"
     assert motorista[3].valor.valor == 10500  # type: ignore[union-attr]
     assert linhas["Ajudante"][2].sub == "+ R$ 150 de ajuda de custo"
+    # todos os cargos, do maior custo para o menor: o front mostra os 10 primeiros (e as 10
+    # primeiras pessoas com os nomes), sem a nota dos que ficavam de fora
+    assert cartao.limite == 10
+    assert cartao.nota is None
+    custos = [ln.celulas[3].valor.valor for ln in cartao.linhas]
+    assert custos == sorted(custos, reverse=True)
 
 
 @pytest.mark.usefixtures("leitura")

@@ -10,7 +10,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.core.config import Ambiente, Settings
 from app.main import create_app
-from app.telas.moldura import Cliente, rotulo_mes, sigla
+from app.telas.moldura import Cliente, rotulo_mes, rotulo_mes_curto, sigla
 from app.telas.visao_geral.contrato import Secao, Valor, VisaoGeralPayload
 from app.telas.visao_geral.router import DEMO, secoes_demo
 from app.telas.visao_geral.texto import moeda
@@ -83,6 +83,24 @@ def test_sigla(nome: str, esperado: str) -> None:
 
 def test_rotulo_mes() -> None:
     assert rotulo_mes(date(2026, 3, 15)) == "Março de 2026"
+
+
+def test_rotulo_mes_curto() -> None:
+    curtos = [rotulo_mes_curto(date(2026, m, 1)) for m in range(1, 13)]
+    assert curtos == [
+        "Jan",
+        "Fev",
+        "Mar",
+        "Abr",
+        "Mai",
+        "Jun",
+        "Jul",
+        "Ago",
+        "Set",
+        "Out",
+        "Nov",
+        "Dez",
+    ]
 
 
 def test_visao_geral_demo_so_em_dev() -> None:

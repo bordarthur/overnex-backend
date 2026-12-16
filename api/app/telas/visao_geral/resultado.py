@@ -41,10 +41,13 @@ CA, e as fora do plano ficam de fora); sem o plano cadastrado, todas as dos grup
   lançamentos). Sem tabela f_lancamentos_* a seção não sai: só com vendas, o EBITDA
   seria o faturado;
 - referência: o orçado do mês ou, sem ele, a média dos 6 meses anteriores (relativo.py).
-  Cenário do orçado: o de `orcamento.cenario` em cfg.parametro_cliente (ex.:
-  {"cenario": "Meta"}); sem o parâmetro, "Base" ou, se o orçamento tiver um só cenário,
-  esse. Com vários e nenhum escolhido, não há orçado (aviso no log uma vez por processo);
-- velocímetros: margem EBITDA, despesas fixas e folha, em % da receita líquida;
+  Cenário do orçado: o de `orcamento.cenario` em cfg.parametro_cliente (opcional, ex.:
+  {"cenario": "Meta"}); sem o parâmetro (ou com um cenário que o orçamento não tem), o
+  primeiro do orçamento na ordem Base, Orçado, Meta e os outros em ordem alfabética. Desde
+  16/12/2026 não há mais cliente sem orçado por falta do cadastro: os cenários que vêm no
+  orçamento ficam no filtro do painel Resultado;
+- velocímetros: margem EBITDA, despesas variáveis (grupo 130; desde 15/12/2026, no lugar
+  das fixas, que continuam no painel Resultado) e folha, em % da receita líquida;
 - cartões: EBITDA e lucro líquido do mês, ponto de equilíbrio (despesas fixas ÷ margem de
   contribuição em % da receita líquida) e margem de segurança ((receita líquida − ponto
   de equilíbrio) ÷ receita líquida).
@@ -54,6 +57,7 @@ mesma leitura do painel Resultado), e o cenário é escolhido aqui.
 """
 
 import logging
+import unicodedata
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
@@ -72,7 +76,7 @@ from app.telas.contrato import Status
 from app.telas.moldura import MESES
 from app.telas.plano import Plano, ler_plano, normalizar
 from app.telas.visao_geral.contra_referencia import Mensal, Razao
-from app.telas.visao_geral.contrato import Indicador, Kpi, Secao, Valor
+from app.telas.visao_geral.contrato import Indicador, Kpi, KpiVg, Secao, Valor
 from app.telas.visao_geral.relativo import MESES_REFERENCIA, Medidor, Serie, indicador_relativo
 from app.telas.visao_geral.texto import moeda_sinal, numero
 from app.telas.visao_geral.vendas import (
@@ -119,7 +123,11 @@ COLUNAS_AGRUPADOS: Mapping[str, str] = {
 }
 # começam com f_orcamento_, mas são metas de venda, não o orçamento da DRE
 FORA_DO_ORCAMENTO = ("f_orcamento_comercial_", "f_orcamento_ticket_")
-CENARIO_PADRAO = "base"
+# ordem dos cenários no filtro "Orçamento" (sem acento, em minúsculas); os outros depois, em
+# ordem alfabética
+ORDEM_CENARIOS = ("base", "orcado", "meta")
+# rótulo no filtro (os outros com a primeira letra maiúscula)
+ROTULOS_CENARIOS = {"base": "Base", "orcado": "Orçado", "meta": "Meta"}
 # cfg.parametro_cliente: {"cenario": "<nome>"}, o cenário do orçamento usado como orçado
 PARAMETRO_CENARIO = "orcamento.cenario"
 # cfg.parametro_cliente: {"taxa": 0.4}, a provisão de inadimplência em % da receita bruta
@@ -160,14 +168,21 @@ MARGEM_EBITDA = Medidor(
     casas=1,
     texto=lambda v: f"{numero(v, 1)}%",
 )
-DESPESAS_FIXAS_RECEITA = Medidor(
-    id="despesas-fixas",
-    nome="Despesas fixas",
+DESPESAS_VARIAVEIS_RECEITA = Medidor(
+    id="despesas-variaveis",
+    nome="Despesas variáveis",
     unidade="pct",
     unidade_delta="pp",
     casas=1,
     texto=lambda v: f"{numero(v, 1)}%",
     contexto="da receita líquida",
+    explicacao=(
+        "Despesas que sobem e descem junto com as vendas (comissões, fretes, taxas de cartão "
+        "e outras do grupo 130 da DRE), em % da receita líquida do último mês fechado, contra "
+        "o orçado ou, sem ele, a média dos meses anteriores. Aqui, ficar acima da referência "
+        "é ruim; muito abaixo dela também pede atenção (despesa lançada no grupo errado ou "
+        "ainda não lançada)."
+    ),
 )
 FOLHA_RECEITA = Medidor(
     id="folha-receita",
@@ -180,7 +195,7 @@ FOLHA_RECEITA = Medidor(
 # medidor → (numerador em Mensal, chave do farol)
 INDICADORES: tuple[tuple[Medidor, str, str], ...] = (
     (MARGEM_EBITDA, "ebitda", "margem_ebitda"),
-    (DESPESAS_FIXAS_RECEITA, "despesas_fixas", "despesas_fixas"),
+    (DESPESAS_VARIAVEIS_RECEITA, "despesas_variaveis", "despesas_variaveis"),
     (FOLHA_RECEITA, "folha", "folha_receita"),
 )
 
@@ -206,8 +221,12 @@ def medidas_da_dre(grupos: Mapping[str, Decimal], folha: Decimal) -> dict[str, D
         - g(IMPOSTOS_RESULTADO)
     )
     return {
+        # base do EBITDA médio da seção Custos (o CMV é sobre o faturado)
+        "receita_bruta": g(RECEITA_BRUTA),
         "receita_liquida": receita_liquida,
         "margem_contribuicao": margem_contribuicao,
+        "despesas_variaveis": g(DESPESAS_VARIAVEIS),
+        # no ponto de equilíbrio
         "despesas_fixas": g(DESPESAS_FIXAS),
         "folha": abs(folha),
         "ebitda": ebitda,
@@ -215,18 +234,41 @@ def medidas_da_dre(grupos: Mapping[str, Decimal], folha: Decimal) -> dict[str, D
     }
 
 
+def _sem_acento(texto: str) -> str:
+    """ "Orçado " → "orcado": para comparar nomes de cenário."""
+    decomposto = unicodedata.normalize("NFD", texto.strip().lower())
+    return "".join(c for c in decomposto if unicodedata.category(c) != "Mn")
+
+
+def ordenar_cenarios(cenarios: Iterable[str]) -> list[str]:
+    """Base, Orçado e Meta nessa ordem (com ou sem acento), e os outros depois, em ordem
+    alfabética."""
+
+    def chave(c: str) -> tuple[int, str]:
+        s = _sem_acento(c)
+        return (ORDEM_CENARIOS.index(s) if s in ORDEM_CENARIOS else len(ORDEM_CENARIOS), s)
+
+    return sorted(cenarios, key=chave)
+
+
+def rotulo_cenario(cenario: str) -> str:
+    """ "orcado" ou "orçado" → "Orçado"; os outros com a primeira letra maiúscula."""
+    return ROTULOS_CENARIOS.get(_sem_acento(cenario), cenario.strip().capitalize())
+
+
 def cenario_do_orcamento(cenarios: Sequence[str], escolhido: str | None = None) -> str | None:
-    """Cenário usado, em minúsculas: o `escolhido` (parâmetro do cliente) se existir no
-    orçamento; sem ele, "base" se houver, senão o único; None se houver vários e nenhum
-    "base" (não dá para escolher) ou se o escolhido não existir."""
-    distintos = {c.strip().lower() for c in cenarios if c.strip()}
+    """Cenário usado, em minúsculas, como está no orçamento: o `escolhido` (parâmetro
+    opcional do cliente; acento e maiúsculas não contam) se existir no orçamento; sem ele (ou
+    se ele não existir), o primeiro de `ordenar_cenarios` (Base, Orçado, Meta e os outros em
+    ordem alfabética). None só sem cenário nomeado. Os outros cenários do orçamento ficam no
+    filtro do painel Resultado: o cliente não precisa cadastrar nada para ter o orçado."""
+    distintos = sorted({c.strip().lower() for c in cenarios if c.strip()})
     if escolhido is not None:
-        return escolhido.strip().lower() if escolhido.strip().lower() in distintos else None
-    if CENARIO_PADRAO in distintos:
-        return CENARIO_PADRAO
-    if len(distintos) == 1:
-        return distintos.pop()
-    return None
+        alvo = _sem_acento(escolhido)
+        achado = next((c for c in distintos if _sem_acento(c) == alvo), None)
+        if achado is not None:
+            return achado
+    return ordenar_cenarios(distintos)[0] if distintos else None
 
 
 @dataclass(frozen=True)
@@ -384,6 +426,16 @@ def tabelas_lancamentos(conn: Conexao, ctx: ContextoConsolidado) -> list[TabelaD
     )
 
 
+def sem_agrupados(linhas: Linhas) -> bool:
+    """Leu os lançamentos agrupados e não há valor na janela (nenhuma linha, ou só linhas
+    zeradas: a carga dela falhou ou ainda não rodou)? Então a DRE sai da regra sem eles.
+
+    A mesma regra na Visão geral e no painel Resultado (antes o painel só trocava de fonte
+    sem linha nenhuma, e as duas telas podiam ler fontes diferentes: auditoria de 16/12/2026,
+    OV-12)."""
+    return "agrupados" in linhas and not any(r["valor"] for r in linhas["agrupados"])
+
+
 def tabelas_agrupados(conn: Conexao, ctx: ContextoConsolidado) -> list[TabelaDoCliente]:
     return com_as_colunas(
         tabelas_do_cliente(conn, ctx.cliente_id, PREFIXO_AGRUPADOS, COLUNAS_AGRUPADOS)
@@ -510,11 +562,17 @@ def consulta_orcamento(
 
 
 def consultas(
-    conn: Conexao, ctx: ContextoConsolidado, de: date, ate: date, com_agrupados: bool = True
+    conn: Conexao,
+    ctx: ContextoConsolidado,
+    de: date,
+    ate: date,
+    com_agrupados: bool = True,
+    com_orcamento: bool = True,
 ) -> dict[str, Consulta]:
     """O realizado e o orçado, de `de` até o fim do mês de `ate`, para uma ida ao banco
     (em_uma_ida); também as leituras do painel Resultado. Com os lançamentos agrupados do
-    cliente, eles no lugar das fontes da operação."""
+    cliente, eles no lugar das fontes da operação. `com_orcamento=False`: só o realizado
+    (o EBITDA médio da seção Custos)."""
     c: dict[str, Consulta] = {}
     if com_agrupados and (agrupados := tabelas_agrupados(conn, ctx)):
         # a view da DRE do cliente já traz vendas, CMV, devoluções e despesas
@@ -529,7 +587,7 @@ def consultas(
             c["lancamentos"] = consulta_lancamentos(ctx, t, de, ate)
         if t := tabelas_despesas(conn, ctx):
             c["despesas"] = consulta_despesas(ctx, t, de, ate)
-    if t := com_as_colunas(tabelas_orcamento(conn, ctx)):
+    if com_orcamento and (t := com_as_colunas(tabelas_orcamento(conn, ctx))):
         c["orcamento"] = consulta_orcamento(ctx, t, de, ate)
     return c
 
@@ -590,8 +648,7 @@ def orcado_das_linhas(
     cliente_id: UUID | None = None,
 ) -> Mensal:
     """Linhas da DRE do orçado por mês (linhas `orcamento` de `consultas`), no cenário de
-    cenario_do_orcamento; sem cenário nomeado, tudo. Com vários e nenhum escolhido, sem
-    orçado (aviso no log uma vez por processo)."""
+    cenario_do_orcamento; sem cenário nomeado, tudo."""
     por_cenario: dict[str, list[Mapping[str, Any]]] = {}
     for r in linhas:
         por_cenario.setdefault(r["cenario"], []).append(r)
@@ -619,19 +676,22 @@ def tabelas_orcamento(conn: Conexao, ctx: ContextoConsolidado) -> list[TabelaDoC
 def cenario_ou_aviso(
     nomeados: Sequence[str], escolhido: str | None, cliente_id: UUID | None
 ) -> str | None:
-    """`cenario_do_orcamento`; sem cenário possível, None e o aviso no log (uma vez por
-    processo): a Visão geral e o painel Resultado ficam sem orçado."""
+    """`cenario_do_orcamento`; com o cenário de `orcamento.cenario` fora do orçamento, usa o
+    padrão e avisa no log (uma vez por processo)."""
     cenario = cenario_do_orcamento(nomeados, escolhido)
-    if cenario is None:
-        ordenados = sorted(nomeados)
+    if (
+        escolhido is not None
+        and cenario is not None
+        and _sem_acento(cenario) != _sem_acento(escolhido)
+    ):
         avisar_uma_vez(
-            (cliente_id, escolhido, tuple(ordenados)),
-            "Orçamento do cliente %s sem cenário escolhido (%s em %s; cenários: %s): sem "
-            "orçado. Cadastre o cenário em cfg.parametro_cliente.",
+            (cliente_id, escolhido, tuple(sorted(nomeados))),
+            "Orçamento do cliente %s sem o cenário %r de %s (cenários: %s): usado %r.",
             cliente_id,
-            repr(escolhido) if escolhido else "nenhum",
+            escolhido,
             PARAMETRO_CENARIO,
-            ", ".join(ordenados),
+            ", ".join(sorted(nomeados)),
+            cenario,
         )
     return cenario
 
@@ -676,13 +736,21 @@ def _margem_seguranca(medidas: Mapping[str, Decimal]) -> tuple[Decimal, Decimal]
     return ponto, (rl - ponto) / rl * 100
 
 
+def sem_ponto_de_equilibrio(margem_contribuicao: Decimal, periodo: str) -> str:
+    """O aviso no lugar do ponto de equilíbrio, quando a margem de contribuição não é
+    positiva ("A margem de contribuição de outubro foi negativa: ...")."""
+    como = "negativa" if margem_contribuicao < 0 else "zero"
+    return f"A margem de contribuição de {periodo} foi {como}: não há ponto de equilíbrio."
+
+
 def kpis_resultado(
     ref: date, real: Mensal, orcado: Mensal, status_ebitda: Status | None
-) -> list[Kpi]:
-    """EBITDA e lucro líquido do mês, ponto de equilíbrio e margem de segurança."""
+) -> list[Kpi | KpiVg]:
+    """EBITDA e lucro líquido do mês, ponto de equilíbrio e margem de segurança. Sem margem
+    de contribuição positiva, os dois últimos vêm com o aviso em texto."""
     medidas = real[ref]
     nome_mes = MESES[ref.month - 1].lower()
-    kpis = [
+    kpis: list[Kpi | KpiVg] = [
         Kpi(
             rotulo=f"EBITDA de {nome_mes}",
             valor=Valor(valor=medidas["ebitda"], unidade="brl"),
@@ -697,7 +765,30 @@ def kpis_resultado(
     ]
     seguranca = _margem_seguranca(medidas)
     if seguranca is None:
-        return kpis
+        aviso = sem_ponto_de_equilibrio(medidas["margem_contribuicao"], nome_mes)
+        return [
+            *kpis,
+            KpiVg(
+                rotulo="Ponto de equilíbrio",
+                valor="Não há",
+                curto="margem de contribuição negativa"
+                if medidas["margem_contribuicao"] < 0
+                else "margem de contribuição zero",
+                explicacao=(
+                    f"{aviso} Os custos e as despesas variáveis do mês passaram da receita "
+                    "líquida, e nenhum volume de vendas paga as despesas fixas com essa "
+                    "margem. Confira se alguma despesa foi lançada no grupo errado da DRE."
+                ),
+                status="critico",
+            ),
+            KpiVg(
+                rotulo="Margem de segurança",
+                valor="Não há",
+                curto="sem ponto de equilíbrio",
+                explicacao=aviso,
+                status="critico",
+            ),
+        ]
     ponto, margem = seguranca
     antes = mes_menos(ref, MESES_REFERENCIA - 1)
     anterior = _margem_seguranca(real[antes]) if antes in real else None
@@ -732,8 +823,7 @@ def secao_resultado(ctx: ContextoConsolidado, ate: date) -> SecaoDoMes | None:
     de = mes_menos(ate, MESES_HISTORICO)
     # realizado e orçado numa ida ao banco
     linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate))
-    if "agrupados" in linhas and not any(r["valor"] for r in linhas["agrupados"]):
-        # tabela de agrupados sem valor (ex.: a carga dela falhou): a regra sem ela
+    if sem_agrupados(linhas):
         linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate, com_agrupados=False))
     plano, fora = ler_plano(conn), fora_da_dre(conn, ctx.cliente_id)
     # lançamentos, vendas, devoluções e despesas: tudo na operação, com sinal
@@ -782,3 +872,65 @@ def secao_resultado(ctx: ContextoConsolidado, ate: date) -> SecaoDoMes | None:
         indicadores=indicadores,
     )
     return SecaoDoMes(secao=secao, mes=ref)
+
+
+# ---------- EBITDA médio (farol do CMV na seção Custos) ----------
+
+MESES_EBITDA_MEDIO = 12
+
+
+@dataclass(frozen=True)
+class EbitdaMedio:
+    """EBITDA dos meses com DRE, em % da receita bruta (soma ÷ soma, sem média de médias)."""
+
+    margem: Decimal
+    meses: tuple[date, ...]
+
+
+def _janela_ebitda(ref: date) -> tuple[date, date]:
+    """Primeiro e último mês do EBITDA médio: os 12 meses antes de `ref`."""
+    return mes_menos(ref, MESES_EBITDA_MEDIO), mes_menos(ref, 1)
+
+
+def consultas_ebitda_medio(
+    conn: Conexao, ctx: ContextoConsolidado, ref: date
+) -> dict[str, Consulta]:
+    """As leituras de `ebitda_medio` (a DRE dos 12 meses antes de `ref`, sem o orçado),
+    para irem na ida de outra seção; vazio sem tabela de lançamentos (a mesma regra da
+    seção Resultado: só com vendas, o EBITDA seria o faturado)."""
+    if not tabelas_do_cliente(conn, ctx.cliente_id, "f_lancamentos_", COLUNAS_LANCAMENTOS):
+        return {}
+    de, ate = _janela_ebitda(ref)
+    return consultas(conn, ctx, de, ate, com_orcamento=False)
+
+
+def ebitda_dos_meses(real: Mensal, ref: date) -> EbitdaMedio | None:
+    """EBITDA médio dos 12 meses antes de `ref` com DRE; None sem mês ou sem receita."""
+    de, ate = _janela_ebitda(ref)
+    meses = tuple(m for m in sorted(real) if de <= m <= ate)
+    receita = sum((real[m]["receita_bruta"] for m in meses), Decimal(0))
+    if not receita:
+        return None
+    ebitda = sum((real[m]["ebitda"] for m in meses), Decimal(0))
+    return EbitdaMedio(margem=ebitda / receita * 100, meses=meses)
+
+
+def ebitda_medio(
+    conn: Conexao, ctx: ContextoConsolidado, ref: date, linhas: Linhas
+) -> EbitdaMedio | None:
+    """EBITDA médio dos 12 meses antes de `ref`, das linhas de `consultas_ebitda_medio`,
+    com as regras da seção Resultado (plano, contas fora da DRE, inadimplência). None sem
+    linhas."""
+    if not linhas:
+        return None
+    if sem_agrupados(linhas):
+        de, ate = _janela_ebitda(ref)
+        linhas = em_uma_ida(
+            conn, consultas(conn, ctx, de, ate, com_agrupados=False, com_orcamento=False)
+        )
+    plano, fora = ler_plano(conn), fora_da_dre(conn, ctx.cliente_id)
+    operacao = com_inadimplencia(
+        operacao_das_linhas(linhas, plano, fora),
+        lambda m: taxa_inadimplencia(conn, ctx.cliente_id, m),
+    )
+    return ebitda_dos_meses(dre_por_mes({}, {}, operacao), ref)

@@ -26,7 +26,7 @@ CAMINHOS = [
 ]
 COLUNAS_VENDAS = (
     '{"data": "en_dataemissao", "valor": "en_valortotal", "custo": "en_custototal",'
-    ' "produto": "en_codigoproduto"}'
+    ' "produto": "en_codigoproduto", "quantidade": "en_quantidade"}'
 )
 
 
@@ -42,17 +42,18 @@ def estoque_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[
         """,
         {"c": CLIENTE_A, "v": CAMINHOS[0], "b": CAMINHOS[1], "cols": COLUNAS_VENDAS},
     )
-    # 12 meses até 12/10/2026: a venda de 01/09/2025 fica de fora
+    # 12 meses até 12/10/2026: a venda de 01/09/2025 fica de fora; 60 dias (a venda por dia):
+    # de 14/08 a 12/10/2026, a de 10/05/2026 fica de fora
     admin_conn.execute(
         """
         insert into mart.f_vendas
             (_linha, _cliente_id, "en_dataemissao", "en_codigoproduto", "en_valortotal",
-             "en_custototal")
-        values (1, %(c)s, '2026-10-01', 'P001', 3600, 2160),
-               (2, %(c)s, '2026-05-10', 'P001', 2400, 1440),
-               (3, %(c)s, '2025-09-01', 'P001', 99999, 1),
-               (4, %(c)s, '2026-10-10', 'P003', 4000, 2000),
-               (5, %(c)s, '2026-09-01', 'P002', 3000, 2400)
+             "en_custototal", "en_quantidade")
+        values (1, %(c)s, '2026-10-01', 'P001', 3600, 2160, 60),
+               (2, %(c)s, '2026-05-10', 'P001', 2400, 1440, 40),
+               (3, %(c)s, '2025-09-01', 'P001', 99999, 1, 9999),
+               (4, %(c)s, '2026-10-10', 'P003', 4000, 2000, 100),
+               (5, %(c)s, '2026-09-01', 'P002', 3000, 2400, 300)
         """,
         {"c": CLIENTE_A},
     )
@@ -114,7 +115,7 @@ def test_estoque_monta_a_bcg_com_os_dados_do_banco(client: TestClient) -> None:
     assert [k["rotulo"] for k in corpo["destaques"]] == [
         "Valor em estoque",
         "Acima do ideal",
-        "Abaixo do mínimo",
+        "Abaixo do ideal",
         "Cobertura média",
     ]
     assert corpo["aviso"]["texto"][0]["texto"].startswith("Retrato do estoque de")
@@ -122,23 +123,28 @@ def test_estoque_monta_a_bcg_com_os_dados_do_banco(client: TestClient) -> None:
     assert (criticos["id"], preso["id"]) == ("criticos", "excesso-parados")
     # o estoque de hoje soma as duas unidades: P001 (135 × 30) e P002 (40 × 10)
     assert corpo["destaques"][0]["valor"]["valor"] == 4050 + 400
-    # giros: P001 = 3600 ÷ 12 ÷ (135 × 30) ≈ 0,07; P002 = 2400 ÷ 12 ÷ (40 × 10) = 0,5; P003 sem
-    # estoque (o maior). Margens: 40%, 20% e 50%
-    assert (bcg["corteX"]["rotulo"], bcg["corteY"]["rotulo"]) == ("mediana 0,5×", "mediana 40%")
-    assert bcg["trilha"] == "2 famílias · 3 principais produtos · clique numa bolha para abrir"
+    # a matriz do BI da PJ, por família: Cortes nobres vende 200 em 12 meses (16,7 por mês) e
+    # deixa 4.400 (R$ 22 por unidade); Aves inteiras, 300 (25 por mês) e 600 (R$ 2). Cortes:
+    # 500 ÷ 12 ÷ 2 famílias ≈ 21 por mês e 5.000 ÷ 500 = R$ 10 por unidade
+    assert (bcg["corteX"]["rotulo"], bcg["corteY"]["rotulo"]) == (
+        "média 21 por mês",
+        "média R$ 10,00",
+    )
+    assert bcg["trilha"] == "2 famílias vendidas em 12 meses"
     nobres, aves = bcg["pontos"]
     assert (nobres["nome"], aves["nome"]) == ("Cortes nobres", "Aves inteiras")
-    picanha, alcatra = (
-        next(p for p in nobres["produtos"] if p["nome"] == nome) for nome in ("Picanha", "Alcatra")
-    )
+    assert (nobres["quadrante"], aves["quadrante"]) == ("interrogacao", "vaca-leiteira")
+    assert nobres["produtos"] is None
     # a venda de 2025 ficou de fora; o estoque é a quantidade das duas empresas × custo
-    assert _dica(picanha)["Faturamento 12m"]["valor"] == 6000
-    assert _dica(picanha)["Estoque hoje"]["valor"] == 4050
-    assert picanha["quadrante"] == "interrogacao"
-    assert (alcatra["quadrante"], _dica(alcatra)["Giro"]) == ("estrela", "sem estoque hoje")
-    assert aves["quadrante"] == "vaca-leiteira"
-    estrela = acoes["itens"][0]
-    assert (estrela["rotulo"], estrela["nota"]) == ("Estrela", "1 abaixo do mínimo")
+    assert _dica(nobres)["Faturamento 12m"]["valor"] == 10000
+    assert _dica(nobres)["Estoque hoje"]["valor"] == 4050
+    assert _dica(nobres)["Volume vendido"] == "17 por mês"
+    # venda por dia: o custo dos 60 dias ÷ 51 dias de segunda a sábado. O P002 (400 de
+    # estoque) fica abaixo do ideal de 10 dias (2.400 ÷ 51 × 10 ≈ 471) e o P003, zerado
+    assert corpo["destaques"][2]["valor"]["valor"] == 2
+    estrela, vaca = acoes["itens"][:2]
+    assert (estrela["rotulo"], estrela["nota"]) == ("Estrela", "nenhum produto abaixo do ideal")
+    assert (vaca["numeros"][0]["rotulo"], vaca["numeros"][0]["valor"]["valor"]) == ("Famílias", 1)
 
     # o filtro de seção tira as famílias de fora (mockup M3.2.0), sem mudar os cortes
     so_aves = client.get(ESTOQUE, params={"secao": "aves"}, headers=auth(OID_A)).json()

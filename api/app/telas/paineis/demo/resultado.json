@@ -37,6 +37,10 @@
           "rotulo": "Base"
         },
         {
+          "id": "orcado",
+          "rotulo": "Orçado"
+        },
+        {
           "id": "meta",
           "rotulo": "Meta"
         }
@@ -813,10 +817,6 @@
         {
           "id": "azul-laranja",
           "rotulo": "Azul e laranja"
-        },
-        {
-          "id": "cinza-vermelho",
-          "rotulo": "Cinza e vermelho"
         }
       ],
       "rotuloPaletas": "Cores do gráfico mensal"

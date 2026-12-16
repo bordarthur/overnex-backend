@@ -221,7 +221,15 @@ def test_sessao_da_ana(client: TestClient) -> None:
             "telasPorSetor": {},
         },
         "telas": ["COM-01", "COM-02", "COM-03", "FIN-01", "FIN-02", "FIN-03", "VG-01"],
-        "periodos": [{"id": "2026-10", "rotulo": "Outubro de 2026", "dadosAte": "2026-10-12"}],
+        "periodos": [
+            {
+                "id": "2026-10",
+                "rotulo": "Outubro de 2026",
+                "dadosAte": "2026-10-12",
+                "ano": 2026,
+                "rotuloCurto": "Out",
+            }
+        ],
         "aviso": None,
     }
 
@@ -420,9 +428,27 @@ def test_periodos_com_rotulos_curtos(client: TestClient) -> None:
 def test_sessao_lista_os_meses_com_venda_do_mais_recente(client: TestClient) -> None:
     # agosto e setembro no resumo da carga; outubro é o mês do snapshot (11/10)
     assert client.get(SESSAO, headers=auth(OID_B)).json()["periodos"] == [
-        {"id": "2026-10", "rotulo": "Outubro de 2026", "dadosAte": "2026-10-11"},
-        {"id": "2026-09", "rotulo": "Setembro de 2026", "dadosAte": "2026-09-30"},
-        {"id": "2026-08", "rotulo": "Agosto de 2026", "dadosAte": "2026-08-31"},
+        {
+            "id": "2026-10",
+            "rotulo": "Outubro de 2026",
+            "dadosAte": "2026-10-11",
+            "ano": 2026,
+            "rotuloCurto": "Out",
+        },
+        {
+            "id": "2026-09",
+            "rotulo": "Setembro de 2026",
+            "dadosAte": "2026-09-30",
+            "ano": 2026,
+            "rotuloCurto": "Set",
+        },
+        {
+            "id": "2026-08",
+            "rotulo": "Agosto de 2026",
+            "dadosAte": "2026-08-31",
+            "ano": 2026,
+            "rotuloCurto": "Ago",
+        },
     ]
 
 

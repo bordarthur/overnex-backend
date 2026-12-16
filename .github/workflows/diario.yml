@@ -4,7 +4,7 @@ name: snapshot-dataflow
 # Quem dispara às 09:00 de Fortaleza é o pg_cron do Supabase, por workflow_dispatch
 # (supabase/producao/agendar_diario.sql): desde 14/11/2026 o agendador do GitHub atrasa o
 # schedule em até 17 h e descarta rodadas. O schedule abaixo fica como reserva, 2 h depois; o
-# job `verificar` o faz parar se a carga já deu certo nas últimas 20 h.
+# job `verificar` o faz parar se a carga já deu certo hoje (dia de Fortaleza).
 on:
   schedule:
     - cron: "17 14 * * *"  # reserva: 11:17 em Fortaleza (UTC-3) — o cron do GitHub é sempre em UTC
@@ -27,9 +27,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Trava da reserva: na rodada do schedule, procura no Actions uma rodada das últimas 20 h com
-  # o job `carga` em sucesso; achando, `seguir` sai false e nada mais roda. Disparo manual (e o
-  # do pg_cron) sempre segue. Erro ao consultar o GitHub também segue.
+  # Trava da reserva: na rodada do schedule, procura no Actions uma rodada criada hoje (desde a
+  # meia-noite de Fortaleza) com o job `carga` em sucesso; achando, `seguir` sai false e nada
+  # mais roda. Disparo manual (e o do pg_cron) sempre segue. Erro ao consultar o GitHub também
+  # segue.
   verificar:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -46,7 +47,6 @@ jobs:
         run: python3 .github/scripts/diario_ja_rodou.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          JANELA_HORAS: "20"
 
   snapshot:
     needs: verificar

@@ -3,7 +3,7 @@
 import io
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -24,6 +24,14 @@ MAX_LISTADOS = 20
 
 Baixar = Callable[[str], bytes]
 
+# Fortaleza não tem horário de verão: UTC−3 fixo (e sem depender do tzdata no Windows)
+FORTALEZA = timezone(timedelta(hours=-3))
+
+
+def hoje_em_fortaleza() -> date:
+    """O dia de negócio da carga: o mesmo do _data_snapshot que o snapshot grava às 9h."""
+    return datetime.now(FORTALEZA).date()
+
 
 @dataclass
 class Progresso:
@@ -34,6 +42,10 @@ class Progresso:
     linhas_gravadas: int | None = None
     # avisos de uma carga que deu certo (ex.: coluna nova ignorada)
     avisos: list[str] = field(default_factory=list)
+    # o que, numa carga que deu certo, pede ação de alguém (unidade sem cadastro, linhas sem
+    # empresa, resumo não calculado): vai para mart.carga_fonte.pendencia e para a Gestão.
+    # Em contagens, sem os códigos (num arquivo compartilhado, podem ser de outra empresa)
+    pendencias: list[str] = field(default_factory=list)
 
 
 def abrir_parquet(dados: bytes) -> pq.ParquetFile:
@@ -83,6 +95,7 @@ def baixar_e_validar_data(
     conferir_snapshot_novo(
         data,
         ultima_carga_ok(conn, fonte.id),
+        hoje_em_fortaleza(),
         exigir_snapshot_novo=settings.exigir_snapshot_novo,
     )
     return arquivo

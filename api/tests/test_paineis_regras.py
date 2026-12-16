@@ -116,6 +116,8 @@ def leituras(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
     monkeypatch.setattr(equipe, "farol", lambda conn, c, indicador, ref: PADROES[indicador])
     monkeypatch.setattr(base, "feriados", _feriados)
     monkeypatch.setattr(clientes, "_parametro", lambda conn, ctx, chave, mes: None)
+    # o parâmetro dos códigos fora da equipe (os testes que o usam trocam)
+    monkeypatch.setattr(equipe, "_parametro", lambda conn, ctx, chave, data: chamadas.get(chave))
     return chamadas
 
 
@@ -527,6 +529,33 @@ def test_vendas_mes_fechado_sem_projecao(
     assert not any(d.get("futuro") for d in ritmo["dias"])
 
 
+def test_dias_corridos_no_dia_31_cai_no_fim_do_mes_mais_curto() -> None:
+    # última venda em 31/10: fevereiro e setembro param no último dia deles
+    dados = _dados_vendas()
+    mp = base.MesPainel(
+        mes=OUTUBRO,
+        ultimo_dia=date(2026, 10, 31),
+        fechado=False,
+        feriados=frozenset(),
+        du_mes=21,
+        du_passados=20,
+    )
+    c = vendas.Calculo(
+        mp=mp, atual=dados.meses[OUTUBRO], dados=dados, metas=_metas(), escolhidos=None
+    )
+
+    fevereiro = c.no_ponto(date(2026, 2, 1), True)
+    setembro = c.no_ponto(date(2026, 9, 1), True)
+    agosto = c.no_ponto(date(2026, 8, 1), True)
+    assert fevereiro is not None
+    assert fevereiro.ponto == date(2026, 2, 28)
+    assert fevereiro.dias_resto == 0
+    assert setembro is not None
+    assert setembro.ponto == date(2026, 9, 30)
+    assert agosto is not None
+    assert agosto.ponto == date(2026, 8, 31)
+
+
 def test_meta_do_dia_soma_a_meta_e_pesa_o_pos_feriado() -> None:
     uteis = _uteis(OUTUBRO)
     fer = frozenset(_feriados(None, None, OUTUBRO, date(2026, 10, 31)))
@@ -669,8 +698,11 @@ def test_equipe_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.Mon
     assert elisa["detalhe"] == "Varejo · novo, 6º mês"
     # sem a rampa ao lado, o ranking ocupa a linha inteira
     assert ranking["largura"] == (8 if "rampa" in ids else 12)
+    # todos os vendedores, do maior atingimento para o menor; o front mostra os 10 primeiros
+    assert ranking["limite"] == 10
     report = next(c for c in corpo["cartoes"] if c["id"] == "report-equipe")
     assert report["tipo"] == "eq-indicadores"
+    assert report["limite"] == 10
     rotulos = [c["rotulo"] for c in report["colunas"]]
     assert "% da meta" in rotulos
     # cada grupo começa no vendedor e cobre as outras colunas uma vez
@@ -693,6 +725,7 @@ def test_equipe_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.Mon
     assert "nota" not in report
     # 6 meses num ano só: só o mês, com o "*" da projeção no fim
     calor = next(c for c in corpo["cartoes"] if c["id"] == "atingimento-6-meses")
+    assert calor["limite"] == 10
     assert [c["rotulo"] for c in calor["colunas"]][1:7] == [
         "mai",
         "jun",

@@ -8,7 +8,8 @@ import httpx
 import pyarrow as pa
 import pytest
 
-from carga.arquivo import abrir_parquet, ler_data_snapshot
+from carga import tabela
+from carga.arquivo import Progresso, abrir_parquet, ler_data_snapshot
 from carga.config import Settings
 from carga.db import conectar
 from carga.erros import ErroCarga
@@ -202,6 +203,7 @@ def test_separar_do_cliente() -> None:
     assert sep.dados.column("valor").to_pylist() == [1, 4, 6]
     assert sep.descartadas == 3
     assert sep.sem_cliente == ["9 Nova"]
+    assert sep.linhas_sem_cliente == 1
     assert sep.sem_empresa == 1
 
 
@@ -210,6 +212,49 @@ def test_separar_do_cliente_com_empresa_numerica() -> None:
     sep = separar_do_cliente(dados, "EMPRESA", do_cliente={"1"}, todos={"1", "2"})
     assert sep.dados.column("valor").to_pylist() == [10, 30]
     assert sep.sem_cliente == []
+    assert sep.linhas_sem_cliente == 0
+
+
+def test_so_do_cliente_separa_os_motivos_e_marca_pendencia(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Auditoria de 16/12/2026, OV-05: com A (do cliente), B (de outro cliente), uma unidade
+    nova e um nulo no mesmo arquivo, as linhas fecham por motivo, e só a unidade nova e o
+    nulo viram pendência (em contagens, sem o código da unidade)."""
+    monkeypatch.setattr(tabela, "empresas_mapeadas", lambda conn, cliente: ({"A"}, {"A", "B"}))
+    dados = pa.table(
+        {
+            "EMPRESA": pa.array(["A", "A", "B", "B", "B", "Nova", "Nova", None]),
+            "valor": pa.array(range(8)),
+        }
+    )
+    fonte = Fonte(1, uuid.uuid4(), "tabela", "x/x.parquet")
+    progresso = Progresso()
+
+    ficou = tabela._so_do_cliente(object(), fonte, "EMPRESA", dados, progresso)  # type: ignore[arg-type]
+
+    sep = separar_do_cliente(dados, "EMPRESA", {"A"}, {"A", "B"})
+    # 2 do cliente + 3 de outro cliente + 2 da unidade nova + 1 sem empresa = 8
+    assert ficou.num_rows == 2
+    assert (sep.descartadas, sep.linhas_sem_cliente, sep.sem_empresa) == (6, 2, 1)
+    assert progresso.pendencias == [
+        "1 unidade do arquivo sem cadastro em nenhuma empresa (2 linhas fora da carga)",
+        "1 linhas sem a unidade preenchida (fora da carga)",
+    ]
+    assert all("Nova" not in p for p in progresso.pendencias)
+    # o código fica no aviso (mart.carga_fonte.mensagem), que a Gestão não mostra em fonte ok
+    assert "Nova" in progresso.avisos[0]
+
+
+def test_so_do_cliente_sem_pendencia_quando_so_ha_outros_clientes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(tabela, "empresas_mapeadas", lambda conn, cliente: ({"A"}, {"A", "B"}))
+    dados = pa.table({"EMPRESA": pa.array(["A", "B"]), "valor": pa.array([1, 2])})
+    progresso = Progresso()
+    fonte = Fonte(1, uuid.uuid4(), "tabela", "x/x.parquet")
+    tabela._so_do_cliente(object(), fonte, "EMPRESA", dados, progresso)  # type: ignore[arg-type]
+    assert progresso.pendencias == []
 
 
 def test_baixar_uma_vez_guarda_so_o_arquivo_de_mais_de_uma_fonte() -> None:

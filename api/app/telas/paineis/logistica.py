@@ -151,6 +151,8 @@ OCUPACAO_CRITICA = Decimal(60)
 OCUPACAO_MAX = Decimal(100)
 VIAGENS_NA_ROTA = 4
 VIAGENS_NO_MOTORISTA = 3
+# linhas (ou itens) que o front mostra antes do "Ver mais"; a API manda todas
+LIMITE_LISTA = 10
 # setores da folha que entram no custo logístico (pelo nome, sem acento e em minúsculas)
 SETORES_LOGISTICA = ("logistic", "entrega", "expedic", "transport", "frota", "motorist")
 # contas 130.03 do plano da LANN por grupo do custo; a que não está aqui vai para "veiculos"
@@ -1329,6 +1331,7 @@ def cartao_etapas(k: Contexto) -> CartaoEtapas | None:
         ],
         limite=LimiteEtapas(valor=PRAZO_DIAS, rotulo=f"prazo: {PRAZO_DIAS} dia útil"),
         itens=[it for _, it in itens],
+        mostrar_primeiros=LIMITE_LISTA,
         nota=nota,
     )
 
@@ -1496,6 +1499,7 @@ def cartao_rotas(k: Contexto) -> CartaoLista | None:
             "no fim do painel)."
         ),
         ordenacao=OrdenacaoLista(coluna=1, direcao="desc"),
+        limite=LIMITE_LISTA,
         busca=BuscaLista(rotulo="Buscar rota ou cidade"),
         filtros=[
             FiltroLista(
@@ -1597,6 +1601,7 @@ def cartao_motoristas(k: Contexto) -> CartaoLista | None:
             "muito da rota: compare motoristas da mesma rota, não entre rotas."
         ),
         ordenacao=OrdenacaoLista(coluna=1, direcao="desc"),
+        limite=LIMITE_LISTA,
         busca=BuscaLista(rotulo="Buscar motorista"),
         filtros=[
             FiltroLista(
@@ -1702,6 +1707,7 @@ def cartao_ocupacao(k: Contexto) -> CartaoOcupacao | None:
             FaixaOcupacao(ate=110, status="atencao", rotulo="acima de 100%"),
         ],
         itens=itens,
+        limite=LIMITE_LISTA,
         nota=nota,
     )
 
