@@ -91,7 +91,8 @@ from app.seguranca.acesso import (
     verificar_acesso_consolidado,
 )
 from app.seguranca.setores import aviso_fora_do_escopo, rotulo_escopo
-from app.telas.moldura import UltimaCarga
+from app.telas.fontes_da_tela import USA
+from app.telas.moldura import UltimaCarga, aviso_de_atraso
 from app.telas.paineis import (
     carteira,
     carteira_demo,
@@ -578,6 +579,8 @@ def montar(
         dados_ate=carga.data_snapshot if carga else None,
         atualizado_em=carga.fim if carga else None,
         frescor=conteudo.frescor,
+        # o demo não tem carga de verdade por trás
+        aviso_dados=None if settings.visao_geral_demo else aviso_de_atraso(carga, USA[tela]),
         filtros=conteudo.filtros,
         aviso=conteudo.aviso,
         destaques=list(conteudo.destaques),

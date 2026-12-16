@@ -6471,6 +6471,17 @@
             },
             "type": "array",
             "title": "Itens"
+          },
+          "limite": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite"
           }
         },
         "additionalProperties": false,
@@ -7770,6 +7781,17 @@
             },
             "type": "array",
             "title": "Itens"
+          },
+          "limite": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite"
           }
         },
         "additionalProperties": false,
@@ -7786,152 +7808,6 @@
         ],
         "title": "CartaoContraMeta",
         "description": "Barras contra a meta de cada item: blocos (canais) ou ranking (vendedores)."
-      },
-      "CartaoCurvaAbc": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "largura": {
-            "type": "integer",
-            "enum": [
-              4,
-              5,
-              6,
-              7,
-              8,
-              12
-            ],
-            "title": "Largura"
-          },
-          "titulo": {
-            "type": "string",
-            "title": "Titulo"
-          },
-          "subtitulo": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitulo"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "saudavel",
-                  "atencao",
-                  "critico"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          },
-          "legenda": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/ItemLegenda"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Legenda"
-          },
-          "chamada": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Chamada"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "nota": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Nota"
-          },
-          "explicacao": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Explicacao"
-          },
-          "cabecalho": {
-            "anyOf": [
-              {
-                "type": "string",
-                "const": "vgx"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cabecalho"
-          },
-          "tipo": {
-            "type": "string",
-            "const": "curva-abc",
-            "title": "Tipo"
-          },
-          "classes": {
-            "items": {
-              "$ref": "#/components/schemas/ClasseAbc"
-            },
-            "type": "array",
-            "title": "Classes"
-          },
-          "grafico": {
-            "$ref": "#/components/schemas/GraficoLinhas"
-          },
-          "notaGrafico": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notagrafico"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "largura",
-          "titulo",
-          "tipo",
-          "classes",
-          "grafico"
-        ],
-        "title": "CartaoCurvaAbc"
       },
       "CartaoDestaques": {
         "properties": {
@@ -9116,6 +8992,17 @@
             },
             "type": "array",
             "title": "Itens"
+          },
+          "mostrarPrimeiros": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mostrarprimeiros"
           }
         },
         "additionalProperties": false,
@@ -9267,6 +9154,17 @@
           },
           "escala": {
             "$ref": "#/components/schemas/Escala"
+          },
+          "limite": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite"
           }
         },
         "additionalProperties": false,
@@ -10780,6 +10678,17 @@
             },
             "type": "array",
             "title": "Itens"
+          },
+          "limite": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limite"
           }
         },
         "additionalProperties": false,
@@ -13003,6 +12912,27 @@
             },
             "type": "array",
             "title": "Linhas"
+          },
+          "primeiras": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeiras"
+          },
+          "botoes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BotoesCobrar"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "nota": {
             "type": "string",
@@ -15274,64 +15204,6 @@
           "status"
         ],
         "title": "Chip"
-      },
-      "ClasseAbc": {
-        "properties": {
-          "rotulo": {
-            "type": "string",
-            "title": "Rotulo"
-          },
-          "acao": {
-            "type": "string",
-            "title": "Acao"
-          },
-          "quantidade": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Valor"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Quantidade"
-          },
-          "textos": {
-            "items": {
-              "items": {
-                "$ref": "#/components/schemas/Trecho"
-              },
-              "type": "array"
-            },
-            "type": "array",
-            "title": "Textos"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "saudavel",
-                  "atencao",
-                  "critico"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "rotulo",
-          "acao",
-          "quantidade",
-          "textos"
-        ],
-        "title": "ClasseAbc"
       },
       "ClasseAbcCl": {
         "properties": {
@@ -24447,6 +24319,17 @@
             ],
             "title": "Frescor"
           },
+          "avisoDados": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avisodados"
+          },
           "filtros": {
             "items": {
               "$ref": "#/components/schemas/FiltroPainel"
@@ -24528,9 +24411,6 @@
                 },
                 {
                   "$ref": "#/components/schemas/CartaoFaixas"
-                },
-                {
-                  "$ref": "#/components/schemas/CartaoCurvaAbc"
                 },
                 {
                   "$ref": "#/components/schemas/CartaoMatriz"
@@ -24700,7 +24580,6 @@
                   "cl-faixas": "#/components/schemas/CartaoClFaixas",
                   "cl-itens": "#/components/schemas/CartaoClItens",
                   "contra-meta": "#/components/schemas/CartaoContraMeta",
-                  "curva-abc": "#/components/schemas/CartaoCurvaAbc",
                   "destaques": "#/components/schemas/CartaoDestaques",
                   "desvios": "#/components/schemas/CartaoDesvios",
                   "dois-lados": "#/components/schemas/CartaoDoisLados",
@@ -28536,6 +28415,17 @@
               }
             ],
             "title": "Atualizadoem"
+          },
+          "avisoDados": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avisodados"
           },
           "periodos": {
             "items": {

@@ -4073,6 +4073,7 @@
         }
       ],
       "vazio": "Nenhum produto crítico neste recorte.",
+      "limite": 10,
       "rodape": [
         {
           "texto": "33 principais produtos para comprar já",

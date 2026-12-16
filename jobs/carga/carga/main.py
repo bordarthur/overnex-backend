@@ -73,6 +73,7 @@ def _rodar_fonte(
     progresso = Progresso()
     status: Status = "erro"
     mensagem: str | None = None
+    pendencia: str | None = None
     try:
         if fonte.id in em_conflito:
             alvo = f"mart.{fonte.tabela_destino}" if fonte.tipo == "tabela" else fonte.tipo
@@ -88,6 +89,7 @@ def _rodar_fonte(
             lancamento.carregar(conn, settings, fonte, baixar, progresso)
         status = "ok"
         mensagem = "; ".join(progresso.avisos) or None
+        pendencia = "; ".join(progresso.pendencias) or None
     except SEM_ESPACO as exc:
         # Nem o registro do erro seria gravado; a carga inteira para aqui.
         alvo = fonte.tabela_destino or fonte.tipo
@@ -105,7 +107,7 @@ def _rodar_fonte(
         """
         update mart.carga_fonte
            set status = %s, data_snapshot = %s, linhas_lidas = %s,
-               linhas_gravadas = %s, mensagem = %s, fim = now()
+               linhas_gravadas = %s, mensagem = %s, pendencia = %s, fim = now()
          where id = %s
         """,
         (
@@ -114,6 +116,7 @@ def _rodar_fonte(
             progresso.linhas_lidas,
             progresso.linhas_gravadas if status == "ok" else None,
             mensagem,
+            pendencia,
             carga_fonte_id,
         ),
     )
@@ -214,6 +217,7 @@ def formatar_resumo(resultado: ResultadoCarga) -> str:
                 f"{cabecalho}\n       snapshot {data}: {p.linhas_lidas} linhas lidas, "
                 f"{p.linhas_gravadas} gravadas no mart"
             )
+            linhas.extend(f"       PENDÊNCIA: {x}" for x in p.pendencias)
         else:
             linhas.append(f"{cabecalho}\n       snapshot {data}: {r.mensagem}")
     return "\n".join(linhas)

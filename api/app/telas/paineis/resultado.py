@@ -5,7 +5,8 @@ plano gerencial (Id_Descritivo) em vez de só por grupo:
 - com lançamentos agrupados (f_lancamentos_agrupados_*: a view da DRE do cliente, com a
   regra dele; PJ: jobs/snapshot/azure/f_lancamentos_agrupados_pj.sql), o realizado vem só
   deles, já aberto por conta (receita por seção, CMV por seção, folha gerencial). Tabela
-  vazia (a carga dela falhou ou ainda não rodou): a regra abaixo;
+  sem valor na janela (sem linha ou só zerada: a carga dela falhou ou ainda não rodou): a
+  regra abaixo, como na Visão geral (`sem_agrupados`);
 - sem eles:
 - realizado: lançamentos (f_lancamentos_*; Tipo E soma, S subtrai), despesas do contas a
   pagar (f_despesas_*) pelo de-para cfg.conta_dre, faturado e custo das vendas (resumo
@@ -134,6 +135,7 @@ from app.telas.visao_geral.resultado import (
     fora_da_dre,
     ordenar_cenarios,
     rotulo_cenario,
+    sem_agrupados,
     sem_ponto_de_equilibrio,
     tabelas_agrupados,
     tabelas_lancamentos,
@@ -1798,11 +1800,10 @@ def montar(
 
 def ler_dre(ctx: ContextoConsolidado, plano: Plano, de: date, ate: date) -> Dados:
     """Realizado e orçado de `de` até `ate`, numa ida ao banco (duas, com a tabela de
-    agrupados vazia)."""
+    agrupados sem valor na janela)."""
     conn = ctx.sessao.conn
     linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate))
-    if "agrupados" in linhas and not linhas["agrupados"]:
-        # tabela de agrupados vazia (ex.: a carga dela falhou): a regra sem ela
+    if sem_agrupados(linhas):
         linhas = em_uma_ida(conn, consultas(conn, ctx, de, ate, com_agrupados=False))
     return dados_das_linhas(
         linhas,

@@ -186,10 +186,11 @@ SQL_FONTES = """
     select coalesce(f.tabela_destino, 'lançamentos (formato antigo)') as tabela,
            f.tipo, f.ativo,
            u.status as ultimo_status, u.mensagem as ultima_mensagem,
+           u.pendencia as ultima_pendencia,
            ok.data_snapshot, ok.linhas_gravadas
       from cfg.fonte_carga f
       left join lateral (
-            select cf.status, cf.mensagem
+            select cf.status, cf.mensagem, cf.pendencia
               from mart.carga_fonte cf
              where cf.fonte_id = f.id
              order by cf.inicio desc, cf.id desc
@@ -228,7 +229,9 @@ SQL_CARGAS = """
            count(*) filter (where cf.status = 'erro') as erros,
            count(*) filter (where cf.status = 'rodando') as rodando,
            (array_agg(cf.mensagem order by cf.id)
-               filter (where cf.status = 'erro' and cf.mensagem is not null))[1] as mensagem
+               filter (where cf.status = 'erro' and cf.mensagem is not null))[1] as mensagem,
+           count(*) filter (where cf.status = 'ok' and cf.pendencia is not null)
+               as pendencias
       from mart.carga_fonte cf
      where cf.cliente_id = %s
      group by cf.carga_id
@@ -669,9 +672,19 @@ def _fonte(r: Mapping[str, Any]) -> FonteDoCliente:
         status, rotulo = "critico", "erro"
     elif r["ultimo_status"] == "rodando":
         status, rotulo = "atencao", "rodando"
+    elif r["ultima_pendencia"]:
+        # carga ok que pede ação: unidade sem cadastro, linhas sem unidade, resumo não
+        # calculado (auditoria de 16/12/2026, OV-05)
+        status, rotulo = "atencao", "ok, com pendência"
     else:
         status, rotulo = "saudavel", "ok"
-    mensagem: str | None = r["ultima_mensagem"] if r["ultimo_status"] == "erro" else None
+    mensagem: str | None
+    if r["ultimo_status"] == "erro":
+        mensagem = r["ultima_mensagem"]
+    elif r["ultimo_status"] == "ok":
+        mensagem = r["ultima_pendencia"]
+    else:
+        mensagem = None
     return FonteDoCliente(
         tabela=r["tabela"],
         usada_por=usada_por(r["tabela"]) if r["tipo"] == "tabela" else [],
@@ -690,6 +703,8 @@ def _carga(r: Mapping[str, Any], hoje: date) -> CargaDoCliente:
         status, rotulo = "atencao", "rodando"
     elif r["erros"]:
         status, rotulo = "critico", "erro" if r["erros"] == r["fontes"] else "parcial"
+    elif r["pendencias"]:
+        status, rotulo = "atencao", "ok, com pendência"
     else:
         status, rotulo = "saudavel", "ok"
     observacao = None
@@ -697,6 +712,9 @@ def _carga(r: Mapping[str, Any], hoje: date) -> CargaDoCliente:
         plural = "fonte com erro" if r["erros"] == 1 else "fontes com erro"
         detalhe = f": {r['mensagem'][:OBSERVACAO_MAXIMA]}" if r["mensagem"] else ""
         observacao = f"{r['erros']} {plural}{detalhe}"
+    elif r["pendencias"]:
+        plural = "fonte com pendência" if r["pendencias"] == 1 else "fontes com pendência"
+        observacao = f"{r['pendencias']} {plural}: veja as fontes na aba Prontidão dos dados"
     return CargaDoCliente(
         data=textos.dia(inicio.astimezone(textos.FORTALEZA).date(), hoje),
         inicio=textos.hora(inicio),

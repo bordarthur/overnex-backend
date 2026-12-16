@@ -43,7 +43,8 @@ from app.core.config import Settings, get_settings
 from app.core.db import confirmar_agora
 from app.seguranca.acesso import ContextoConsolidado, exigir_tela_consolidada
 from app.telas.calendario import ultimo_dia_do_mes
-from app.telas.moldura import MesComDados, ModeloCamel
+from app.telas.fontes_da_tela import USA
+from app.telas.moldura import MesComDados, ModeloCamel, aviso_de_atraso
 from app.telas.paineis.vendas import calculo_do_mes
 from app.telas.paralelo import em_paralelo
 from app.telas.preleitura import Inicio, exigir_tela_com_inicio, preler
@@ -264,6 +265,9 @@ def _montar(
         cliente=inicio.cliente,
         dados_ate=carga.data_snapshot if carga else None,
         atualizado_em=carga.fim if carga else None,
+        aviso_dados=None
+        if settings.visao_geral_demo
+        else aviso_de_atraso(carga, USA["visao-geral"]),
         periodos=PERIODOS,
         # padrão M3.8: a chave Mês/Acumulado fica na caixa de cada indicador; sem a nota
         nota=None,

@@ -851,8 +851,17 @@ def test_com_agrupados_a_tela_abre_sem_lancamentos(
     assert c.destaques[1].valor.valor == 300  # type: ignore[union-attr]
 
 
-def test_agrupados_vazio_cai_na_regra_antiga(
-    leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    "agrupados",
+    [
+        [],
+        # só linhas zeradas: a mesma regra da Visão geral (auditoria de 16/12/2026, OV-12)
+        [{"mes": date(2026, 9, 1), "conta": "100.01.01", "valor": Decimal(0)}],
+    ],
+    ids=["sem-linha", "zerada"],
+)
+def test_agrupados_sem_valor_cai_na_regra_antiga(
+    leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch, agrupados: list[dict[str, Any]]
 ) -> None:
     pedidas: list[bool] = []
 
@@ -860,7 +869,7 @@ def test_agrupados_vazio_cai_na_regra_antiga(
         pedidas.append(com_agrupados)
         return {}
 
-    idas = iter([{"agrupados": [], "orcamento": []}, _linhas()])
+    idas = iter([{"agrupados": agrupados, "orcamento": []}, _linhas()])
     monkeypatch.setattr(resultado, "consultas", consultas)
     monkeypatch.setattr(resultado, "em_uma_ida", lambda conn, c: next(idas))
     c = _montar()

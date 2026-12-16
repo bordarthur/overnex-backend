@@ -116,6 +116,8 @@ class Separacao:
     descartadas: int
     # valores que não estão no mapa de cliente nenhum (talvez uma unidade sem cadastro)
     sem_cliente: list[str]
+    # linhas desses valores
+    linhas_sem_cliente: int
     # linhas com a coluna de empresa vazia (não dá para saber de quem são)
     sem_empresa: int
 
@@ -130,10 +132,17 @@ def separar_do_cliente(
     )
     filtrados = dados.filter(manter)
     distintos = [v for v in pc.unique(valores).to_pylist() if v is not None]
+    sem_cliente = sorted(v for v in distintos if v not in todos)
+    linhas_sem_cliente = (
+        len(valores.filter(pc.is_in(valores, value_set=pa.array(sem_cliente, pa.string()))))
+        if sem_cliente
+        else 0
+    )
     return Separacao(
         dados=filtrados,
         descartadas=dados.num_rows - filtrados.num_rows,
-        sem_cliente=sorted(v for v in distintos if v not in todos),
+        sem_cliente=sem_cliente,
+        linhas_sem_cliente=linhas_sem_cliente,
         sem_empresa=valores.null_count,
     )
 
@@ -159,8 +168,17 @@ def _so_do_cliente(
             f"; {coluna} sem cliente em cfg.mapa_empresa (descartadas): "
             f"{listar_valores(sep.sem_cliente)}"
         )
+        # pendência em contagens: os códigos podem ser de outra empresa (ficam no aviso)
+        n = len(sep.sem_cliente)
+        progresso.pendencias.append(
+            f"{n} {'unidade' if n == 1 else 'unidades'} do arquivo sem cadastro em nenhuma "
+            f"empresa ({sep.linhas_sem_cliente} linhas fora da carga)"
+        )
     if sep.sem_empresa:
         aviso += f"; {sep.sem_empresa} linhas sem {coluna} (descartadas)"
+        progresso.pendencias.append(
+            f"{sep.sem_empresa} linhas sem a unidade preenchida (fora da carga)"
+        )
     progresso.avisos.append(aviso)
     return sep.dados
 
@@ -255,25 +273,32 @@ def _resumo(
 ) -> list[resumo.Total] | None:
     """Totais mensais do arquivo inteiro; None se a tabela não tem modelo de resumo.
 
-    Falha no resumo não derruba a carga da tabela: vira aviso e o resumo anterior fica.
+    Falha no resumo não derruba a carga da tabela: vira aviso e o resumo anterior fica. Vira
+    também pendência, para a Gestão mostrar que o detalhe e o resumo ficaram de cargas
+    diferentes (auditoria de 16/12/2026, OV-04: bloquear a troca ainda está a decidir).
     """
+
+    def falhou(motivo: str) -> None:
+        progresso.avisos.append(f"resumo mensal não calculado: {motivo}")
+        progresso.pendencias.append(
+            "resumo mensal não calculado: os totais por mês continuam os da carga anterior"
+        )
+
     try:
         modelo = resumo.modelo_da_tabela(tabela, fonte.colunas_modelo)
     except ErroCarga as exc:
-        progresso.avisos.append(f"resumo mensal não calculado: {exc}")
+        falhou(str(exc))
         return None
     if modelo is None:
         return None
     faltando = [c for c in modelo.colunas if c not in colunas]
     if faltando:
-        progresso.avisos.append(
-            f"resumo mensal não calculado: faltam em mart.{tabela} as colunas {faltando}"
-        )
+        falhou(f"faltam em mart.{tabela} as colunas {faltando}")
         return None
     try:
         return resumo.calcular(dados, modelo, fonte.coluna_empresa)
     except ErroCarga as exc:
-        progresso.avisos.append(f"resumo mensal não calculado: {exc}")
+        falhou(str(exc))
         return None
 
 

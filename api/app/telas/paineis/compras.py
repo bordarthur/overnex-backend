@@ -189,7 +189,8 @@ LIMITE_PARETO = 10
 MAIORES = 3
 NA_DISPERSAO = 10
 ROTULADOS = 5
-NA_NEGOCIACAO = 8
+# linhas (ou itens) que o front mostra antes do "Ver mais"; a API manda todas
+LIMITE_LISTA = 10
 DIAS_A_MAIS = 10
 LIMITE_SUGESTAO = 15
 NO_APERTO = "Vence quando o caixa está mais apertado."
@@ -1126,7 +1127,8 @@ def tabela_negociar(
 ) -> CartaoTabela | None:
     if prazo_clientes is None:
         return None
-    curtos = [f for f in lista if f.prazo is not None and f.prazo < prazo_clientes][:NA_NEGOCIACAO]
+    # todos, do maior para o menor: o front mostra os `LIMITE_LISTA` primeiros
+    curtos = [f for f in lista if f.prazo is not None and f.prazo < prazo_clientes]
     if not curtos:
         return None
     linhas = [
@@ -1180,6 +1182,7 @@ def tabela_negociar(
             ColunaTabela(rotulo=f"+{DIAS_A_MAIS} dias liberam"),
         ],
         linhas=linhas,
+        limite=LIMITE_LISTA,
         rodape=texto,
     )
 

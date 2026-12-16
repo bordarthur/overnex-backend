@@ -230,11 +230,16 @@ def test_cartoes() -> None:
     etapas = _cartao(c, "onde-prazo")
     assert isinstance(etapas, CartaoEtapas)
     assert [i.rotulo for i in etapas.itens] == ["Rota A", "Rota B"]
+    # o `limite` é a linha do prazo; o corte da lista é o `mostrar_primeiros`
+    assert etapas.mostrar_primeiros == 10
 
     rotas = _cartao(c, "rotas")
     assert isinstance(rotas, CartaoLista)
     b, a = rotas.linhas  # do maior valor entregue: B (2.000) antes de A (1.800)
     assert (b.id, a.id) == ("rota-b", "rota-a")
+    # todas as rotas e todos os motoristas; o front mostra os 10 primeiros
+    assert rotas.limite == 10
+    assert _cartao(c, "motoristas").limite == 10
     assert a.celulas[0].sub == "Fortaleza"
     assert a.chaves == {"farol": "critico"}
     viagem = a.abre.linhas[0]  # type: ignore[union-attr,index]
@@ -249,6 +254,7 @@ def test_cartoes() -> None:
         ("VUC 01", D("90.0"), "saudavel"),
         ("VUC 02", D("50.0"), "atencao"),
     ]
+    assert ocupacao.limite == 10
 
     margem = _cartao(c, "margem-apos-entrega")
     cascata = margem.graficos[0].grafico

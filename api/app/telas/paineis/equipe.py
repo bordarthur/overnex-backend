@@ -119,6 +119,8 @@ MESES_HISTORICO = 12
 MESES_RAMPA = 6
 MELHORES_NA_CURVA = 5
 MESES_CALOR = 6
+# linhas (ou itens) que o front mostra antes do "Ver mais"; a API manda todas
+LIMITE_LISTA = 10
 MESES_EVOLUCAO = 3
 QUEDA_MINIMA = 3
 MESES_PRAZO = 3
@@ -1059,6 +1061,7 @@ def cartao_ranking(linhas: list[Linha], mp: MesPainel) -> CartaoContraMeta:
             )
             for x in linhas
         ],
+        limite=LIMITE_LISTA,
     )
 
 
@@ -1278,6 +1281,7 @@ def cartao_calor(
             ColunaTabela(rotulo=f"Em {MESES_EVOLUCAO} meses", alinhar="centro"),
         ],
         linhas=tabela,
+        limite=LIMITE_LISTA,
     )
 
 
@@ -1416,6 +1420,7 @@ def cartao_report(
         legenda=legenda_farol(mp, f_meta),
         colunas=colunas,
         linhas=tabela,
+        limite=LIMITE_LISTA,
         filtros=[FiltroTabela(coluna=1, rotulo="Canal", todos="Todos os canais")],
         rotulo_grupos="Indicadores",
         grupos=grupos,

@@ -350,7 +350,13 @@ class LinhaLimite(ModeloCamel):
 class CartaoRpLimite(CartaoPadraoBase):
     tipo: Literal["rp-limite"]
     colunas: list[str]
+    # todas, do maior excesso para o menor
     linhas: list[LinhaLimite]
+    # linhas mostradas antes do botão, como no "Quem cobrar hoje"; sem ele, todas
+    primeiras: int | None = None
+    # "Ver todos os 23" e "Ver só os maiores"; sem eles, o front escreve "Ver mais N" e
+    # "Ver menos"
+    botoes: BotoesCobrar | None = None
     nota: str
     leitura: list[Trecho]
 
