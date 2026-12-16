@@ -13,6 +13,13 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 16/12/2026 — pgTAP: contagem das tabelas de dados atualizada (47)
+
+- **O que mudou:** [05_tabelas_de_dados.test.sql](../supabase/tests/database/05_tabelas_de_dados.test.sql) espera 47 tabelas de dados com RLS ligado e forçado, não 46, e o comentário mostra a conta: 21 da Nilo Maia, 22 da PJ (25 da migration 12, −2 na 24, +1 na 18, +1 na 23, −3 na 42) e 4 da logística (migration 44).
+- **Por quê:** a primeira rodada do job `banco` (OV-13) falhou nesse teste (esperava 46, o banco tem 47). A contagem estava desatualizada desde as migrations 42 e 44, porque o pgTAP não rodava em nenhuma máquina. Não há tabela a mais: o banco está certo e o teste estava velho.
+- **Produção:** nada.
+- **Testado / não testado:** a conta foi refeita a partir dos `create table`, `drop table` e `rename` das migrations. O teste não rodou aqui (sem Docker); a confirmação é a próxima rodada do job `banco`.
+
 ## 16/12/2026 — Auditoria de 16/12/2026: fonte atrasada nas telas, banco no CI e a trava do dia
 
 - **O que mudou:**
