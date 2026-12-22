@@ -1,4 +1,4 @@
-"""Cartões `cl-*` de Clientes e atendimentos no padrão visual M3.8 (mockup M3.7.0), espelho de
+"""Cartões `cl-*` de Clientes e pedidos no padrão visual M3.8 (mockup M3.7.0), espelho de
 src/contracts/clientes.ts do overnex-frontend. A base comum (`CartaoPadraoBase`, `ItemVgx`) está
 em app.telas.padrao.
 
@@ -226,13 +226,15 @@ class DiaSemanaCl(ModeloCamel):
     # ticket médio do dia, em R$
     ticket: Numero
     variacao: str
-    # a exceção (caiu mais que o limite): atencao; os outros, null
+    # saudavel (igual ou acima dos 3 meses anteriores) ou atencao (abaixo); null sem eles
     status: Status | None
 
 
 class LegendaDiaSemana(ModeloCamel):
     periodo: str
+    # o texto do amarelo (atencao) e o do azul (saudavel)
     caiu: str
+    acima: str | None = None
     antes: str
     ticket: str
     variacao: str

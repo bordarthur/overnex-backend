@@ -13,6 +13,62 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 22/12/2026 — Curva ABC sem a cor no texto
+
+- **O que mudou:** a `explicacaoSimples` do cartão `cl-abc` diz "a curva A" e "a curva C", sem "em cinza escuro" e "em cinza claro", em Clientes e pedidos ([clientes.py](../api/app/telas/paineis/clientes.py)) e na Carteira ([carteira.py](../api/app/telas/paineis/carteira.py)), e nos demos `clientes.json` e `carteira.json`. Contrato, ids e `openapi.json` não mudam.
+- **Por quê:** tarefa 18697. No front, cada curva passou a ter a sua cor (A turquesa, B roxa, C verde), e o texto não deve depender do desenho.
+- **Produção:** nada além do deploy da API. As respostas em cache mostram o texto antigo até vencerem.
+- **Testado / não testado:** ruff, mypy, os 1.340 testes sem banco e os 150 testes `db` da API, estes num Postgres 16 descartável com as migrations e o seed (não o Supabase local). Não testado: a tela com o front.
+
+## 22/12/2026 — Movimento por dia da semana: azul igual ou acima, amarelo abaixo
+
+- **O que mudou:**
+  - **Regra** ([regras_m38.py](../api/app/telas/regras_m38.py), `status_dia_semana`): `saudavel` com a média dos últimos 3 meses igual ou acima da dos 3 anteriores, `atencao` com qualquer queda. Saem o limite de 5% (`CL_QUEDA_DIA`) e o cinza dos dias sem queda; só o dia sem venda nos 3 meses anteriores fica sem status. A cor segue a variação arredondada que aparece: −0,04% é "+0,0%", azul.
+  - **Cartão `dia-semana`** ([clientes.py](../api/app/telas/paineis/clientes.py)): explicação, regra e legenda sem "laranja" nem "mais de 5%". A leitura cita os 2 dias que mais perderam pedidos por dia e conta os outros; diz "tiveram as maiores quedas" no lugar de "puxam a queda", porque agora um dia pode cair com o total em alta. Queda de menos de 1 pedido por dia aparece com uma casa, e os nomes dos dias só levam maiúscula no começo da frase.
+  - **Contrato** ([contrato_clientes.py](../api/app/telas/paineis/contrato_clientes.py)): `LegendaDiaSemana` ganha `acima`, opcional, com o texto do azul; `caiu` continua, com o do amarelo. `openapi.json` regenerado e demo `clientes.json` atualizado (os números são os mesmos: os cinco dias caem, todos amarelos).
+- **Por quê:** tarefa 18697, ajustes da demo de 17/12.
+- **Produção:** nada além do deploy da API (sem migration). Com o front de hoje, uma semana toda azul aparece com a legenda do amarelo, até ele separar `caiu` de `acima`. As respostas em cache mostram a regra antiga até vencerem.
+- **Testado / não testado:** ruff, mypy, os 1.338 testes sem banco e os 150 testes `db` da API, estes num Postgres 16 descartável com as migrations e o seed (não o Supabase local). Não testado: os dados da PJ e a tela com o front.
+
+## 22/12/2026 — Compra × preço sem "Devoluções por motivo", busca pela família e cor na linha do saldo
+
+- **O que mudou:**
+  - **Compra × preço** ([compra_preco.py](../api/app/telas/paineis/compra_preco.py)): sai o cartão `devolucoes-motivo`; `devolucoes-produto` passa a ocupar a fileira inteira (largura 12). O cartão de mesmo id da Logística não muda.
+  - **Seletor do Compra × preço:** traz todo item com preço de venda (valor e quantidade) em algum dos 13 meses, não só os vendidos no primeiro e no último. O `sub` ganha a família do cadastro (`en_grupo`, lida na mesma consulta): "Bovinos · Dianteiro". Os números da chave "80% da receita" contam as opções do seletor. A lista "Onde a margem caiu" e os destaques seguem a regra de antes.
+  - **Item sem preço no primeiro mês ou no mês da carga:** o cartão mostra os meses que existem e diz "falta base para comparar os 12 meses", com o mês que falta, sem variação nem `status`. Com um mês só, o gráfico tem um ponto e o texto traz os números.
+  - **Sugestão de compra** ([compras.py](../api/app/telas/paineis/compras.py)): a busca da linha tem nome, família e código.
+  - **Saldo projetado** ([projecao.py](../api/app/telas/paineis/projecao.py)): campo novo e opcional `statusPontos` em `SerieLinha`, um status por ponto: `critico` em zero ou menos, `atencao` abaixo do caixa mínimo, `saudavel` no mínimo ou acima. Sem caixa mínimo, só `saudavel` e `critico`; sem saldo inicial, o campo não vem. É a regra do "Menor saldo" da tabela semanal, que passa a ser crítico também em zero.
+  - Demos `compra-preco.json`, `compras.json`, `fluxo-caixa.json` e `fluxo-caixa-projecao-provisoes.json` atualizados; novo `compra-preco-recorte-paleta.json`, o item sem o primeiro mês. `openapi.json` regenerado: só entra o `statusPontos`.
+- **Por quê:** tarefa 18698 (Estoque, Compras e Caixa), ajustes da demo de 17/12. A busca por "dianteiro" não achava nada.
+- **Produção:** nada além do deploy da API (sem migration). As respostas em cache mostram a tela antiga até vencerem.
+- **Testado / não testado:** ruff, mypy, os 1.326 testes sem banco e os 150 testes `db` da API, estes num Postgres 16 descartável com as migrations e o seed (não o Supabase local). Não testado: os dados da PJ (inclusive se a família do dianteiro está em `en_grupo`), o tamanho da resposta com o cadastro dela e a tela com o front.
+
+## 22/12/2026 — Logística com as datas originais: a janela termina na última entrega
+
+- **O que mudou:**
+  - **Logística** ([logistica.py](../api/app/telas/paineis/logistica.py)): sem nenhuma entrega nos 30 dias até a carga, a janela de 30 dias, as comparações (3 janelas antes) e os 12 meses do prazo terminam na última chegada até a data da carga. Com entrega recente, nada muda. Os custos continuam pela data da carga.
+  - **Mesma ida ao banco:** a consulta das entregas acha a última chegada (CTE `corte`) e já lê o período certo. Os feriados são lidos para esse período.
+  - **Textos com a janela ancorada:** o aviso diz "Sem entregas nos 30 dias até 22/12/2026. Entregas, prazo e ocupação mostram as últimas entregas disponíveis, de dd/mm/aaaa a dd/mm/aaaa. Custos: …"; onde a tela dizia "últimos 30 dias", diz "30 dias até dd/mm/aaaa". O gráfico do prazo diz até quando vão as entregas, no lugar de "mês em curso".
+  - **Custo por entrega e "Margem depois da entrega"** só saem se as entregas cobrem o mês do custo inteiro. Com a janela ancorada em maio e o custo de novembro, os dois somem; o "Custo logístico" fica.
+  - **Script** [pj_cortes_logistica_datas_originais.sql](../supabase/producao/pj_cortes_logistica_datas_originais.sql): tira 1 ano das três datas de `mart.f_entregas` da PJ Cortes, numa transação, com trava contra a segunda execução e conferência da contagem.
+  - **Aviso** no script novo e no [pj_cortes_logistica_planilha_1.sql](../supabase/producao/pj_cortes_logistica_planilha_1.sql): os arquivos de `manual/pj-cortes/` no bucket continuam com as datas adiantadas; religar essas fontes desfaz a correção.
+  - Contrato e `openapi.json` sem mudança.
+- **Por quê:** tarefa 18695. As entregas da PJ (out/2025 a mai/2026) tinham sido carregadas com as datas um ano à frente e voltam às originais; só com a troca, a tela ficaria vazia.
+- **Produção:** nesta ordem: (1) deploy da API; (2) o script, no SQL Editor, uma vez. Sem migration. O cache segura a tela antiga por até 1 h (até cerca de 2 h ao trocar de filtro, porque a resposta nova pode sair de dados já lidos); reiniciar a API depois do script limpa na hora.
+- **Testado / não testado:** ruff, mypy, os 1.307 testes sem banco e os 150 testes `db` da API, estes num Postgres 16 descartável com as migrations e o seed (não o Supabase local). Com entrega recente, a tela saiu idêntica à de antes em 38 montagens com dados gerados. O script passou no pglast e rodou nesse Postgres com 40.638 entregas geradas: datas um ano menores, outro cliente intacto, e erro sem mudar nada na segunda vez e sem entregas. Não testado: o script e a tela com os dados de produção, o pgTAP e a tela com o front.
+
+## 22/12/2026 — Equipe comercial sem o "Mapa de produtividade" e tela "Clientes e pedidos"
+
+- **O que mudou:**
+  - **Equipe comercial** ([equipe.py](../api/app/telas/paineis/equipe.py)): sai o cartão `mapa-produtividade` ("Mapa de produtividade"), com a função `cartao_mapa` e os imports que só ela usava. Os outros cartões ficam na mesma ordem: `destaques-mes`, `ranking`, `rampa`, `atingimento-6-meses` e `report-equipe`. O gráfico `dispersao` continua no contrato (Compras e Compra × preço usam).
+  - **Clientes** ([clientes.py](../api/app/telas/paineis/clientes.py)): todo texto que a pessoa lê (rótulos do topo, títulos, apoios, legendas, explicações, regras e leituras) diz "pedido" no lugar de "atendimento". Onde o texto explicava "atendimento (pedido, cupom ou ordem de serviço)", agora é "pedido (ou cupom, ou ordem de serviço)". Nenhuma conta mudou.
+  - **Nome do painel:** "Clientes e pedidos", também na Gestão ([catalogo.py](../api/app/admin/catalogo.py)).
+  - **Sem mudança:** campos do contrato (`atendimentos`, `dosAtendimentos`), ids, rotas e `openapi.json` (regenerado, saiu igual); "Atendimento prioritário" na Carteira (é serviço ao cliente); "Clientes atendidos" na Equipe; e as cores dos "Indicadores por vendedor" ("sem meta em vermelho" espera resposta, ver "A decidir" no [TODO](../TODO.md)).
+  - Demos `equipe-comercial.json` e `clientes.json`, testes, [api/README.md](../api/README.md), [DOCUMENTACAO.md](DOCUMENTACAO.md) e [LOGICA_DOS_CALCULOS.md](LOGICA_DOS_CALCULOS.md) atualizados.
+- **Por quê:** tarefa 18696 (Equipe comercial e pedidos), ajustes da demo de 17/12.
+- **Produção:** nada além do deploy da API (sem migration). As respostas em cache mostram o texto antigo até vencerem. O front troca o nome da tela onde ele estiver escrito no próprio front.
+- **Testado / não testado:** ruff, mypy e os 1.294 testes sem banco da API; novos: nenhum texto com "atendimento" no payload de Clientes (mês aberto e fechado) nem no demo, e a lista exata de cartões da Equipe. Não rodaram: os testes `db` (sem Supabase local; dois textos de `test_paineis.py` foram trocados neles) e a tela com o front.
+
 ## 16/12/2026 — pgTAP: contagem das tabelas de dados atualizada (47)
 
 - **O que mudou:** [05_tabelas_de_dados.test.sql](../supabase/tests/database/05_tabelas_de_dados.test.sql) espera 47 tabelas de dados com RLS ligado e forçado, não 46, e o comentário mostra a conta: 21 da Nilo Maia, 22 da PJ (25 da migration 12, −2 na 24, +1 na 18, +1 na 23, −3 na 42) e 4 da logística (migration 44).

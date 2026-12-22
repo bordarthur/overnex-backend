@@ -441,7 +441,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Contrafilé",
+          "busca": "Contrafilé Traseiro contrafile",
           "abre": {
             "blocos": [
               {
@@ -603,7 +603,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Peito de frango",
+          "busca": "Peito de frango Cortes de frango peito-de-frango",
           "abre": {
             "blocos": [
               {
@@ -766,7 +766,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Picanha",
+          "busca": "Picanha Traseiro picanha",
           "abre": {
             "blocos": [
               {
@@ -926,7 +926,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Filé de peito",
+          "busca": "Filé de peito Cortes de frango file-de-peito",
           "abre": {
             "blocos": [
               {
@@ -1087,7 +1087,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Linguiça toscana",
+          "busca": "Linguiça toscana Linguiças linguica-toscana",
           "abre": {
             "blocos": [
               {
@@ -1252,7 +1252,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Muçarela",
+          "busca": "Muçarela Queijos mucarela",
           "abre": {
             "blocos": [
               {
@@ -1415,7 +1415,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Calabresa",
+          "busca": "Calabresa Linguiças calabresa",
           "abre": {
             "blocos": [
               {
@@ -1580,7 +1580,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Filé de tilápia",
+          "busca": "Filé de tilápia Filés file-de-tilapia",
           "abre": {
             "blocos": [
               {
@@ -1742,7 +1742,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Coxa e sobrecoxa",
+          "busca": "Coxa e sobrecoxa Cortes de frango coxa-e-sobrecoxa",
           "abre": {
             "blocos": [
               {
@@ -1903,7 +1903,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Mortadela",
+          "busca": "Mortadela Frios e salsichas mortadela",
           "abre": {
             "blocos": [
               {
@@ -2068,7 +2068,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Salsicha",
+          "busca": "Salsicha Frios e salsichas salsicha",
           "abre": {
             "blocos": [
               {
@@ -2230,7 +2230,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Requeijão",
+          "busca": "Requeijão Queijos requeijao",
           "abre": {
             "blocos": [
               {
@@ -2393,7 +2393,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Frango inteiro",
+          "busca": "Frango inteiro Aves inteiras frango-inteiro",
           "abre": {
             "blocos": [
               {
@@ -2557,7 +2557,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Paleta suína",
+          "busca": "Paleta suína Cortes suínos paleta-suina",
           "abre": {
             "blocos": [
               {
@@ -2721,7 +2721,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Queijo cottage",
+          "busca": "Queijo cottage Queijos queijo-cottage",
           "abre": {
             "blocos": [
               {
@@ -2884,7 +2884,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Sardinha",
+          "busca": "Sardinha Peixes inteiros e postas sardinha",
           "abre": {
             "blocos": [
               {
@@ -3048,7 +3048,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Carne de sol",
+          "busca": "Carne de sol Salgados carne-de-sol",
           "abre": {
             "blocos": [
               {
@@ -3212,7 +3212,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Toucinho",
+          "busca": "Toucinho Salgados toucinho",
           "abre": {
             "blocos": [
               {
@@ -3375,7 +3375,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Costelinha temperada",
+          "busca": "Costelinha temperada Cortes suínos costelinha-temperada",
           "abre": {
             "blocos": [
               {
@@ -3539,7 +3539,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Mocotó",
+          "busca": "Mocotó Miúdos bovinos mocoto",
           "abre": {
             "blocos": [
               {
@@ -3703,7 +3703,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Paleta bovina",
+          "busca": "Paleta bovina Dianteiro paleta-bovina",
           "abre": {
             "blocos": [
               {
@@ -3869,7 +3869,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Posta de cação",
+          "busca": "Posta de cação Peixes inteiros e postas posta-de-cacao",
           "abre": {
             "blocos": [
               {
@@ -4032,7 +4032,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Merluza empanada",
+          "busca": "Merluza empanada Filés merluza-empanada",
           "abre": {
             "blocos": [
               {
@@ -4198,7 +4198,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Rabo suíno",
+          "busca": "Rabo suíno Cortes suínos rabo-suino",
           "abre": {
             "blocos": [
               {
@@ -4362,7 +4362,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Cupim temperado",
+          "busca": "Cupim temperado Dianteiro cupim-temperado",
           "abre": {
             "blocos": [
               {
@@ -4525,7 +4525,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Pescoço de frango",
+          "busca": "Pescoço de frango Cortes de frango pescoco-de-frango",
           "abre": {
             "blocos": [
               {
@@ -4687,7 +4687,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Pernil desossado",
+          "busca": "Pernil desossado Cortes suínos pernil-desossado",
           "abre": {
             "blocos": [
               {
@@ -4850,7 +4850,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Rabada",
+          "busca": "Rabada Miúdos bovinos rabada",
           "abre": {
             "blocos": [
               {
@@ -5011,7 +5011,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Hambúrguer bovino",
+          "busca": "Hambúrguer bovino Moldados hamburguer-bovino",
           "abre": {
             "blocos": [
               {
@@ -5175,7 +5175,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Frango a passarinho",
+          "busca": "Frango a passarinho Cortes de frango frango-a-passarinho",
           "abre": {
             "blocos": [
               {
@@ -5339,7 +5339,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Queijo de manteiga",
+          "busca": "Queijo de manteiga Queijos queijo-de-manteiga",
           "abre": {
             "blocos": [
               {
@@ -5502,7 +5502,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Parmesão",
+          "busca": "Parmesão Queijos parmesao",
           "abre": {
             "blocos": [
               {
@@ -5665,7 +5665,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Peru inteiro",
+          "busca": "Peru inteiro Aves inteiras peru-inteiro",
           "abre": {
             "blocos": [
               {
@@ -5828,7 +5828,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Margarina",
+          "busca": "Margarina Laticínios diversos margarina",
           "abre": {
             "blocos": [
               {
@@ -5993,7 +5993,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Pescada amarela",
+          "busca": "Pescada amarela Peixes inteiros e postas pescada-amarela",
           "abre": {
             "blocos": [
               {
@@ -6156,7 +6156,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Coxinha da asa",
+          "busca": "Coxinha da asa Cortes de frango coxinha-da-asa",
           "abre": {
             "blocos": [
               {
@@ -6320,7 +6320,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Miolo da alcatra",
+          "busca": "Miolo da alcatra Traseiro miolo-da-alcatra",
           "abre": {
             "blocos": [
               {
@@ -6486,7 +6486,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Atum em posta",
+          "busca": "Atum em posta Peixes inteiros e postas atum-em-posta",
           "abre": {
             "blocos": [
               {
@@ -6649,7 +6649,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Coxão mole",
+          "busca": "Coxão mole Traseiro coxao-mole",
           "abre": {
             "blocos": [
               {
@@ -6812,7 +6812,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Chã de dentro",
+          "busca": "Chã de dentro Traseiro cha-de-dentro",
           "abre": {
             "blocos": [
               {
@@ -6974,7 +6974,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Salsichão",
+          "busca": "Salsichão Frios e salsichas salsichao",
           "abre": {
             "blocos": [
               {
@@ -7137,7 +7137,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Tilápia inteira",
+          "busca": "Tilápia inteira Peixes inteiros e postas tilapia-inteira",
           "abre": {
             "blocos": [
               {
@@ -7301,7 +7301,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Linguiça mista",
+          "busca": "Linguiça mista Linguiças linguica-mista",
           "abre": {
             "blocos": [
               {
@@ -7467,7 +7467,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Lula",
+          "busca": "Lula Frutos do mar lula",
           "abre": {
             "blocos": [
               {
@@ -7633,7 +7633,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Chester",
+          "busca": "Chester Aves inteiras chester",
           "abre": {
             "blocos": [
               {
@@ -7796,7 +7796,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Fígado bovino",
+          "busca": "Fígado bovino Miúdos bovinos figado-bovino",
           "abre": {
             "blocos": [
               {
@@ -7957,7 +7957,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Ricota",
+          "busca": "Ricota Queijos ricota",
           "abre": {
             "blocos": [
               {
@@ -8121,7 +8121,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Provolone",
+          "busca": "Provolone Queijos provolone",
           "abre": {
             "blocos": [
               {
@@ -8286,7 +8286,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Bebida láctea",
+          "busca": "Bebida láctea Laticínios diversos bebida-lactea",
           "abre": {
             "blocos": [
               {
@@ -8450,7 +8450,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Pé suíno",
+          "busca": "Pé suíno Cortes suínos pe-suino",
           "abre": {
             "blocos": [
               {
@@ -8614,7 +8614,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Galinha caipira",
+          "busca": "Galinha caipira Aves inteiras galinha-caipira",
           "abre": {
             "blocos": [
               {
@@ -8777,7 +8777,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Lombo temperado",
+          "busca": "Lombo temperado Cortes suínos lombo-temperado",
           "abre": {
             "blocos": [
               {
@@ -8943,7 +8943,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Frango temperado",
+          "busca": "Frango temperado Aves inteiras frango-temperado",
           "abre": {
             "blocos": [
               {
@@ -9107,7 +9107,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Apresuntado",
+          "busca": "Apresuntado Frios e salsichas apresuntado",
           "abre": {
             "blocos": [
               {
@@ -9271,7 +9271,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Meio da asa",
+          "busca": "Meio da asa Cortes de frango meio-da-asa",
           "abre": {
             "blocos": [
               {
@@ -9435,7 +9435,7 @@
           "chaves": {
             "secao": "Aves"
           },
-          "busca": "Fígado de frango",
+          "busca": "Fígado de frango Miúdos de frango figado-de-frango",
           "abre": {
             "blocos": [
               {
@@ -9600,7 +9600,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Camarão descascado",
+          "busca": "Camarão descascado Frutos do mar camarao-descascado",
           "abre": {
             "blocos": [
               {
@@ -9763,7 +9763,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Joelho suíno",
+          "busca": "Joelho suíno Cortes suínos joelho-suino",
           "abre": {
             "blocos": [
               {
@@ -9926,7 +9926,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Bucho",
+          "busca": "Bucho Miúdos bovinos bucho",
           "abre": {
             "blocos": [
               {
@@ -10090,7 +10090,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Mortadela defumada",
+          "busca": "Mortadela defumada Frios e salsichas mortadela-defumada",
           "abre": {
             "blocos": [
               {
@@ -10253,7 +10253,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Copa lombo",
+          "busca": "Copa lombo Cortes suínos copa-lombo",
           "abre": {
             "blocos": [
               {
@@ -10419,7 +10419,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Copa",
+          "busca": "Copa Frios e salsichas copa",
           "abre": {
             "blocos": [
               {
@@ -10582,7 +10582,7 @@
           "chaves": {
             "secao": "Suínos"
           },
-          "busca": "Panceta",
+          "busca": "Panceta Cortes suínos panceta",
           "abre": {
             "blocos": [
               {
@@ -10745,7 +10745,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Linguiça de frango",
+          "busca": "Linguiça de frango Linguiças linguica-de-frango",
           "abre": {
             "blocos": [
               {
@@ -10907,7 +10907,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Almôndega",
+          "busca": "Almôndega Moldados almondega",
           "abre": {
             "blocos": [
               {
@@ -11072,7 +11072,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Peito bovino",
+          "busca": "Peito bovino Dianteiro peito-bovino",
           "abre": {
             "blocos": [
               {
@@ -11233,7 +11233,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Linguiça apimentada",
+          "busca": "Linguiça apimentada Linguiças linguica-apimentada",
           "abre": {
             "blocos": [
               {
@@ -11396,7 +11396,7 @@
           "chaves": {
             "secao": "Peixes"
           },
-          "busca": "Bacalhau",
+          "busca": "Bacalhau Salgados bacalhau",
           "abre": {
             "blocos": [
               {
@@ -11559,7 +11559,7 @@
           "chaves": {
             "secao": "Bovinos"
           },
-          "busca": "Coxão duro",
+          "busca": "Coxão duro Traseiro coxao-duro",
           "abre": {
             "blocos": [
               {
@@ -11722,7 +11722,7 @@
           "chaves": {
             "secao": "Embutidos"
           },
-          "busca": "Linguiça de pernil",
+          "busca": "Linguiça de pernil Linguiças linguica-de-pernil",
           "abre": {
             "blocos": [
               {
@@ -11884,7 +11884,7 @@
           "chaves": {
             "secao": "Laticínios"
           },
-          "busca": "Cream cheese",
+          "busca": "Cream cheese Queijos cream-cheese",
           "abre": {
             "blocos": [
               {
@@ -11987,7 +11987,7 @@
         "rotulo": "Buscar produto"
       },
       "rotuloTotal": "produtos",
-      "vazio": "Nenhum produto com esse nome neste recorte.",
+      "vazio": "Nenhum produto com essa busca neste recorte.",
       "status": "atencao"
     },
     {

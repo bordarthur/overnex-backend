@@ -1,6 +1,7 @@
 """Painel Compras (CMP-01): as regras e a rota — sem banco."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -36,7 +37,7 @@ from app.telas.paineis.compras import (
     tabela_negociar,
 )
 from app.telas.paineis.contrato import CartaoLista, PainelPayload
-from app.telas.paineis.estoque import Produto
+from app.telas.paineis.estoque import SEM_FAMILIA, Produto
 from app.telas.preleitura import Inicio
 from app.telas.visao_geral.vendas import mes_menos
 
@@ -214,6 +215,24 @@ def test_caixa_cabe_aperta_ou_nao_cabe() -> None:
     sem_minimo = efeito_caixa(_caixa(int(total) + 1, minimo=None), lista)
     assert sem_minimo is not None
     assert sem_minimo.status == "saudavel"
+
+
+def test_busca_da_sugestao_pelo_nome_pela_familia_e_pelo_codigo() -> None:
+    d = dados_ficticios()
+    contrafile, peito, queijo = d.produtos
+    d.produtos = [
+        replace(contrafile, nome="Acém", familia="Dianteiro", codigo="contrafile"),
+        replace(peito, familia=SEM_FAMILIA),
+        queijo,
+    ]
+    lista = next(c for c in montar_conteudo(d, {}).cartoes if c.id == "sugestao")
+    assert isinstance(lista, CartaoLista)
+    assert {x.id: x.busca for x in lista.linhas} == {
+        "contrafile": "Acém Dianteiro contrafile",
+        # "Sem família" não é nome de família: fica fora da busca
+        "peito": "Produto peito peito",
+        "queijo": "Produto queijo Cortes queijo",
+    }
 
 
 def test_vencimento_no_aperto_pinta_a_linha() -> None:

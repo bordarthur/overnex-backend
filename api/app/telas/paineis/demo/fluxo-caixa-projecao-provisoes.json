@@ -159,7 +159,19 @@
                 1880000, 1129000, 1207000, 1285000, 1362000, 1440000, 1440000, 1440000, 1517000, 1595000,
                 1673000, 1750000, 1828000, 1828000, 1828000, 1414000, 1491000, 1569000, 1146000, 1224000
               ],
-              "estilo": "projecao"
+              "estilo": "projecao",
+              "statusPontos": [
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel",
+                "saudavel", "saudavel", "saudavel", "saudavel", "saudavel", "saudavel"
+              ]
             }
           ],
           "referencia": {

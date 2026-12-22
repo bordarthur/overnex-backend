@@ -24,7 +24,9 @@ nos dias úteis da janela.
 
 Saldo do dia: o anterior + entradas − saídas do lançado (e, na visão "provisoes", as
 provisões). Caixa mínimo: financeiro.caixa_minimo em cfg.parametro_cliente (número); sem
-ele, sem a linha de referência, e o farol da semana só olha o zero.
+ele, sem a linha de referência, e as cores só olham o zero. A cor do saldo (`_fundo`), em cada
+ponto da linha e no menor saldo da semana: crítico em zero ou menos, atenção abaixo do caixa
+mínimo, saudável no mínimo ou acima. Sem saldo inicial, a linha parte de zero e vai sem cor.
 
 Pago contra lançado: o pago dos títulos a pagar nos até 6 meses fechados (pela data de
 pagamento; financeiro.media_paga) contra o lançado de J1 e J2, com farol.pagar_lancado.
@@ -588,6 +590,12 @@ def cartao_saldo(p: Projecao, visao: Visao) -> CartaoGraficos:
                             nome="Saldo projetado",
                             valores=[q(v, 0) for v in saldos],
                             estilo="projecao",
+                            # sem saldo inicial a linha parte de zero: a cor enganaria
+                            status_pontos=(
+                                [_fundo(v, e.minimo) for v in saldos]
+                                if e.saldo is not None
+                                else None
+                            ),
                         )
                     ],
                     referencia=(
@@ -719,7 +727,8 @@ def cartao_origem(p: Projecao, visao: Visao) -> CartaoOrigemProjecao | None:
 
 
 def _fundo(valor: Decimal, minimo: Decimal | None) -> Status:
-    if valor < 0:
+    """A cor de um saldo: a dos pontos da linha e a do menor saldo da semana."""
+    if valor <= 0:
         return "critico"
     if minimo is not None and valor < minimo:
         return "atencao"

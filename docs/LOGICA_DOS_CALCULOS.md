@@ -14,7 +14,7 @@ Este documento junta as regras de cálculo de cada tela da API: de onde vem o n�
 4. [VG-01 Visão geral](#4-vg-01-visão-geral)
 5. [COM-01 Vendas](#5-com-01-vendas)
 6. [COM-02 Equipe comercial](#6-com-02-equipe-comercial)
-7. [COM-03 Clientes e atendimentos](#7-com-03-clientes-e-atendimentos)
+7. [COM-03 Clientes e pedidos](#7-com-03-clientes-e-pedidos)
 8. [COM-04 Carteira de clientes](#8-com-04-carteira-de-clientes)
 9. [FIN-02 Resultado (DRE)](#9-fin-02-resultado-dre)
 10. [FIN-03 Receber e pagar](#10-fin-03-receber-e-pagar)
@@ -308,7 +308,6 @@ Status do topo: `status_contra` (2% / 10%) contra a meta ou, sem ela, a média d
 - **Em queda:** atingimento menor que o do mês anterior por **3 meses seguidos** ou mais.
 - **Clientes atendidos:** distintos; clientes no fim do mês como na Vendas.
 - **Vencido na carteira:** títulos a receber do vendedor em aberto e vencidos na posição (D+2). **Prazo de recebimento:** emissão → pagamento, ponderado pelo valor, nos títulos pagos no mês e nos 2 anteriores. Sem farol nos dois.
-- **Mapa de produtividade:** x = clientes atendidos, y = venda por cliente, tamanho = vendido, cor = atingimento; os cortes são as **medianas da equipe**.
 - **Indicadores por vendedor:** média diária da meta (meta ÷ dias úteis do mês) contra a real (vendido ÷ dias úteis passados), com `contra_referencia` (≥ 100% saudável; 90% a 100% atenção; < 90% crítico).
 - Mapa de calor: 6 meses. Tendência do topo: 6 meses.
 
@@ -316,18 +315,18 @@ Fora, por enquanto: Mix (meta e real) e "clientes em risco".
 
 ---
 
-## 7. COM-03 Clientes e atendimentos
+## 7. COM-03 Clientes e pedidos
 
 ([paineis/clientes.py](../api/app/telas/paineis/clientes.py)) Não depende de saber quem é o cliente; sem filtros.
 
-- **Atendimento** = pedido distinto. **Ticket** = vendido ÷ atendimentos. **Itens por atendimento** = pares pedido × produto distintos ÷ atendimentos. **Valor por item** = vendido ÷ itens.
-- **Topo:** contra a **média dos 12 meses fechados anteriores** (não há orçado de atendimentos nem de ticket), com `status_contra` (2% / 10%). Atendimentos do mês aberto: projeção no ritmo dos dias úteis. Por dia útil: atendimentos ÷ dias úteis passados.
-- **Dia da semana:** atendimentos por dia de operação (datas daquele dia da semana fora dos feriados) nos **3 meses fechados anteriores** contra os 3 antes deles; laranja o que caiu **mais de 5%**.
+- **Pedido** = pedido distinto (cupom ou ordem de serviço, conforme a fonte; no contrato da API o campo continua `atendimentos`). **Ticket** = vendido ÷ pedidos. **Itens por pedido** = pares pedido × produto distintos ÷ pedidos. **Valor por item** = vendido ÷ itens.
+- **Topo:** contra a **média dos 12 meses fechados anteriores** (não há orçado de pedidos nem de ticket), com `status_contra` (2% / 10%). Pedidos do mês aberto: projeção no ritmo dos dias úteis. Por dia útil: pedidos ÷ dias úteis passados.
+- **Dia da semana:** pedidos por dia de operação (datas daquele dia da semana fora dos feriados) nos **3 meses fechados anteriores** contra a média dos 3 antes deles: **igual ou acima** saudável (azul); **abaixo** atenção (amarelo), sem folga. A cor segue a variação arredondada a 1 casa, a que aparece. Dia sem venda nos 3 meses de antes: sem variação nem status. A leitura cita os 2 dias que mais perderam pedidos por dia e conta os outros em queda.
 - **Faixas de ticket** (3 meses fechados): ticket médio × ½, × 1 e × 2, arredondados a 2 algarismos (R$ 2.975 → 1.500, 3.000 e 6.000). O parâmetro `clientes.faixas_valor` (`{"limites": [500, 2000, 5000, 10000]}`) troca essas faixas.
 - **Curva ABC de produtos** (12 meses fechados): **A até 80%** da receita acumulada, **B até 95%**, C o resto. Margem = vendido − custo (só itens com custo).
 - **Alertas nos itens:** na A, margem abaixo de **27%**; na C, sem venda há mais de **90 dias**. "vs 3 meses": 3 meses fechados contra os 3 antes.
 
-Sem fonte: orçado de atendimentos e ticket; a curva de cada item 3 meses atrás (sem "mudou" e sem o alerta "caiu da A").
+Sem fonte: orçado de pedidos e ticket; a curva de cada item 3 meses atrás (sem "mudou" e sem o alerta "caiu da A").
 
 ---
 
@@ -478,7 +477,8 @@ Fora: saldo bancário próprio, PDD.
 - **Valor personalizado V:** `J1 = V`; `J2 = máx(0, V + lançado J1 − lançado J2)`.
 - **Distribuição nos dias:** pelo perfil do dia do mês do grupo nos meses da média (29, 30 e 31 caem no último dia do mês que não os tem), levado ao próximo dia útil; com menos de 3 meses de histórico, por igual nos dias úteis da janela.
 - **Saldo do dia:** anterior + entradas − saídas do lançado (e, na visão "provisões", as provisões).
-- **Caixa mínimo:** `financeiro.caixa_minimo`; sem ele, sem linha de referência, e o farol da semana só olha o zero.
+- **Caixa mínimo:** `financeiro.caixa_minimo`; sem ele, sem linha de referência, e as cores só olham o zero.
+- **Cor do saldo** (cada ponto da linha, em `statusPontos`, e o "Menor saldo" da semana): **zero ou menos** crítico; abaixo do caixa mínimo atenção; no mínimo ou acima saudável. Sem saldo inicial, a linha parte de zero e vai sem cor.
 - **Pago contra lançado:** o pago dos títulos a pagar nos até 6 meses fechados contra o lançado de J1 e J2 (`farol.pagar_lancado`).
 - **Escolhas salvas** valem para todos os usuários do cliente, por escopo de unidades (`todas`, o id da unidade, ou `u<resumo dos ids>`).
 
@@ -574,11 +574,12 @@ Em trânsito: sem fonte no DW ("—").
 
   A margem da faixa de baixo é a margem bruta de todos os itens do recorte no mês.
 - **Item da lista:** vendido no primeiro mês e no mês da carga. **Efeito na margem** = (margem de hoje − margem de um ano antes) × venda média por mês dos 3 meses fechados. Até 50 linhas, do que mais perdeu.
-- **Curva A:** itens que fazem 80% da venda de 12 meses.
+- **Seletor:** todas as seções e todo item com preço de venda em algum dos 13 meses, com a seção e a família (`en_grupo`) ao lado. Item sem preço no primeiro mês ou no mês da carga: a série que existe, sem variação nem status, e o texto de que falta base para os 12 meses.
+- **Curva A:** itens que fazem 80% da venda de 12 meses. A chave do seletor conta as opções dele.
 - **Fornecedores:** alta do custo de compra = custo unitário médio dos 2 primeiros meses contra o dos 2 últimos, item a item, ponderada pelo valor recente. **Repasse** = alta do preço de venda dos mesmos itens ÷ alta do custo: < **55%** vermelho; até **90%** âmbar; mais azul.
 - **Margem-alvo:** a margem média dos 12 meses fechados da seção. **Preço para o alvo** = custo ÷ (1 − alvo); custo para o alvo = o caminho inverso com o preço de hoje.
 - **Topo:** margem do mês contra a média de 12 meses (até 2 p.p. abaixo atenção; mais, crítico); altas do custo (neutra) e do preço na mesma cesta (o repasse pinta o preço); itens que perderam margem (crítico com algum).
-- **Devoluções:** 3 meses, por motivo e por produto, contra a venda do produto nos mesmos 3 meses (âmbar a partir de 2%, vermelho a partir de 5%). Todos os motivos e produtos, do maior valor para o menor; o status e o rodapé da tabela de produtos olham só os 10 primeiros, os que o front mostra antes do "Ver mais".
+- **Devoluções:** 3 meses, por produto (com o motivo de maior valor), contra a venda do produto nos mesmos 3 meses (âmbar a partir de 2%, vermelho a partir de 5%). Todos os produtos, do maior valor para o menor; o status e o rodapé da tabela de produtos olham só os 10 primeiros, os que o front mostra antes do "Ver mais".
 
 ---
 
@@ -587,11 +588,12 @@ Em trânsito: sem fonte no DW ("—").
 ([paineis/logistica.py](../api/app/telas/paineis/logistica.py)) Só Distribuidora, nominal. Regras provisórias L-01 a L-05. Filtros: `rota`, `veiculo`, `motorista`, `cidade` (recortam as entregas; custo e cascata são sempre da empresa inteira) e `devolucao`.
 
 - **Janela:** entregas que chegaram nos **últimos 30 dias** até a carga; "média 3 meses" = média das 3 janelas de 30 dias antes. Entrega = pedido; viagem = carga.
+- **Sem entrega nesses 30 dias:** a janela, as 3 anteriores e os 12 meses do prazo terminam na **última chegada até a carga**, e a tela diz o período com o ano ("as últimas entregas disponíveis"). Vale para as unidades pedidas; os filtros da tela não mudam a janela. Os custos continuam pela data da carga.
 - **Prazo:** dias úteis do pedido até a chegada (feriados nacionais e do cliente). **No prazo: até D+1.** Faixas: mesmo dia, D+1, D+2, D+3 ou mais. Separação = pedido → saída; estrada = saída → chegada.
 - **Ocupação** de uma viagem = peso da carga ÷ capacidade do caminhão; do caminhão, da rota e da frota, a média das viagens. 80 a 100% bom uso; abaixo, espaço sobrando; acima de 100%, sobrecarga.
 - **Farol:** prazo saudável a partir de **90%** no prazo, crítico abaixo de **80%**; ocupação saudável de **80% a 100%**, crítica abaixo de **60%** ou acima de 100%. A rota fica com o pior. Em barras e células, o crítico vira laranja.
 - **Custo logístico do mês:** contas **130.03** da DRE (combustível, diária de motorista, manutenção, frete, pneus, seguro, pedágio…) + folha dos setores de logística (nome do setor com "logistic", "entrega", "expedic", "transport", "frota" ou "motorist"), sobre a receita bruta da DRE. Mês: o último fechado com receita bruta. Referência: média de 12 meses; acima, atenção. Grupos: pessoal (130.03.02, .11, .12), fretes (.04), seguro (.08), veículos (o resto) e a folha.
-- **Margem da carga:** faturado − custo das vendas dos pedidos que chegaram no mês do custo; a cascata tira dela cada grupo do custo logístico (da empresa inteira).
+- **Margem da carga:** faturado − custo das vendas dos pedidos que chegaram no mês do custo; a cascata tira dela cada grupo do custo logístico (da empresa inteira). Ela e o custo por entrega só saem se as entregas cobrem o mês do custo inteiro (com a janela ancorada antes do fim dele, não saem).
 
 Sem os cartões de devolução (a fonte não diz o motivo nem liga a devolução à entrega).
 

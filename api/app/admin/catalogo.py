@@ -165,7 +165,7 @@ PAINEIS: tuple[Painel, ...] = (
     Painel(
         CODIGOS["clientes"],
         "clientes",
-        "Clientes e atendimentos",
+        "Clientes e pedidos",
         "comercial",
         BASICO,
         exige=("f_vendas_",),

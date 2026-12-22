@@ -3,9 +3,10 @@ M3.8: 4 cartões pequenos no topo (`destaques`, `ItemVgx`), 4 números de apoio 
 cartões grandes com o cabeçalho `vgx` e a `explicacao`. A montagem é a função pura
 `montar_conteudo`, sobre os dados de `ler_dados`.
 
-Sem `mes`: entregas, prazo e ocupação nos últimos 30 dias até a carga; custos no último mês
-fechado da contabilidade (o `aviso` diz os dois). Ainda sem os cartões de devolução (a
-fonte não diz o motivo nem liga a devolução à entrega): saem com dado.
+Sem `mes`: entregas, prazo e ocupação nos últimos 30 dias até a carga (ou até a última
+entrega, se não houver nenhuma neles); custos no último mês fechado da contabilidade (o
+`aviso` diz os dois). Ainda sem os cartões de devolução (a fonte não diz o motivo nem liga a
+devolução à entrega): saem com dado.
 
 REGRAS PROVISÓRIAS (regras L-01 a L-05 da ficha 6.4 do manual M3.1; confirmar com a LANN,
 ver TODO.md):
@@ -18,6 +19,11 @@ ver TODO.md):
   margem da carga), a DRE (a mesma leitura do painel Resultado) e a folha (f_folha*).
 - **Janela:** as entregas que chegaram nos últimos 30 dias até a carga; "média 3 meses" é
   a média das três janelas de 30 dias antes dela. Entrega = pedido; viagem = carga.
+- **Janela ancorada:** sem nenhuma entrega nesses 30 dias, a janela, as comparações e os 12
+  meses do prazo terminam na última chegada até a carga (`DadosLogistica.ref`), e o aviso e
+  os textos dizem o período com o ano. Vale para as unidades pedidas, não por filtro da
+  tela. Os custos continuam pela data da carga (`DadosLogistica.carga`); o custo por entrega
+  e a cascata só saem se as entregas cobrem o mês do custo inteiro.
 - **Prazo:** dias úteis do pedido até a chegada (feriados nacionais e do cliente). No prazo:
   até D+1 (PRAZO_DIAS). Separação: do pedido à saída; estrada: da saída à chegada.
 - **Ocupação** de uma viagem: peso da carga ÷ capacidade do caminhão; do caminhão, da rota e
@@ -53,7 +59,7 @@ from psycopg import sql
 
 from app.core.db import em_uma_ida
 from app.seguranca.acesso import ContextoConsolidado
-from app.telas.calendario import feriados, mes_parcial, util
+from app.telas.calendario import feriados, mes_parcial, ultimo_dia_do_mes, util
 from app.telas.contrato import Status
 from app.telas.moldura import UltimaCarga
 from app.telas.padrao import ItemVgx, NomesTendencia, TendenciaVgx
@@ -119,7 +125,7 @@ from app.telas.paineis.contrato import (
     SerieLinha,
     VisaoGraficos,
 )
-from app.telas.paineis.formato import CEM, brl, cru, dia_mes, lista, nome_mes, pct, q, qtd
+from app.telas.paineis.formato import CEM, brl, cru, dia_mes, lista, mes_ano, nome_mes, pct, q, qtd
 from app.telas.paineis.pessoas import tabelas_folha
 from app.telas.plano import ler_plano
 from app.telas.regras_m38 import arredondado, sem_vermelho
@@ -186,7 +192,6 @@ MSG_SEM_ENTREGAS = (
     "Ainda sem dado de entregas nesta empresa. A Logística aparece quando a carga trouxer as "
     "entregas, as rotas e os veículos."
 )
-MSG_SEM_ENTREGAS_FILTRO = "Nenhuma entrega nos últimos 30 dias com esses filtros."
 REGRA_PRAZO = (
     "Saudável a partir de 90% das entregas até D+1; atenção de 80% a 90%; crítico abaixo de "
     "80%. Regra provisória, ajustável por empresa."
@@ -252,6 +257,8 @@ CAMPOS_ENTREGAS: Mapping[str, tuple[str, Tipo]] = {
     "valor": ("valor", "numero"),
     "peso": ("peso", "numero"),
 }
+# o que a entrega precisa ter para contar (além do valor e do peso)
+DA_JANELA = ("carga", "pedido", "pedido_em", "saida", "chegada")
 COLUNAS_ROTA: Mapping[str, str] = {"codigo": "en_nomerota", "cidades": "en_cidades"}
 COLUNAS_VEICULO: Mapping[str, str] = {
     "codigo": "en_codigoveiculo",
@@ -322,7 +329,10 @@ class Custos:
 
 @dataclass
 class DadosLogistica:
+    # o fim da janela: a data da carga ou, sem entrega recente, a da última chegada
     ref: date
+    # a data da carga (a dos custos)
+    carga: date
     entregas: list[Entrega]
     feriados: frozenset[date]
     rotas: dict[str, str] = field(default_factory=dict)
@@ -333,10 +343,43 @@ class DadosLogistica:
     @property
     def inicio(self) -> date:
         """Primeiro dia da janela de 30 dias."""
-        return self.ref - timedelta(days=DIAS_JANELA - 1)
+        return inicio_janela(self.ref)
+
+    @property
+    def ancorada(self) -> bool:
+        """A janela termina na última entrega, não na carga."""
+        return self.ref != self.carga
+
+    @property
+    def trinta_dias(self) -> str:
+        """ "últimos 30 dias" ou, com a janela ancorada, "30 dias até 29/05/2026"."""
+        return f"30 dias até {dia_mes_ano(self.ref)}" if self.ancorada else "últimos 30 dias"
+
+    @property
+    def periodo(self) -> str:
+        """ "de 13/09 a 12/10"; com a janela ancorada, com o ano."""
+        dia = dia_mes_ano if self.ancorada else dia_mes
+        return f"de {dia(self.inicio)} a {dia(self.ref)}"
 
 
 # ---------- contas ----------
+
+
+def inicio_janela(fim: date) -> date:
+    """O primeiro dos 30 dias que terminam em `fim`."""
+    return fim - timedelta(days=DIAS_JANELA - 1)
+
+
+def inicio_historico(fim: date) -> date:
+    """O primeiro dia dos 12 meses que terminam no mês de `fim`."""
+    return mes_menos(fim.replace(day=1), MESES_PRAZO - 1)
+
+
+def fim_da_janela(carga: date, chegadas: Iterable[date]) -> date:
+    """A data da carga; sem chegada nos 30 dias até ela, a última chegada antes deles. A
+    mesma regra do `corte` de `_consulta_entregas`."""
+    ultima = max((c for c in chegadas if c <= carga), default=carga)
+    return ultima if ultima < inicio_janela(carga) else carga
 
 
 def dias_uteis_entre(de: date, ate: date, fer: frozenset[date]) -> int:
@@ -517,11 +560,12 @@ def _de_entregas(conn: Any, ctx: ContextoConsolidado) -> list[Any]:
     ]
 
 
-def _consulta_entregas(
-    ctx: ContextoConsolidado, entregas: list[Any], ref: date, inicio: date
-) -> Consulta:
-    """As entregas que chegaram de `inicio` até `ref`, com o custo das vendas do pedido e a
-    cidade do cliente (o nome e o bairro só nas da janela de 30 dias, as que a tela lista)."""
+def _consulta_entregas(ctx: ContextoConsolidado, entregas: list[Any], carga: date) -> Consulta:
+    """As entregas dos 12 meses até o fim da janela, com o custo das vendas do pedido e a
+    cidade do cliente (o nome e o bairro só nas da janela de 30 dias, as que a tela lista).
+
+    O fim da janela sai do `corte`, na mesma ida: a carga ou, sem chegada nos 30 dias até
+    ela, a última chegada (a regra de `fim_da_janela`)."""
     conn = ctx.sessao.conn
     c = ctx.cliente_id
     filtro = filtro_empresa(ctx)
@@ -574,25 +618,39 @@ def _consulta_entregas(
         bairro = sql.SQL("cl.bairro")
     return sql.SQL(
         """
-        with e as materialized (
-            select * from ({entregas}) t
-             where chegada >= %(inicio)s and chegada <= %(ref)s
+        with ultima as (
+            select max(chegada) as dia from ({chegadas}) t
+             where chegada <= %(carga)s
                and pedido is not null and carga is not null
                and pedido_em is not null and saida is not null
+        ),
+        corte as (
+            select case when dia < %(janela)s then dia else %(carga)s end as fim from ultima
+        ),
+        e as materialized (
+            select t.* from ({entregas}) t cross join corte
+             where t.chegada <= corte.fim
+               and t.chegada >= (date_trunc('month', corte.fim::timestamp)
+                                 - make_interval(months => %(meses)s))::date
+               and t.pedido is not null and t.carga is not null
+               and t.pedido_em is not null and t.saida is not null
         )
         select e.*, {custo} as custo, {cidade} as cidade,
-               case when e.chegada >= %(janela)s then {nome} end as cliente_nome,
-               case when e.chegada >= %(janela)s then {bairro} end as bairro
-          from e {juntar}
+               case when e.chegada > corte.fim - %(dias)s::int then {nome} end as cliente_nome,
+               case when e.chegada > corte.fim - %(dias)s::int then {bairro} end as bairro
+          from e cross join corte {juntar}
         """
     ).format(
+        chegadas=selecao(entregas, {p: CAMPOS_ENTREGAS[p] for p in DA_JANELA}, filtro),
         entregas=selecao(entregas, CAMPOS_ENTREGAS, filtro),
         custo=custo,
         cidade=cidade,
         nome=nome,
         bairro=bairro,
         juntar=juntar,
-    ), parametros(ctx, ref=ref, inicio=inicio, janela=ref - timedelta(days=DIAS_JANELA - 1))
+    ), parametros(
+        ctx, carga=carga, janela=inicio_janela(carga), dias=DIAS_JANELA, meses=MESES_PRAZO - 1
+    )
 
 
 def _consulta_cadastro(
@@ -712,8 +770,9 @@ def rotulos_veiculos(
 
 
 def dados_das_linhas(
-    ref: date, linhas: Mapping[str, list[Any]], fer: frozenset[date]
+    carga: date, linhas: Mapping[str, list[Any]], fer: frozenset[date] = frozenset()
 ) -> DadosLogistica:
+    """`carga`: a data da carga; o fim da janela sai das chegadas."""
     entregas = [
         Entrega(
             carga=r["carga"],
@@ -737,7 +796,8 @@ def dados_das_linhas(
         )
         for r in linhas["entregas"]
     ]
-    d = DadosLogistica(ref=ref, entregas=entregas, feriados=fer)
+    ref = fim_da_janela(carga, (e.chegada for e in entregas))
+    d = DadosLogistica(ref=ref, carga=carga, entregas=entregas, feriados=fer)
     d.rotas = {r["codigo"]: r["cidades"] for r in linhas.get("rotas", []) if r["cidades"]}
     d.veiculos = rotulos_veiculos(
         {r["codigo"]: (r["tipo"], r["placa"]) for r in linhas.get("veiculos", [])},
@@ -785,9 +845,8 @@ def ler_dados(ctx: ContextoConsolidado, carga: UltimaCarga) -> DadosLogistica | 
     if not entregas:
         return None
     ref = carga.data_snapshot
-    inicio = mes_menos(ref.replace(day=1), MESES_PRAZO - 1)
     limite, _, _ = janela_dre(ref)
-    consultas: dict[str, Consulta] = {"entregas": _consulta_entregas(ctx, entregas, ref, inicio)}
+    consultas: dict[str, Consulta] = {"entregas": _consulta_entregas(ctx, entregas, ref)}
     for nome, prefixo, colunas, extras in (
         ("rotas", "d_rotas_", COLUNAS_ROTA, ("cidades",)),
         ("veiculos", "d_veiculos_", COLUNAS_VEICULO, ("tipo", "placa")),
@@ -798,15 +857,21 @@ def ler_dados(ctx: ContextoConsolidado, carga: UltimaCarga) -> DadosLogistica | 
     if (f := _consulta_folha(ctx, mes_menos(limite, MESES_CUSTO + 1))) is not None:
         consultas["folha"] = f
     linhas = em_uma_ida(conn, consultas)
-    fer = frozenset(
-        feriados(conn, ctx.cliente_id, inicio - timedelta(days=7), ref + timedelta(days=7))
+    d = dados_das_linhas(ref, linhas)
+    # os feriados do período das entregas (o da janela ancorada, se for o caso)
+    semana = timedelta(days=7)
+    d.feriados = frozenset(
+        feriados(conn, ctx.cliente_id, inicio_historico(d.ref) - semana, d.ref + semana)
     )
-    d = dados_das_linhas(ref, linhas, fer)
     d.custos = ler_custos(ctx, ref, linhas.get("folha", []))
     return d
 
 
 # ---------- textos ----------
+
+
+def _maiuscula(texto: str) -> str:
+    return texto[:1].upper() + texto[1:]
 
 
 def _sinal(v: Decimal) -> str:
@@ -840,6 +905,11 @@ def _t(v: Decimal) -> Valor:
     """Peso em toneladas (o DW manda em kg)."""
     t = v / MIL
     return qtd(t, 0 if t >= 100 else 1, sufixo="t")
+
+
+def dia_mes_ano(d: date) -> str:
+    """29/05/2026."""
+    return f"{d:%d/%m/%Y}"
 
 
 def _prazo_texto(n: int) -> str:
@@ -946,7 +1016,6 @@ class Contexto:
 
 def destaques(k: Contexto) -> list[ItemVgx]:
     d, r = k.d, k.r
-    periodo = f"de {dia_mes(d.inicio)} a {dia_mes(d.ref)}"
     saida: list[ItemVgx] = []
 
     com_dado = [a for a in k.anteriores if a.entregas]
@@ -958,7 +1027,7 @@ def destaques(k: Contexto) -> list[ItemVgx]:
         rotulo="Entregas em 30 dias",
         valor=qtd(Decimal(r.entregas)),
         explicacao=(
-            f"Quantos pedidos chegaram ao cliente nos últimos 30 dias, {periodo}. Cada pedido "
+            f"Quantos pedidos chegaram ao cliente nos {d.trinta_dias}, {d.periodo}. Cada pedido "
             "conta uma vez."
         ),
     )
@@ -986,7 +1055,7 @@ def destaques(k: Contexto) -> list[ItemVgx]:
             else None
         )
         texto = (
-            f"De cada 100 pedidos dos últimos 30 dias, {numero(p)} chegaram ao cliente no "
+            f"De cada 100 pedidos dos {d.trinta_dias}, {numero(p)} chegaram ao cliente no "
             f"mesmo dia ou no dia útil seguinte (D+{PRAZO_DIAS}, o prazo desta empresa)."
         )
         campos: dict[str, Any] = {}
@@ -1018,7 +1087,7 @@ def destaques(k: Contexto) -> list[ItemVgx]:
         baixos = [x for x in por_veiculo if x[1] < OCUPACAO_BOA and x[2] >= 3]
         texto = (
             "Quanto da carroceria foi usado: o peso carregado sobre a capacidade de cada "
-            f"veículo, na média das viagens dos últimos 30 dias. Com {_pct(o)}"
+            f"veículo, na média das viagens dos {d.trinta_dias}. Com {_pct(o)}"
         )
         texto += (
             ", a frota sai acima da capacidade, em média."
@@ -1090,7 +1159,11 @@ def destaques(k: Contexto) -> list[ItemVgx]:
 
 
 def _entregas_do_mes(d: DadosLogistica, mes: date) -> list[Entrega]:
-    """As entregas que chegaram no mês, da empresa inteira (sem os filtros da tela)."""
+    """As entregas que chegaram no mês, da empresa inteira (sem os filtros da tela). Nenhuma
+    se elas param antes do fim do mês (janela ancorada): dividir o custo do mês inteiro por
+    parte das entregas daria um número errado."""
+    if d.ref < ultimo_dia_do_mes(mes):
+        return []
     return [e for e in d.entregas if e.chegada.replace(day=1) == mes]
 
 
@@ -1102,9 +1175,9 @@ def apoios(k: Contexto) -> list[ItemVgx]:
             padrao="vgx",
             rotulo="Viagens",
             valor=qtd(Decimal(n_viagens)),
-            curto="últimos 30 dias",
+            curto=k.d.trinta_dias,
             explicacao=(
-                "Quantas vezes um caminhão saiu carregado nos últimos 30 dias. Cada carga conta "
+                f"Quantas vezes um caminhão saiu carregado nos {k.d.trinta_dias}. Cada carga conta "
                 "como uma viagem, com quantas entregas tiver."
             ),
         ),
@@ -1112,8 +1185,8 @@ def apoios(k: Contexto) -> list[ItemVgx]:
             padrao="vgx",
             rotulo="Peso entregue",
             valor=_t(r.peso),
-            curto="últimos 30 dias",
-            explicacao="A soma do peso das mercadorias entregues nos últimos 30 dias.",
+            curto=k.d.trinta_dias,
+            explicacao=f"A soma do peso das mercadorias entregues nos {k.d.trinta_dias}.",
         ),
     ]
     if n_viagens:
@@ -1222,14 +1295,15 @@ def cartao_prazo(k: Contexto) -> CartaoGraficos | None:
         rodape.append(
             Trecho(
                 texto=f"O prazo {verbo} em 12 meses: {_pct(va)} no prazo em {nome_mes(a)} "
-                f"de {a.year}, {_pct(vb)} em {nome_mes(b)}.",
+                f"de {a.year}, {_pct(vb)} em {nome_mes(b)}"
+                + (f" de {b.year}." if k.d.ancorada else "."),
                 destaque=True,
             )
         )
     p = k.r.pct_prazo
     if p is not None:
         rodape.append(
-            Trecho(texto=f" Nos últimos 30 dias, {_pct(CEM - p)} das entregas passaram de D+1.")
+            Trecho(texto=f" Nos {k.d.trinta_dias}, {_pct(CEM - p)} das entregas passaram de D+1.")
         )
     return CartaoGraficos(
         tipo="graficos",
@@ -1242,8 +1316,12 @@ def cartao_prazo(k: Contexto) -> CartaoGraficos | None:
             "Pense numa encomenda: quanto antes chega, melhor. Cada coluna é um mês, dividida "
             "pelo tempo que os pedidos levaram para chegar: azul forte no mesmo dia, azul claro "
             "no dia útil seguinte (D+1, o prazo desta empresa) e laranja depois disso. A linha "
-            "mostra quantos chegaram no prazo. Preocupe-se quando o laranja cresce mês após "
-            "mês; o mês em curso vem hachurado porque ainda não fechou."
+            "mostra quantos chegaram no prazo. Preocupe-se quando o laranja cresce mês após mês"
+            + (
+                f". As entregas disponíveis vão até {dia_mes_ano(ref)}."
+                if k.d.ancorada
+                else "; o mês em curso vem hachurado porque ainda não fechou."
+            )
         ),
         graficos=[
             GraficoCartao(
@@ -1315,7 +1393,7 @@ def cartao_etapas(k: Contexto) -> CartaoEtapas | None:
         largura=5,
         cabecalho="vgx",
         titulo="Onde o prazo se perde",
-        subtitulo="Dias úteis em cada etapa, média dos últimos 30 dias",
+        subtitulo=f"Dias úteis em cada etapa, média dos {k.d.trinta_dias}",
         explicacao=(
             "Pense no pedido como uma viagem em duas partes: primeiro espera no depósito "
             "(separação, do pedido à saída do caminhão), depois anda na estrada (da saída à "
@@ -1487,7 +1565,8 @@ def cartao_rotas(k: Contexto) -> CartaoLista | None:
         cabecalho="vgx",
         titulo="Rotas",
         subtitulo=(
-            "Últimos 30 dias, do maior valor entregue. Clique na rota para ver viagens e pedidos"
+            f"{_maiuscula(k.d.trinta_dias)}, do maior valor entregue. Clique na rota para "
+            "ver viagens e pedidos"
         ),
         explicacao=(
             "Pense em cada rota como uma linha de ônibus: o ideal é sair cheia e chegar na "
@@ -1592,11 +1671,12 @@ def cartao_motoristas(k: Contexto) -> CartaoLista | None:
         cabecalho="vgx",
         titulo="Motoristas",
         subtitulo=(
-            "Últimos 30 dias, de quem mais entregou. Clique no motorista para ver as viagens"
+            f"{_maiuscula(k.d.trinta_dias)}, de quem mais entregou. Clique no motorista "
+            "para ver as viagens"
         ),
         explicacao=(
             "Pense em cada motorista como o rosto da empresa na porta do cliente. A tabela "
-            "mostra as entregas de cada um nos últimos 30 dias, as viagens, o peso e o % no "
+            f"mostra as entregas de cada um nos {k.d.trinta_dias}, as viagens, o peso e o % no "
             "prazo (até D+1). Laranja e vermelho seguem o farol das rotas. O prazo depende "
             "muito da rota: compare motoristas da mesma rota, não entre rotas."
         ),
@@ -1695,7 +1775,7 @@ def cartao_ocupacao(k: Contexto) -> CartaoOcupacao | None:
         explicacao=(
             "Pense no caminhão como uma caixa: quanto mais cheia sai, menos viagens são "
             "precisas para entregar o mesmo. Cada barra mostra quanto da capacidade do veículo "
-            "foi usada, na média das viagens dos últimos 30 dias. Azul é de 80% a 100%, o bom "
+            f"foi usada, na média das viagens dos {k.d.trinta_dias}. Azul é de 80% a 100%, o bom "
             "uso; laranja é abaixo de 80% (espaço sobrando) ou acima de 100% (sobrecarga, com "
             "risco de multa e de avaria). Preocupe-se com o veículo abaixo de 60%: ele roda "
             "quase pela metade."
@@ -2026,7 +2106,7 @@ def cartao_o_que_fazer(k: Contexto) -> CartaoDestaques | None:
                 titulo=f"{lista([x for x, _ in rotas])} com caminhão vazio",
                 texto=(
                     f"{len(baixas)} de {len(vs)} viagens saíram com menos de 60% da capacidade "
-                    f"nos últimos 30 dias, {sum(n for _, n in rotas)} delas "
+                    f"nos {k.d.trinta_dias}, {sum(n for _, n in rotas)} delas "
                     f"{'na rota' if len(rotas) == 1 else 'nessas rotas'}. Com saídas em dias "
                     "fixos e o caminhão cheio, dá para fazer menos viagens."
                 ),
@@ -2101,7 +2181,7 @@ def cartao_o_que_fazer(k: Contexto) -> CartaoDestaques | None:
         explicacao=(
             "Pense nisto como a lista de tarefas que sai do painel: cada frente vem de um "
             "cartão acima. O sinal vermelho marca a frente mais urgente; o laranja, as que "
-            "pedem atenção. São sugestões tiradas dos números dos últimos 30 dias, para "
+            f"pedem atenção. São sugestões tiradas dos números dos {k.d.trinta_dias}, para "
             "conversar com a equipe de logística."
         ),
         itens=itens,
@@ -2112,11 +2192,22 @@ def cartao_o_que_fazer(k: Contexto) -> CartaoDestaques | None:
 
 
 def aviso(d: DadosLogistica) -> Aviso:
-    texto = (
-        f"Entregas, prazo e ocupação: últimos 30 dias, de {dia_mes(d.inicio)} a {dia_mes(d.ref)}."
-    )
+    texto = f"Entregas, prazo e ocupação: últimos 30 dias, {d.periodo}."
+    if d.ancorada:
+        texto = (
+            f"Sem entregas nos 30 dias até {dia_mes_ano(d.carga)}. Entregas, prazo e ocupação "
+            f"mostram as últimas entregas disponíveis, {d.periodo}."
+        )
     if d.custos is not None:
-        texto += f" Custos: {nome_mes(d.custos.ref)}, último mês fechado na contabilidade."
+        mes = mes_ano(d.custos.ref) if d.ancorada else nome_mes(d.custos.ref)
+        texto += f" Custos: {mes}, último mês fechado na contabilidade."
+    return Aviso(tom="info", texto=[Trecho(texto=texto)])
+
+
+def aviso_sem_entrega_no_filtro(d: DadosLogistica) -> Aviso:
+    texto = f"Nenhuma entrega nos {d.trinta_dias} com esses filtros."
+    if d.ancorada:
+        texto += " São as últimas entregas disponíveis."
     return Aviso(tom="info", texto=[Trecho(texto=texto)])
 
 
@@ -2134,10 +2225,7 @@ def montar_conteudo(d: DadosLogistica, pedidos: Mapping[str, str | None]) -> Con
     entregas = [e for e in d.entregas if _passa(e, escolhas)]
     janela = [e for e in entregas if e.chegada >= d.inicio]
     if not janela:
-        return Conteudo(
-            filtros=filtros,
-            aviso=Aviso(tom="info", texto=[Trecho(texto=MSG_SEM_ENTREGAS_FILTRO)]),
-        )
+        return Conteudo(filtros=filtros, aviso=aviso_sem_entrega_no_filtro(d))
     prazos = Prazos(d.feriados)
     k = Contexto(
         d=d,
@@ -2177,7 +2265,8 @@ def montar(
     pedidos: Mapping[str, str | None],
     a_decidir: bool = False,
 ) -> Conteudo:
-    """O painel dos 30 dias até a carga (`escolhido` não vale: a tela não tem mês)."""
+    """O painel dos 30 dias até a carga, ou até a última entrega se não houver nenhuma neles
+    (`escolhido` não vale: a tela não tem mês)."""
     escolher(FILTRO_DEVOLUCAO, pedidos.get("devolucao"))
     # os filtros não mudam a leitura: em cache, sem eles (ver base.lidos)
     dados = lidos(TELA, lambda: ler_dados(ctx, carga))

@@ -1,6 +1,7 @@
 """Contrato dos painéis comerciais — sem banco."""
 
 import json
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -42,7 +43,11 @@ def test_fixture_do_front_valida_e_volta_igual(tela: str) -> None:
 
 @pytest.mark.parametrize(
     ("tela", "filtro", "valor"),
-    [("logistica", "devolucao", "motoristas"), ("fluxo-caixa", "projecao", "provisoes")],
+    [
+        ("logistica", "devolucao", "motoristas"),
+        ("fluxo-caixa", "projecao", "provisoes"),
+        ("compra-preco", "recorte", "paleta"),
+    ],
 )
 def test_variante_do_front_valida_e_volta_igual(tela: str, filtro: str, valor: str) -> None:
     # demo/<tela>-<filtro>-<valor>.json: os cartões que mudam com o filtro (cópia da fixture)
@@ -54,6 +59,31 @@ def test_variante_do_front_valida_e_volta_igual(tela: str, filtro: str, valor: s
         original
     )
     assert demo_variante("logistica", "devolucao", "rotas") is None
+
+
+def _textos(valor: Any) -> list[str]:
+    """Os valores em texto do JSON, sem as chaves."""
+    if isinstance(valor, dict):
+        return [t for v in valor.values() for t in _textos(v)]
+    if isinstance(valor, list):
+        return [t for v in valor for t in _textos(v)]
+    return [valor] if isinstance(valor, str) else []
+
+
+@pytest.mark.parametrize("tela", ["clientes", "carteira"])
+def test_curva_abc_nao_cita_a_cor_do_desenho(tela: str) -> None:
+    # a cor de cada curva é do front: o texto diz "a curva A", sem cor
+    cartoes = json.loads((DEMO / f"{tela}.json").read_text("utf-8"))["cartoes"]
+    abc = next(c for c in cartoes if c["tipo"] == "cl-abc")
+    assert "(a curva A)" in abc["explicacaoSimples"]
+    assert "(a curva C)" in abc["explicacaoSimples"]
+    assert "cinza" not in " ".join(_textos(abc))
+
+
+def test_clientes_fala_em_pedidos() -> None:
+    # tarefa 18696: na tela, "pedido"; "atendimentos" fica só nas chaves do contrato
+    original = json.loads((DEMO / "clientes.json").read_text("utf-8"))
+    assert [t for t in _textos(original) if "atendimento" in t.lower()] == []
 
 
 def test_tipo_de_cartao_desconhecido_recusado() -> None:

@@ -179,3 +179,61 @@ def test_logistica_monta_com_os_dados_do_banco(client: TestClient) -> None:
     }
     r = client.get(LOGISTICA, params={"rota": "rota-b"}, headers=auth(OID_A))
     assert (r.status_code, r.json()) == (422, {"detail": "Filtro inválido."})
+
+
+@pytest.mark.usefixtures("entregas_da_ana")
+def test_sem_entrega_recente_a_janela_termina_na_ultima(
+    client: TestClient, admin_conn: psycopg.Connection[tuple[Any, ...]]
+) -> None:
+    """As mesmas entregas 30 semanas antes: a janela termina em 12/03/2026, e o histórico
+    volta 12 meses a partir dela (abril de 2025, fora dos 12 meses da carga)."""
+    admin_conn.execute(
+        """
+        update mart.f_entregas
+           set "en_datapedido" = "en_datapedido" - 210, "en_datasaida" = "en_datasaida" - 210,
+               "en_datachegada" = "en_datachegada" - 210
+         where _cliente_id = %s
+        """,
+        (CLIENTE_A,),
+    )
+    admin_conn.execute(
+        """
+        insert into mart.f_entregas
+            (_linha, _cliente_id, "en_numcarga", "en_numpedido", "en_datapedido",
+             "en_datasaida", "en_datachegada", "en_valorpedido", "en_pesopedido")
+        values (4, %(c)s, 'V1', '91', '2025-04-01', '2025-04-02', '2025-04-02', 10, 10),
+               (5, %(c)s, 'V0', '90', '2025-03-30', '2025-03-31', '2025-03-31', 10, 10),
+               -- fica fora: chega depois da carga
+               (6, %(c)s, 'F1', '92', '2026-10-30', '2026-11-01', '2026-11-01', 10, 10),
+               -- não vale como última entrega: sem a data do pedido
+               (7, %(c)s, 'S1', '93', null, '2026-05-01', '2026-05-01', 10, 10)
+        """,
+        {"c": CLIENTE_A},
+    )
+    r = client.get(LOGISTICA, headers=auth(OID_A))
+
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["aviso"]["texto"][0]["texto"] == (
+        "Sem entregas nos 30 dias até 12/10/2026. Entregas, prazo e ocupação mostram as "
+        "últimas entregas disponíveis, de 11/02/2026 a 12/03/2026. Custos: setembro de 2026, "
+        "último mês fechado na contabilidade."
+    )
+    topo = {i["rotulo"]: i for i in corpo["destaques"]}
+    assert topo["Entregas em 30 dias"]["valor"]["valor"] == 2
+    assert topo["Entregues no prazo"]["valor"]["valor"] == 50
+    assert topo["Custo logístico"]["valor"]["valor"] == 5
+    cartoes = {c["id"]: c for c in corpo["cartoes"]}
+    pontos = cartoes["prazo-12-meses"]["graficos"][0]["grafico"]["pontos"]
+    assert [(p["rotulo"], p["entregas"]) for p in pontos] == [
+        ("abr-25", 1),
+        ("fev-26", 1),
+        ("mar-26", 2),
+    ]
+    # o nome do cliente vem nas entregas da janela ancorada
+    viagem = cartoes["rotas"]["linhas"][0]["abre"]["linhas"][0]
+    assert viagem["abre"]["linhas"][0]["celulas"][1]["valor"] == "Mercadinho Sol"
+    assert "margem-apos-entrega" not in cartoes
+
+    r = client.get(LOGISTICA, params={"rota": "rota-a"}, headers=auth(OID_A))
+    assert r.json()["destaques"][0]["valor"]["valor"] == 2

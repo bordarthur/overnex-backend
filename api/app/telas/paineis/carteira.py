@@ -1612,10 +1612,10 @@ def cartao_curva(
         titulo="Curva ABC de clientes",
         explicacao_simples=(
             "Pense numa loja em que poucos fregueses fazem a maior parte do caixa. Os clientes "
-            "vão do que mais comprou ao que menos comprou: os primeiros (a curva A, em cinza "
-            "escuro) são poucos e fazem quase toda a receita. Os últimos (a curva C, em cinza "
-            "claro) são muitos e compram pouco. As faixas mostram como a fatia de cada curva "
-            "muda quando se olha para a quantidade de clientes, para a receita e para a margem."
+            "vão do que mais comprou ao que menos comprou: os primeiros (a curva A) são poucos "
+            "e fazem quase toda a receita. Os últimos (a curva C) são muitos e compram pouco. As "
+            "faixas mostram como a fatia de cada curva muda quando se olha para a quantidade de "
+            "clientes, para a receita e para a margem."
         ),
         explicacao=(
             f"Os clientes que compraram nos últimos {MESES_GRAFICO} meses, ordenados pela "

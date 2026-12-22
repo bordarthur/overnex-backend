@@ -632,6 +632,12 @@ def abertura(s: Sugestao, aperto: bool, com_unidade: bool, horizonte: int) -> Ab
     )
 
 
+def _busca(p: estoque.Produto) -> str:
+    """Nome, família e código: quem procura "dianteiro" acha os cortes da família."""
+    familia = "" if p.familia == estoque.SEM_FAMILIA else p.familia
+    return " ".join(x for x in (p.nome, familia, p.codigo) if x)
+
+
 def lista_sugestao(
     lista: Sequence[Sugestao],
     efeito: EfeitoCaixa | None,
@@ -695,7 +701,7 @@ def lista_sugestao(
                     ),
                 ],
                 chaves={"secao": slug(_secao(p))},
-                busca=p.nome,
+                busca=_busca(p),
                 abre=abertura(s, aperto, com_unidade, horizonte),
             )
         )
@@ -732,7 +738,7 @@ def lista_sugestao(
         limite=LIMITE_SUGESTAO,
         busca=BuscaLista(rotulo="Buscar produto"),
         rotulo_total="produtos",
-        vazio="Nenhum produto com esse nome neste recorte.",
+        vazio="Nenhum produto com essa busca neste recorte.",
         resumo=_resumo(lista, com_pagamentos=True),
         alerta=alerta_caixa(lista, efeito),
         secoes=SecoesLista(

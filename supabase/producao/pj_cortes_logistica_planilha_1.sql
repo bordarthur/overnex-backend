@@ -5,6 +5,11 @@
 -- estarem no bucket (manual/pj-cortes/*.parquet, gerados pelo script de conversão da
 -- planilha). Pode rodar mais de uma vez.
 --
+-- ATENÇÃO (22/12/2026): os arquivos de manual/pj-cortes/ no bucket CONTINUAM com as datas um
+-- ano à frente, e o mart voltou às originais com o pj_cortes_logistica_datas_originais.sql.
+-- Rodar este arquivo de novo religa as fontes, e a carga seguinte DESFAZ a correção: depois
+-- dela, rode o pj_cortes_logistica_datas_originais.sql outra vez.
+--
 -- O que os arquivos têm:
 -- - f_entregas: um pedido por linha (aba pf_Entregas: carga = "Carga-Veiculo", pedido =
 --   "sequenciaPedido", cliente = "ID Cliente"), com as datas UM ANO À FRENTE (2025 → 2026,

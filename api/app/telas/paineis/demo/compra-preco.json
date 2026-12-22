@@ -52,112 +52,119 @@
           "id": "peito",
           "rotulo": "Peito de frango",
           "grupo": "item",
-          "sub": "Aves",
+          "sub": "Aves · Cortes de frango",
           "curvaA": true
         },
         {
           "id": "contrafile",
           "rotulo": "Contrafilé",
           "grupo": "item",
-          "sub": "Bovinos",
+          "sub": "Bovinos · Traseiro",
           "curvaA": true
         },
         {
           "id": "picanha",
           "rotulo": "Picanha",
           "grupo": "item",
-          "sub": "Bovinos",
+          "sub": "Bovinos · Traseiro",
           "curvaA": true
         },
         {
           "id": "coxa",
           "rotulo": "Coxa e sobrecoxa",
           "grupo": "item",
-          "sub": "Aves",
+          "sub": "Aves · Cortes de frango",
           "curvaA": true
         },
         {
           "id": "alcatra",
           "rotulo": "Alcatra",
           "grupo": "item",
-          "sub": "Bovinos",
+          "sub": "Bovinos · Traseiro",
           "curvaA": true
         },
         {
           "id": "patinho",
           "rotulo": "Patinho",
           "grupo": "item",
-          "sub": "Bovinos",
+          "sub": "Bovinos · Traseiro",
           "curvaA": true
         },
         {
           "id": "frango-inteiro",
           "rotulo": "Frango inteiro",
           "grupo": "item",
-          "sub": "Aves",
+          "sub": "Aves · Frango inteiro",
           "curvaA": true
         },
         {
           "id": "mucarela",
           "rotulo": "Muçarela",
           "grupo": "item",
-          "sub": "Laticínios",
+          "sub": "Laticínios · Queijos",
           "curvaA": true
         },
         {
           "id": "pernil",
           "rotulo": "Pernil",
           "grupo": "item",
-          "sub": "Suínos",
+          "sub": "Suínos · Cortes suínos",
           "curvaA": true
         },
         {
           "id": "acem",
           "rotulo": "Acém",
           "grupo": "item",
-          "sub": "Bovinos",
+          "sub": "Bovinos · Dianteiro",
           "curvaA": true
         },
         {
           "id": "costela",
           "rotulo": "Costela bovina",
           "grupo": "item",
-          "sub": "Bovinos",
+          "sub": "Bovinos · Costela",
           "curvaA": true
         },
         {
           "id": "linguica",
           "rotulo": "Linguiça toscana",
           "grupo": "item",
-          "sub": "Embutidos",
+          "sub": "Embutidos · Linguiças",
           "curvaA": true
         },
         {
           "id": "fraldinha",
           "rotulo": "Fraldinha",
           "grupo": "item",
-          "sub": "Bovinos",
+          "sub": "Bovinos · Traseiro",
           "curvaA": true
         },
         {
           "id": "tilapia",
           "rotulo": "Filé de tilápia",
           "grupo": "item",
-          "sub": "Peixes",
+          "sub": "Peixes · Filés",
           "curvaA": true
         },
         {
           "id": "queijo-coalho",
           "rotulo": "Queijo coalho",
           "grupo": "item",
-          "sub": "Laticínios",
+          "sub": "Laticínios · Queijos",
           "curvaA": false
         },
         {
           "id": "costelinha",
           "rotulo": "Costelinha suína",
           "grupo": "item",
-          "sub": "Suínos",
+          "sub": "Suínos · Cortes suínos",
+          "curvaA": false
+        },
+        {
+          "id": "paleta",
+          "rotulo": "Paleta bovina",
+          "grupo": "item",
+          "sub": "Bovinos · Dianteiro",
           "curvaA": false
         }
       ],
@@ -167,7 +174,7 @@
         "curvaA": {
           "rotulo": "Só os itens que fazem 80% da receita",
           "itens": 62,
-          "total": 412
+          "total": 413
         }
       }
     }
@@ -5772,47 +5779,11 @@
       ]
     },
     {
-      "id": "devolucoes-motivo",
-      "limite": 10,
-      "tipo": "barras-horizontais",
-      "largura": 5,
-      "titulo": "Devoluções por motivo",
-      "subtitulo": "Últimos 3 meses · R$ 214 mil devolvidos, 1,1% das vendas",
-      "explicacao": "Pense na troca de um produto na loja: cada nota de devolução dos últimos 3 meses entra aqui pelo motivo registrado nela. As barras são cinza e só comparam os motivos entre si; a maior ocupa a largura toda. Preocupe-se quando crescem os motivos que são do fornecedor, como temperatura ou peso: eles entram na conversa de preço.",
-      "escala": {
-        "unidade": "brl"
-      },
-      "itens": [
-        {
-          "rotulo": "Avaria no transporte",
-          "valor": 78000
-        },
-        {
-          "rotulo": "Temperatura fora do padrão",
-          "valor": 46000
-        },
-        {
-          "rotulo": "Erro no peso",
-          "valor": 38000
-        },
-        {
-          "rotulo": "Validade curta",
-          "valor": 27000
-        },
-        {
-          "rotulo": "Pedido errado",
-          "valor": 25000
-        }
-      ],
-      "nota": "Erro no peso e temperatura fora do padrão costumam ser do fornecedor: entram na conversa de preço.",
-      "cabecalho": "vgx"
-    },
-    {
       "id": "devolucoes-produto",
       "limite": 10,
       "tipo": "tabela",
       "variante": "compacta",
-      "largura": 7,
+      "largura": 12,
       "titulo": "Os produtos que mais voltam",
       "subtitulo": "Últimos 3 meses, do maior valor devolvido ao menor; embaixo, o motivo",
       "explicacao": "Pense num cliente que devolve parte do que comprou: aqui está, produto a produto, quanto voltou nos últimos 3 meses e quanto isso é do que ele vendeu. O percentual fica em laranja a partir de 2% das vendas e em vermelho a partir de 5%; o sinal no canto é o do pior produto. Embaixo do nome vem o motivo que mais pesou em valor, e a última coluna é o fornecedor principal. Preocupe-se com o produto que volta muito pelo mesmo motivo: leve o caso ao fornecedor junto com o preço.",

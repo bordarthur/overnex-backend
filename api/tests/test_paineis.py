@@ -323,7 +323,7 @@ def test_equipe_comercial(client: TestClient) -> None:
 
 
 @pytest.mark.usefixtures("paineis_do_bruno")
-def test_clientes_e_atendimentos(client: TestClient) -> None:
+def test_clientes_e_pedidos(client: TestClient) -> None:
     corpo = client.get(CLIENTES, headers=auth(OID_B)).json()
 
     assert corpo["filtros"] == []
@@ -331,10 +331,10 @@ def test_clientes_e_atendimentos(client: TestClient) -> None:
     assert corpo["kpis"] == []
     topo = {k["rotulo"]: k for k in corpo["destaques"]}
     # 5 pedidos em 7 dias úteis, projetados para 21
-    assert topo["Projeção de atendimentos"]["valor"]["valor"] == 15
+    assert topo["Projeção de pedidos"]["valor"]["valor"] == 15
     assert topo["Ticket médio"]["valor"]["valor"] == 700
     # P1 tem dois produtos: 6 itens em 5 pedidos
-    assert topo["Itens por atendimento"]["valor"]["valor"] == 1.2
+    assert topo["Itens por pedido"]["valor"]["valor"] == 1.2
     assert all(c["tipo"].startswith("cl-") for c in corpo["cartoes"])
     assert client.get(CLIENTES, params={"canal": "x"}, headers=auth(OID_B)).status_code == 200
 

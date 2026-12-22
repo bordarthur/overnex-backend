@@ -6905,7 +6905,7 @@
       "tipo": "cl-abc",
       "largura": 12,
       "titulo": "Curva ABC de clientes",
-      "explicacaoSimples": "Pense numa loja em que poucos fregueses fazem a maior parte do caixa. Os clientes vão do que mais comprou ao que menos comprou: os primeiros (a curva A, em cinza escuro) são poucos e fazem quase toda a receita. Os últimos (a curva C, em cinza claro) são muitos e compram pouco. As faixas mostram como a fatia de cada curva muda quando se olha para a quantidade de clientes, para a receita e para a margem.",
+      "explicacaoSimples": "Pense numa loja em que poucos fregueses fazem a maior parte do caixa. Os clientes vão do que mais comprou ao que menos comprou: os primeiros (a curva A) são poucos e fazem quase toda a receita. Os últimos (a curva C) são muitos e compram pouco. As faixas mostram como a fatia de cada curva muda quando se olha para a quantidade de clientes, para a receita e para a margem.",
       "explicacao": "Os clientes que compraram nos últimos 12 meses, ordenados pela receita. A curva A são os primeiros, até somarem 70% da receita; a B, os que levam de 70% a 90%; a C, o resto. A margem é a margem bruta das vendas de cada cliente. Preocupe-se quando a curva A fica muito pequena: perder um cliente grande pesa demais.",
       "regra": "Sem status: é a composição da receita da carteira.",
       "classes": [
