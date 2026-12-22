@@ -13,6 +13,13 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 22/12/2026 — Curva ABC sem a cor no texto
+
+- **O que mudou:** a `explicacaoSimples` do cartão `cl-abc` diz "a curva A" e "a curva C", sem "em cinza escuro" e "em cinza claro", em Clientes e pedidos ([clientes.py](../api/app/telas/paineis/clientes.py)) e na Carteira ([carteira.py](../api/app/telas/paineis/carteira.py)), e nos demos `clientes.json` e `carteira.json`. Contrato, ids e `openapi.json` não mudam.
+- **Por quê:** tarefa 18697. No front, cada curva passou a ter a sua cor (A turquesa, B roxa, C verde), e o texto não deve depender do desenho.
+- **Produção:** nada além do deploy da API. As respostas em cache mostram o texto antigo até vencerem.
+- **Testado / não testado:** ruff, mypy, os 1.340 testes sem banco e os 150 testes `db` da API, estes num Postgres 16 descartável com as migrations e o seed (não o Supabase local). Não testado: a tela com o front.
+
 ## 22/12/2026 — Movimento por dia da semana: azul igual ou acima, amarelo abaixo
 
 - **O que mudou:**

@@ -591,6 +591,8 @@ def test_sem_cliente_nenhum_cartao() -> None:
 
 def _curva(d: DadosCarteira) -> CartaoClAbc:
     cartao = next(c for c in montar_conteudo(d, {}).cartoes if c.id == "curva-abc-clientes")
+    assert "(a curva A) são poucos" in (cartao.explicacao_simples or "")
+    assert "cinza" not in (cartao.explicacao_simples or "")
     assert isinstance(cartao, CartaoClAbc)
     # valida no schema do `cl-abc`, como o front recebe
     json = cartao.model_dump(mode="json", by_alias=True, exclude_defaults=True)

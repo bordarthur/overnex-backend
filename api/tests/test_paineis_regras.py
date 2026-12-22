@@ -883,6 +883,8 @@ def test_clientes_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.M
     assert atend["legenda"]["orcado"] is None
 
     abc = corpo["cartoes"][1]
+    assert "(a curva A) são poucos" in abc["explicacaoSimples"]
+    assert "cinza" not in abc["explicacaoSimples"]
     for chave in ("pctItens", "pctReceita", "pctMargem"):
         assert sum(k[chave] for k in abc["classes"]) == 100
     assert abc["pareto"]["classes"] == ["A", "A", "B", "C", "C"]

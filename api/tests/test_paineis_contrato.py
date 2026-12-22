@@ -70,6 +70,16 @@ def _textos(valor: Any) -> list[str]:
     return [valor] if isinstance(valor, str) else []
 
 
+@pytest.mark.parametrize("tela", ["clientes", "carteira"])
+def test_curva_abc_nao_cita_a_cor_do_desenho(tela: str) -> None:
+    # a cor de cada curva é do front: o texto diz "a curva A", sem cor
+    cartoes = json.loads((DEMO / f"{tela}.json").read_text("utf-8"))["cartoes"]
+    abc = next(c for c in cartoes if c["tipo"] == "cl-abc")
+    assert "(a curva A)" in abc["explicacaoSimples"]
+    assert "(a curva C)" in abc["explicacaoSimples"]
+    assert "cinza" not in " ".join(_textos(abc))
+
+
 def test_clientes_fala_em_pedidos() -> None:
     # tarefa 18696: na tela, "pedido"; "atendimentos" fica só nas chaves do contrato
     original = json.loads((DEMO / "clientes.json").read_text("utf-8"))

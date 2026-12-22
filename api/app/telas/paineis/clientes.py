@@ -1063,10 +1063,10 @@ def cartao_abc(c: Calculo, curva: list[ItemAbc]) -> CartaoClAbc:
         titulo="Curva ABC dos itens",
         explicacao_simples=(
             "Pense numa fila com todos os itens que a empresa vende, do que mais vende ao que "
-            "menos vende. Os primeiros da fila (a curva A, em cinza escuro) são poucos e fazem "
-            "quase toda a receita: esses nunca podem faltar. Os últimos (a curva C, em cinza "
-            "claro) são muitos e quase não vendem. As faixas mostram como a fatia de cada curva "
-            "muda quando se olha para a quantidade de itens, para a receita e para a margem."
+            "menos vende. Os primeiros da fila (a curva A) são poucos e fazem quase toda a "
+            "receita: esses nunca podem faltar. Os últimos (a curva C) são muitos e quase não "
+            "vendem. As faixas mostram como a fatia de cada curva muda quando se olha para a "
+            "quantidade de itens, para a receita e para a margem."
         ),
         explicacao=(
             f"Os itens vendidos nos últimos {MESES_HISTORICO} meses ({_janela(c)}), ordenados "
