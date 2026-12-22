@@ -1,12 +1,14 @@
 """Painel Logística (LOG-01): a regra, sem banco (logistica.montar_conteudo e as contas)."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from fastapi import HTTPException
 
+from app.telas.moldura import UltimaCarga
 from app.telas.paineis import logistica as lg
 from app.telas.paineis.contrato import (
     CartaoDestaques,
@@ -117,11 +119,11 @@ def _custos() -> lg.Custos | None:
     )
 
 
-def _dados() -> lg.DadosLogistica:
+def _dados(entregas: list[dict[str, Any]] = ENTREGAS) -> lg.DadosLogistica:
     d = lg.dados_das_linhas(
         REF,
         {
-            "entregas": ENTREGAS,
+            "entregas": entregas,
             "rotas": [{"codigo": "Rota A", "cidades": "Fortaleza"}],
             "veiculos": [
                 {"codigo": "1", "tipo": "VUC", "placa": "AAA1A11"},
@@ -283,7 +285,7 @@ def test_filtros_recortam_as_entregas() -> None:
     c = lg.montar_conteudo(d, {"rota": "rota-a", "cidade": "caucaia"})
     assert c.cartoes == []
     assert c.aviso is not None
-    assert c.aviso.texto[0].texto == lg.MSG_SEM_ENTREGAS_FILTRO
+    assert c.aviso.texto[0].texto == "Nenhuma entrega nos últimos 30 dias com esses filtros."
 
 
 @pytest.mark.parametrize(
@@ -301,3 +303,186 @@ def test_sem_entregas_so_o_aviso() -> None:
     assert c.cartoes == []
     assert c.aviso is not None
     assert c.aviso.texto[0].texto == lg.MSG_SEM_ENTREGAS
+
+
+# ---------- a janela ancorada na última entrega ----------
+
+# 30 semanas antes: os mesmos dias da semana, com a última chegada em 13/03/2026
+SETE_MESES = timedelta(weeks=30)
+
+
+def _antes(quanto: timedelta) -> list[dict[str, Any]]:
+    """As mesmas entregas, `quanto` tempo antes."""
+    return [
+        e | {campo: e[campo] - quanto for campo in ("pedido_em", "saida", "chegada")}
+        for e in ENTREGAS
+    ]
+
+
+def _textos(valor: Any) -> list[str]:
+    if isinstance(valor, dict):
+        return [t for v in valor.values() for t in _textos(v)]
+    if isinstance(valor, list):
+        return [t for v in valor for t in _textos(v)]
+    return [valor] if isinstance(valor, str) else []
+
+
+def _tudo(c: lg.Conteudo) -> list[str]:
+    """Todos os textos da tela."""
+    partes = [c.aviso, *c.destaques, *c.apoios, *c.cartoes]
+    return [t for p in partes if p is not None for t in _textos(p.model_dump(mode="json"))]
+
+
+@pytest.mark.parametrize(
+    ("chegadas", "fim"),
+    [
+        ([], REF),
+        ([date(2026, 10, 9)], REF),
+        # o primeiro dia dos 30 ainda é entrega recente; a véspera, não
+        ([date(2026, 9, 13)], REF),
+        ([date(2026, 8, 1), date(2026, 9, 12)], date(2026, 9, 12)),
+        # a chegada depois da carga não conta
+        ([date(2026, 11, 3)], REF),
+        ([date(2026, 3, 13), date(2026, 11, 3)], date(2026, 3, 13)),
+    ],
+)
+def test_fim_da_janela(chegadas: list[date], fim: date) -> None:
+    assert lg.fim_da_janela(REF, chegadas) == fim
+
+
+def test_com_entrega_recente_a_janela_termina_na_carga() -> None:
+    d = _dados()
+    assert (d.ref, d.carga, d.ancorada) == (REF, REF, False)
+    textos = _tudo(lg.montar_conteudo(d, {}))
+    assert sum("últimos 30 dias" in t.lower() for t in textos) >= 10
+    assert [t for t in textos if "/2026" in t or "disponíve" in t] == []
+
+
+def test_ultima_entrega_ha_sete_meses() -> None:
+    d = _dados(_antes(SETE_MESES))
+    assert (d.ref, d.carga, d.ancorada) == (date(2026, 3, 13), REF, True)
+    assert d.inicio == date(2026, 2, 12)
+    c = lg.montar_conteudo(d, {})
+
+    # os mesmos números da janela recente (os mesmos dias da semana), com a comparação dos
+    # 3 meses antes da última entrega
+    recente = {i.rotulo: i for i in lg.montar_conteudo(_dados(), {}).destaques}
+    topo = {i.rotulo: i for i in c.destaques}
+    assert list(topo) == list(recente)
+    for nome, item in topo.items():
+        assert (item.valor, item.delta, item.curto, item.status) == (
+            recente[nome].valor,
+            recente[nome].delta,
+            recente[nome].curto,
+            recente[nome].status,
+        )
+    assert c.aviso is not None
+    assert c.aviso.texto[0].texto == (
+        "Sem entregas nos 30 dias até 12/10/2026. Entregas, prazo e ocupação mostram as "
+        "últimas entregas disponíveis, de 12/02/2026 a 13/03/2026. Custos: setembro de 2026, "
+        "último mês fechado na contabilidade."
+    )
+    apoios = {i.rotulo: i for i in c.apoios}
+    assert apoios["Viagens"].curto == "30 dias até 13/03/2026"
+    textos = _tudo(c)
+    assert [t for t in textos if "últimos 30 dias" in t.lower()] == []
+    assert [t for t in textos if "mês em curso" in t] == []
+
+    # o histórico termina no mês da última entrega
+    prazo = _cartao(c, "prazo-12-meses").graficos[0].grafico
+    assert [(p.rotulo, p.titulo, p.entregas) for p in prazo.pontos] == [
+        ("fev-26", "fevereiro de 2026", 1),
+        ("mar-26", "março de 2026, até 13/03", 3),
+    ]
+
+
+def test_janela_ancorada_custos_pela_carga() -> None:
+    # o custo continua o de setembro; sem as entregas de setembro, não há custo por entrega
+    # nem margem do mês
+    c = lg.montar_conteudo(_dados(_antes(SETE_MESES)), {})
+    assert [x.id for x in c.cartoes if x.id in ("custo-logistico", "margem-apos-entrega")] == [
+        "custo-logistico"
+    ]
+    assert "Custo por entrega" not in {i.rotulo for i in c.apoios}
+
+    # as entregas param no meio do mês do custo: também não (seria o custo do mês inteiro
+    # sobre parte das entregas)
+    d = _dados([ENTREGAS[-1]])
+    assert d.ref == date(2026, 9, 1)
+    c = lg.montar_conteudo(d, {})
+    assert "Custo por entrega" not in {i.rotulo for i in c.apoios}
+    assert "margem-apos-entrega" not in {x.id for x in c.cartoes}
+
+
+def test_filtros_com_a_janela_ancorada() -> None:
+    d = _dados(_antes(SETE_MESES))
+    # as opções são as das entregas da janela ancorada
+    c = lg.montar_conteudo(d, {"rota": "rota-b"})
+    rotas = next(f for f in c.filtros if f.id == "rota")
+    assert [o.id for o in rotas.opcoes] == ["todas", "rota-a", "rota-b"]
+    assert {i.rotulo: i.valor.valor for i in c.destaques}["Entregas em 30 dias"] == 1  # type: ignore[union-attr]
+    # o filtro não muda a janela: a rota A chegou pela última vez em 12/03
+    c = lg.montar_conteudo(d, {"rota": "rota-a"})
+    assert c.aviso is not None
+    assert "de 12/02/2026 a 13/03/2026" in c.aviso.texto[0].texto
+    # sem entrega com os filtros: só o aviso, com a data
+    c = lg.montar_conteudo(d, {"rota": "rota-a", "cidade": "caucaia"})
+    assert c.cartoes == []
+    assert c.aviso is not None
+    assert c.aviso.texto[0].texto == (
+        "Nenhuma entrega nos 30 dias até 13/03/2026 com esses filtros. São as últimas entregas "
+        "disponíveis."
+    )
+    with pytest.raises(HTTPException) as erro:
+        lg.montar_conteudo(d, {"rota": "rota-z"})
+    assert erro.value.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("entregas", "fim", "inicio_feriados"),
+    [
+        (ENTREGAS, REF, date(2025, 10, 25)),
+        (_antes(SETE_MESES), date(2026, 3, 13), date(2025, 3, 25)),
+        ([], REF, date(2025, 10, 25)),
+    ],
+    ids=["recente", "sete-meses", "nenhuma"],
+)
+def test_leitura_numa_ida_com_os_feriados_da_janela(
+    monkeypatch: pytest.MonkeyPatch,
+    entregas: list[dict[str, Any]],
+    fim: date,
+    inicio_feriados: date,
+) -> None:
+    """A âncora vem na mesma ida; os feriados seguem a janela e os custos, a carga."""
+    visto: dict[str, Any] = {"idas": 0}
+
+    def em_uma_ida(conn: Any, consultas: Any) -> dict[str, Any]:
+        visto["idas"] += 1
+        return {"entregas": entregas}
+
+    def feriados(conn: Any, cliente: Any, inicio: date, ate: date) -> set[date]:
+        visto["feriados"] = (inicio, ate)
+        return {date(2026, 1, 1)}
+
+    def ler_custos(ctx: Any, ref: date, folha: Any) -> None:
+        visto["custos"] = ref
+
+    monkeypatch.setattr(lg, "_de_entregas", lambda *a: ["f_entregas"])
+    monkeypatch.setattr(lg, "_consulta_entregas", lambda *a: ("", {}))
+    monkeypatch.setattr(lg, "_consulta_cadastro", lambda *a: None)
+    monkeypatch.setattr(lg, "_consulta_folha", lambda *a: None)
+    monkeypatch.setattr(lg, "em_uma_ida", em_uma_ida)
+    monkeypatch.setattr(lg, "feriados", feriados)
+    monkeypatch.setattr(lg, "ler_custos", ler_custos)
+    ctx: Any = SimpleNamespace(sessao=SimpleNamespace(conn=None), cliente_id=None)
+
+    d = lg.ler_dados(ctx, UltimaCarga(data_snapshot=REF, fim=None))
+
+    assert d is not None
+    assert d.ref == fim
+    assert d.feriados == {date(2026, 1, 1)}
+    assert visto == {
+        "idas": 1,
+        "feriados": (inicio_feriados, fim + timedelta(days=7)),
+        "custos": REF,
+    }

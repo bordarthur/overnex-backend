@@ -586,11 +586,12 @@ Em trânsito: sem fonte no DW ("—").
 ([paineis/logistica.py](../api/app/telas/paineis/logistica.py)) Só Distribuidora, nominal. Regras provisórias L-01 a L-05. Filtros: `rota`, `veiculo`, `motorista`, `cidade` (recortam as entregas; custo e cascata são sempre da empresa inteira) e `devolucao`.
 
 - **Janela:** entregas que chegaram nos **últimos 30 dias** até a carga; "média 3 meses" = média das 3 janelas de 30 dias antes. Entrega = pedido; viagem = carga.
+- **Sem entrega nesses 30 dias:** a janela, as 3 anteriores e os 12 meses do prazo terminam na **última chegada até a carga**, e a tela diz o período com o ano ("as últimas entregas disponíveis"). Vale para as unidades pedidas; os filtros da tela não mudam a janela. Os custos continuam pela data da carga.
 - **Prazo:** dias úteis do pedido até a chegada (feriados nacionais e do cliente). **No prazo: até D+1.** Faixas: mesmo dia, D+1, D+2, D+3 ou mais. Separação = pedido → saída; estrada = saída → chegada.
 - **Ocupação** de uma viagem = peso da carga ÷ capacidade do caminhão; do caminhão, da rota e da frota, a média das viagens. 80 a 100% bom uso; abaixo, espaço sobrando; acima de 100%, sobrecarga.
 - **Farol:** prazo saudável a partir de **90%** no prazo, crítico abaixo de **80%**; ocupação saudável de **80% a 100%**, crítica abaixo de **60%** ou acima de 100%. A rota fica com o pior. Em barras e células, o crítico vira laranja.
 - **Custo logístico do mês:** contas **130.03** da DRE (combustível, diária de motorista, manutenção, frete, pneus, seguro, pedágio…) + folha dos setores de logística (nome do setor com "logistic", "entrega", "expedic", "transport", "frota" ou "motorist"), sobre a receita bruta da DRE. Mês: o último fechado com receita bruta. Referência: média de 12 meses; acima, atenção. Grupos: pessoal (130.03.02, .11, .12), fretes (.04), seguro (.08), veículos (o resto) e a folha.
-- **Margem da carga:** faturado − custo das vendas dos pedidos que chegaram no mês do custo; a cascata tira dela cada grupo do custo logístico (da empresa inteira).
+- **Margem da carga:** faturado − custo das vendas dos pedidos que chegaram no mês do custo; a cascata tira dela cada grupo do custo logístico (da empresa inteira). Ela e o custo por entrega só saem se as entregas cobrem o mês do custo inteiro (com a janela ancorada antes do fim dele, não saem).
 
 Sem os cartões de devolução (a fonte não diz o motivo nem liga a devolução à entrega).
 

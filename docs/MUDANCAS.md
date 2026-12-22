@@ -13,6 +13,20 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 22/12/2026 — Logística com as datas originais: a janela termina na última entrega
+
+- **O que mudou:**
+  - **Logística** ([logistica.py](../api/app/telas/paineis/logistica.py)): sem nenhuma entrega nos 30 dias até a carga, a janela de 30 dias, as comparações (3 janelas antes) e os 12 meses do prazo terminam na última chegada até a data da carga. Com entrega recente, nada muda. Os custos continuam pela data da carga.
+  - **Mesma ida ao banco:** a consulta das entregas acha a última chegada (CTE `corte`) e já lê o período certo. Os feriados são lidos para esse período.
+  - **Textos com a janela ancorada:** o aviso diz "Sem entregas nos 30 dias até 22/12/2026. Entregas, prazo e ocupação mostram as últimas entregas disponíveis, de dd/mm/aaaa a dd/mm/aaaa. Custos: …"; onde a tela dizia "últimos 30 dias", diz "30 dias até dd/mm/aaaa". O gráfico do prazo diz até quando vão as entregas, no lugar de "mês em curso".
+  - **Custo por entrega e "Margem depois da entrega"** só saem se as entregas cobrem o mês do custo inteiro. Com a janela ancorada em maio e o custo de novembro, os dois somem; o "Custo logístico" fica.
+  - **Script** [pj_cortes_logistica_datas_originais.sql](../supabase/producao/pj_cortes_logistica_datas_originais.sql): tira 1 ano das três datas de `mart.f_entregas` da PJ Cortes, numa transação, com trava contra a segunda execução e conferência da contagem.
+  - **Aviso** no script novo e no [pj_cortes_logistica_planilha_1.sql](../supabase/producao/pj_cortes_logistica_planilha_1.sql): os arquivos de `manual/pj-cortes/` no bucket continuam com as datas adiantadas; religar essas fontes desfaz a correção.
+  - Contrato e `openapi.json` sem mudança.
+- **Por quê:** tarefa 18695. As entregas da PJ (out/2025 a mai/2026) tinham sido carregadas com as datas um ano à frente e voltam às originais; só com a troca, a tela ficaria vazia.
+- **Produção:** nesta ordem: (1) deploy da API; (2) o script, no SQL Editor, uma vez. Sem migration. O cache segura a tela antiga por até 1 h (até cerca de 2 h ao trocar de filtro, porque a resposta nova pode sair de dados já lidos); reiniciar a API depois do script limpa na hora.
+- **Testado / não testado:** ruff, mypy, os 1.307 testes sem banco e os 150 testes `db` da API, estes num Postgres 16 descartável com as migrations e o seed (não o Supabase local). Com entrega recente, a tela saiu idêntica à de antes em 38 montagens com dados gerados. O script passou no pglast e rodou nesse Postgres com 40.638 entregas geradas: datas um ano menores, outro cliente intacto, e erro sem mudar nada na segunda vez e sem entregas. Não testado: o script e a tela com os dados de produção, o pgTAP e a tela com o front.
+
 ## 22/12/2026 — Equipe comercial sem o "Mapa de produtividade" e tela "Clientes e pedidos"
 
 - **O que mudou:**
