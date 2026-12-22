@@ -11864,9 +11864,9 @@
       "tipo": "cl-dia-semana",
       "largura": 6,
       "titulo": "Movimento por dia da semana",
-      "explicacaoSimples": "Cada barra é a média de pedidos de um dia da semana nos últimos 3 meses. O traço em cima é a média dos 3 meses anteriores: barra abaixo do traço é dia que perdeu movimento. A barra laranja caiu mais de 5%. A linha de cima é o ticket médio de cada dia.",
+      "explicacaoSimples": "Cada barra é a média de pedidos de um dia da semana nos últimos 3 meses. O traço em cima é a média dos 3 meses anteriores: barra abaixo do traço é dia que perdeu movimento. A barra é azul quando fica igual ou acima do traço e amarela quando fica abaixo. A linha de cima é o ticket médio de cada dia.",
       "explicacao": "Média de pedidos por dia útil de cada dia da semana em jul, ago e set (barra) contra abr, mai e jun (traço), e o ticket médio de cada dia (linha). Sábado, domingo e feriados não aparecem: nesta empresa não há venda nesses dias.",
-      "regra": "Exceção: laranja o dia que caiu mais de 5% contra os 3 meses anteriores; os outros em cinza.",
+      "regra": "Azul: a média de pedidos do dia nos últimos 3 meses ficou igual ou acima da média dos 3 meses anteriores. Amarelo: ficou abaixo. Dia sem venda nos 3 meses anteriores fica em cinza, sem comparação.",
       "dias": [
         {
           "rotulo": "Seg",
@@ -11875,7 +11875,7 @@
           "antes": 121,
           "ticket": 3040,
           "variacao": "−3,3%",
-          "status": null
+          "status": "atencao"
         },
         {
           "rotulo": "Ter",
@@ -11884,7 +11884,7 @@
           "antes": 111,
           "ticket": 2970,
           "variacao": "−2,7%",
-          "status": null
+          "status": "atencao"
         },
         {
           "rotulo": "Qua",
@@ -11893,7 +11893,7 @@
           "antes": 106,
           "ticket": 2930,
           "variacao": "−3,8%",
-          "status": null
+          "status": "atencao"
         },
         {
           "rotulo": "Qui",
@@ -11916,7 +11916,8 @@
       ],
       "legenda": {
         "periodo": "Últimos 3 meses",
-        "caiu": "Caiu mais de 5%",
+        "caiu": "Abaixo dos 3 meses antes",
+        "acima": "Igual ou acima dos 3 meses antes",
         "antes": "3 meses antes",
         "ticket": "Ticket médio do dia",
         "variacao": "Variação",
@@ -11925,11 +11926,11 @@
       },
       "leitura": [
         {
-          "texto": "Quinta e sexta puxam a queda",
+          "texto": "Quinta e sexta tiveram as maiores quedas",
           "destaque": true
         },
         {
-          "texto": ": 12 e 9 pedidos a menos por dia do que nos 3 meses anteriores. A segunda segue o dia mais forte, com o maior ticket."
+          "texto": ": 12 e 9 pedidos a menos por dia do que nos 3 meses anteriores. Outros 3 dias também ficaram abaixo. A segunda segue o dia mais forte, com o maior ticket."
         }
       ]
     },

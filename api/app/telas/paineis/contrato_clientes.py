@@ -226,13 +226,15 @@ class DiaSemanaCl(ModeloCamel):
     # ticket médio do dia, em R$
     ticket: Numero
     variacao: str
-    # a exceção (caiu mais que o limite): atencao; os outros, null
+    # saudavel (igual ou acima dos 3 meses anteriores) ou atencao (abaixo); null sem eles
     status: Status | None
 
 
 class LegendaDiaSemana(ModeloCamel):
     periodo: str
+    # o texto do amarelo (atencao) e o do azul (saudavel)
     caiu: str
+    acima: str | None = None
     antes: str
     ticket: str
     variacao: str

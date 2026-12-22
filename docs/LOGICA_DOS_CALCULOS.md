@@ -321,7 +321,7 @@ Fora, por enquanto: Mix (meta e real) e "clientes em risco".
 
 - **Pedido** = pedido distinto (cupom ou ordem de serviço, conforme a fonte; no contrato da API o campo continua `atendimentos`). **Ticket** = vendido ÷ pedidos. **Itens por pedido** = pares pedido × produto distintos ÷ pedidos. **Valor por item** = vendido ÷ itens.
 - **Topo:** contra a **média dos 12 meses fechados anteriores** (não há orçado de pedidos nem de ticket), com `status_contra` (2% / 10%). Pedidos do mês aberto: projeção no ritmo dos dias úteis. Por dia útil: pedidos ÷ dias úteis passados.
-- **Dia da semana:** pedidos por dia de operação (datas daquele dia da semana fora dos feriados) nos **3 meses fechados anteriores** contra os 3 antes deles; laranja o que caiu **mais de 5%**.
+- **Dia da semana:** pedidos por dia de operação (datas daquele dia da semana fora dos feriados) nos **3 meses fechados anteriores** contra a média dos 3 antes deles: **igual ou acima** saudável (azul); **abaixo** atenção (amarelo), sem folga. A cor segue a variação arredondada a 1 casa, a que aparece. Dia sem venda nos 3 meses de antes: sem variação nem status. A leitura cita os 2 dias que mais perderam pedidos por dia e conta os outros em queda.
 - **Faixas de ticket** (3 meses fechados): ticket médio × ½, × 1 e × 2, arredondados a 2 algarismos (R$ 2.975 → 1.500, 3.000 e 6.000). O parâmetro `clientes.faixas_valor` (`{"limites": [500, 2000, 5000, 10000]}`) troca essas faixas.
 - **Curva ABC de produtos** (12 meses fechados): **A até 80%** da receita acumulada, **B até 95%**, C o resto. Margem = vendido − custo (só itens com custo).
 - **Alertas nos itens:** na A, margem abaixo de **27%**; na C, sem venda há mais de **90 dias**. "vs 3 meses": 3 meses fechados contra os 3 antes.

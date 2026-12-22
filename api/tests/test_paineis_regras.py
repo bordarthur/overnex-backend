@@ -7,6 +7,7 @@ As leituras (fontes, vendas, metas, vendedores…) são trocadas por dados fict�
 from collections.abc import Iterator
 from datetime import date, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
@@ -21,6 +22,7 @@ from app.telas.calendario import feriados_nacionais, ultimo_dia_do_mes
 from app.telas.moldura import UltimaCarga
 from app.telas.paineis import base, clientes, equipe, vendas
 from app.telas.paineis.contrato import PainelPayload
+from app.telas.regras_m38 import REGRA_CL_DIA_SEMANA, status_dia_semana
 from app.telas.visao_geral.contra_referencia import rotulos_meses
 from app.telas.visao_geral.vendas import TabelaDoCliente
 
@@ -936,6 +938,101 @@ def test_clientes_fala_em_pedidos(
     )
     assert len(corpo["cartoes"]) == 6
     assert [t for t in textos(corpo) if "atendimento" in t.lower()] == []
+
+
+@pytest.mark.parametrize(
+    ("variacao", "status"),
+    [("8.3", "saudavel"), ("0", "saudavel"), ("-0.1", "atencao"), ("-10.4", "atencao")],
+)
+def test_status_do_dia_da_semana(variacao: str, status: str) -> None:
+    assert status_dia_semana(D(variacao)) == status
+
+
+def _dia_semana(*dias: tuple[str, str | None]) -> tuple[Any, str]:
+    """O cartão a partir de (pedidos por dia, os dos 3 meses anteriores), de segunda em
+    diante, e a leitura em texto."""
+    semana = [
+        clientes.DiaDaSemana(k, D(recente), None if antes is None else D(antes), D(500))
+        for k, (recente, antes) in enumerate(dias)
+    ]
+    # o cartão só usa o mês e os dias da semana do cálculo
+    calculo: Any = SimpleNamespace(mes=OUTUBRO, semana=semana)
+    cartao = clientes.cartao_dia_semana(calculo)
+    assert cartao is not None
+    return cartao, "".join(t.texto for t in cartao.leitura)
+
+
+def test_dia_da_semana_azul_igual_ou_acima_e_amarelo_abaixo() -> None:
+    cartao, _ = _dia_semana(
+        ("110", "100"),
+        ("100", "100"),
+        ("98", "100"),
+        # a cor segue o número que aparece: −0,04% é "+0,0%"
+        ("99.96", "100"),
+        ("90", None),
+    )
+    assert [(d.variacao, d.status) for d in cartao.dias] == [
+        ("+10,0%", "saudavel"),
+        ("+0,0%", "saudavel"),
+        ("\u22122,0%", "atencao"),
+        ("+0,0%", "saudavel"),
+        ("–", None),
+    ]
+    assert cartao.legenda.acima == "Igual ou acima dos 3 meses antes"
+    assert cartao.legenda.caiu == "Abaixo dos 3 meses antes"
+    assert cartao.regra == REGRA_CL_DIA_SEMANA
+    textos = " ".join([cartao.explicacao_simples or "", cartao.regra, cartao.legenda.caiu])
+    assert "laranja" not in textos.lower()
+    assert "5%" not in textos
+
+
+@pytest.mark.parametrize(
+    ("dias", "leitura"),
+    [
+        (
+            [("110", "100"), ("90", "90"), ("80", None)],
+            "Segunda é o dia mais forte, com 110 pedidos por dia em média. Nenhum dia ficou "
+            "abaixo da média dos 3 meses anteriores.",
+        ),
+        # sem os 3 meses anteriores em dia nenhum, não fala em comparação
+        (
+            [("110", None), ("90", None)],
+            "Segunda é o dia mais forte, com 110 pedidos por dia em média.",
+        ),
+        (
+            [("110", "100"), ("89", "90")],
+            "Terça teve queda: 1 pedido a menos por dia do que nos 3 meses anteriores. Segunda "
+            "segue o dia mais forte.",
+        ),
+        # loja pequena: a queda de menos de 1 pedido por dia aparece com uma casa
+        (
+            [("5", "5"), ("4", "4.3")],
+            "Terça teve queda: 0,3 pedidos a menos por dia do que nos 3 meses anteriores. "
+            "Segunda segue o dia mais forte.",
+        ),
+        (
+            [("110", "100"), ("88", "90"), ("80", "85")],
+            "Quarta e terça tiveram queda: 5 e 2 pedidos a menos por dia do que nos 3 meses "
+            "anteriores. Segunda segue o dia mais forte.",
+        ),
+        (
+            [("110", "100"), ("88", "90"), ("80", "85"), ("70", "79")],
+            "Quinta e quarta tiveram as maiores quedas: 9 e 5 pedidos a menos por dia do que "
+            "nos 3 meses anteriores. Outro dia também ficou abaixo. Segunda segue o dia mais "
+            "forte.",
+        ),
+        # os números do demo: cinco dias em queda, só os dois maiores citados
+        (
+            [("117", "121"), ("108", "111"), ("102", "106"), ("103", "115"), ("107", "116")],
+            "Quinta e sexta tiveram as maiores quedas: 12 e 9 pedidos a menos por dia do que "
+            "nos 3 meses anteriores. Outros 3 dias também ficaram abaixo. Segunda segue o dia "
+            "mais forte.",
+        ),
+    ],
+    ids=["sem-queda", "sem-base", "uma", "menos-de-um", "duas", "tres", "todas"],
+)
+def test_leitura_do_dia_da_semana(dias: list[tuple[str, str | None]], leitura: str) -> None:
+    assert _dia_semana(*dias)[1] == leitura
 
 
 def test_clientes_nao_tem_filtro(leituras: dict[str, Any]) -> None:

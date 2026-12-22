@@ -13,6 +13,16 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 22/12/2026 — Movimento por dia da semana: azul igual ou acima, amarelo abaixo
+
+- **O que mudou:**
+  - **Regra** ([regras_m38.py](../api/app/telas/regras_m38.py), `status_dia_semana`): `saudavel` com a média dos últimos 3 meses igual ou acima da dos 3 anteriores, `atencao` com qualquer queda. Saem o limite de 5% (`CL_QUEDA_DIA`) e o cinza dos dias sem queda; só o dia sem venda nos 3 meses anteriores fica sem status. A cor segue a variação arredondada que aparece: −0,04% é "+0,0%", azul.
+  - **Cartão `dia-semana`** ([clientes.py](../api/app/telas/paineis/clientes.py)): explicação, regra e legenda sem "laranja" nem "mais de 5%". A leitura cita os 2 dias que mais perderam pedidos por dia e conta os outros; diz "tiveram as maiores quedas" no lugar de "puxam a queda", porque agora um dia pode cair com o total em alta. Queda de menos de 1 pedido por dia aparece com uma casa, e os nomes dos dias só levam maiúscula no começo da frase.
+  - **Contrato** ([contrato_clientes.py](../api/app/telas/paineis/contrato_clientes.py)): `LegendaDiaSemana` ganha `acima`, opcional, com o texto do azul; `caiu` continua, com o do amarelo. `openapi.json` regenerado e demo `clientes.json` atualizado (os números são os mesmos: os cinco dias caem, todos amarelos).
+- **Por quê:** tarefa 18697, ajustes da demo de 17/12.
+- **Produção:** nada além do deploy da API (sem migration). Com o front de hoje, uma semana toda azul aparece com a legenda do amarelo, até ele separar `caiu` de `acima`. As respostas em cache mostram a regra antiga até vencerem.
+- **Testado / não testado:** ruff, mypy, os 1.338 testes sem banco e os 150 testes `db` da API, estes num Postgres 16 descartável com as migrations e o seed (não o Supabase local). Não testado: os dados da PJ e a tela com o front.
+
 ## 22/12/2026 — Compra × preço sem "Devoluções por motivo", busca pela família e cor na linha do saldo
 
 - **O que mudou:**

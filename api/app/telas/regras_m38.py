@@ -204,17 +204,17 @@ REGRA_CL_ITENS = (
     "item sem venda há mais de 90 dias. Regra provisória do mockup: os limites vão ser "
     "ajustáveis por empresa."
 )
-# dia da semana que caiu mais que este % contra os 3 meses anteriores: exceção (laranja)
-CL_QUEDA_DIA = Decimal(5)
+# movimento por dia da semana: sem folga, qualquer queda contra os 3 meses anteriores é atenção
 REGRA_CL_DIA_SEMANA = (
-    "Exceção: laranja o dia que caiu mais de 5% contra os 3 meses anteriores; os outros em "
-    "cinza. Regra provisória do mockup."
+    "Azul: a média de pedidos do dia nos últimos 3 meses ficou igual ou acima da média dos 3 "
+    "meses anteriores. Amarelo: ficou abaixo. Dia sem venda nos 3 meses anteriores fica em "
+    "cinza, sem comparação."
 )
 
 
-def status_dia_semana(variacao: Decimal) -> Status | None:
+def status_dia_semana(variacao: Decimal) -> Status:
     """`variacao` em %, já arredondada como aparece."""
-    return "atencao" if variacao < -CL_QUEDA_DIA else None
+    return "saudavel" if variacao >= 0 else "atencao"
 
 
 # ---------- Fluxo de caixa (mockup M3.9.2) ----------

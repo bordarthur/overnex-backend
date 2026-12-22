@@ -13,8 +13,8 @@ próprios.
   a projeção no ritmo dos dias úteis; por dia útil: pedidos ÷ dias úteis passados (nos
   meses fechados, os dias úteis do mês, com os dias com venda que não são domingo);
 - dia da semana: pedidos por dia de operação (as datas daquele dia da semana fora dos
-  feriados) nos 3 meses fechados anteriores, contra os 3 antes deles; laranja o que caiu mais
-  de 5%. Só os dias com venda;
+  feriados) nos 3 meses fechados anteriores, contra os 3 antes deles: azul igual ou acima,
+  amarelo abaixo, sem status o dia sem venda nos 3 de antes. Só os dias com venda;
 - faixas de ticket nos 3 meses fechados anteriores: o ticket médio desses meses × ½, × 1 e
   × 2, arredondados a 2 algarismos (R$ 2.975 → 1.500, 3.000 e 6.000). O parâmetro
   `clientes.faixas_valor` ({"limites": [500, 2000, 5000, 10000]}), quando cadastrado, troca
@@ -121,6 +121,8 @@ from app.telas.visao_geral.vendas import filtro_empresa, mes_menos
 MESES_HISTORICO = 12
 MESES_SEMANA = 3
 MESES_TENDENCIA = 6
+# dias da semana em queda que a leitura cita, dos que mais perderam pedidos
+QUEDAS_CITADAS = 2
 # curva ABC: limites da receita acumulada
 LIMITE_A = Decimal(80)
 LIMITE_B = Decimal(95)
@@ -1296,6 +1298,49 @@ def _meses_texto(meses: Sequence[date]) -> str:
     return lista([rotulo_eixo(m).split("-")[0] for m in meses])
 
 
+def _nomes_dos_dias(dias: Iterable[int]) -> str:
+    """ "Quinta e sexta": só o primeiro com maiúscula."""
+    nomes = [SEMANA_NOME[d] for d in dias]
+    return lista([*nomes[:1], *(n.lower() for n in nomes[1:])])
+
+
+def _leitura_dia_semana(
+    forte: DiaDaSemana, quedas: Sequence[tuple[DiaDaSemana, Decimal]], comparou: bool
+) -> list[Trecho]:
+    """`quedas`: os dias abaixo dos 3 meses anteriores, com os pedidos a menos por dia;
+    `comparou`: algum dia tem os 3 meses anteriores."""
+    if not quedas:
+        texto = f", com {numero(forte.recente)} pedidos por dia em média."
+        if comparou:
+            texto += f" Nenhum dia ficou abaixo da média dos {MESES_SEMANA} meses anteriores."
+        return [
+            Trecho(texto=f"{SEMANA_NOME[forte.dia]} é o dia mais forte", destaque=True),
+            Trecho(texto=texto),
+        ]
+    maiores = sorted(quedas, key=lambda x: -x[1])[:QUEDAS_CITADAS]
+    nomes = _nomes_dos_dias(s.dia for s, _ in maiores)
+    # abaixo de 1 pedido por dia, com uma casa: "0 pedidos a menos" não diria nada
+    casas = 0 if all(v >= 1 for _, v in maiores) else 1
+    menos = [numero(v, casas) for _, v in maiores]
+    outros = len(quedas) - len(maiores)
+    if len(maiores) == 1:
+        frase = f"{nomes} teve queda"
+    else:
+        frase = f"{nomes} tiveram {'as maiores quedas' if outros else 'queda'}"
+    texto = (
+        f": {lista(menos)} {'pedido' if menos == ['1'] else 'pedidos'} a menos por dia do que "
+        f"nos {MESES_SEMANA} meses anteriores."
+    )
+    if outros:
+        texto += (
+            " Outro dia também ficou abaixo."
+            if outros == 1
+            else f" Outros {outros} dias também ficaram abaixo."
+        )
+    texto += f" {SEMANA_NOME[forte.dia]} segue o dia mais forte."
+    return [Trecho(texto=frase, destaque=True), Trecho(texto=texto)]
+
+
 def cartao_dia_semana(c: Calculo) -> CartaoClDiaSemana | None:
     semana = c.semana
     if len(semana) < 2:
@@ -1303,13 +1348,13 @@ def cartao_dia_semana(c: Calculo) -> CartaoClDiaSemana | None:
     dias: list[DiaSemanaCl] = []
     quedas: list[tuple[DiaDaSemana, Decimal]] = []
     for s in semana:
+        # sem os 3 meses anteriores, não há o que comparar: sem status
+        variacao, status = "–", None
         if s.anterior:
             d = arredondado((s.recente / s.anterior - 1) * CEM, 1)
             variacao, status = com_sinal_pct(d), status_dia_semana(d)
-            if status is not None:
+            if status == "atencao":
                 quedas.append((s, s.anterior - s.recente))
-        else:
-            variacao, status = "–", None
         dias.append(
             DiaSemanaCl(
                 rotulo=SEMANA_CURTA[s.dia],
@@ -1321,38 +1366,20 @@ def cartao_dia_semana(c: Calculo) -> CartaoClDiaSemana | None:
                 status=status,
             )
         )
-    forte = max(semana, key=lambda s: s.recente)
-    if quedas:
-        nomes = [SEMANA_NOME[s.dia] for s, _ in quedas]
-        leitura = [
-            Trecho(
-                texto=f"{lista(nomes)} {'puxa' if len(nomes) == 1 else 'puxam'} a queda",
-                destaque=True,
-            ),
-            Trecho(
-                texto=f": {lista([numero(v) for _, v in quedas])} pedidos a menos por dia "
-                f"do que nos {MESES_SEMANA} meses anteriores. "
-                f"{SEMANA_NOME[forte.dia]} segue o dia mais forte."
-            ),
-        ]
-    else:
-        leitura = [
-            Trecho(texto=f"{SEMANA_NOME[forte.dia]} é o dia mais forte", destaque=True),
-            Trecho(
-                texto=f", com {numero(forte.recente)} pedidos por dia em média. Nenhum dia "
-                f"caiu mais de 5% contra os {MESES_SEMANA} meses anteriores."
-            ),
-        ]
     tres = meses_antes(c.mes, MESES_SEMANA)
     seis = meses_antes(tres[0], MESES_SEMANA)
-    fora = [SEMANA_NOME[d] for d in range(7) if d not in {s.dia for s in semana}]
+    fora = [d for d in range(7) if d not in {s.dia for s in semana}]
     explicacao = (
         f"Média de pedidos por dia de cada dia da semana em {_meses_texto(tres)} (barra) "
         f"contra {_meses_texto(seis)} (traço), e o ticket médio de cada dia (linha). Os feriados "
         "não entram na conta."
     )
     if fora:
-        explicacao += f" {lista(fora)} não aparecem: não houve venda nesses dias."
+        explicacao += (
+            f" {_nomes_dos_dias(fora)} não aparece: não houve venda nesse dia."
+            if len(fora) == 1
+            else f" {_nomes_dos_dias(fora)} não aparecem: não houve venda nesses dias."
+        )
     return CartaoClDiaSemana(
         id="dia-semana",
         tipo="cl-dia-semana",
@@ -1361,22 +1388,25 @@ def cartao_dia_semana(c: Calculo) -> CartaoClDiaSemana | None:
         explicacao_simples=(
             "Cada barra é a média de pedidos de um dia da semana nos últimos 3 meses. O "
             "traço em cima é a média dos 3 meses anteriores: barra abaixo do traço é dia que "
-            "perdeu movimento. A barra laranja caiu mais de 5%. A linha de cima é o ticket "
-            "médio de cada dia."
+            "perdeu movimento. A barra é azul quando fica igual ou acima do traço e amarela "
+            "quando fica abaixo. A linha de cima é o ticket médio de cada dia."
         ),
         explicacao=explicacao,
         regra=REGRA_CL_DIA_SEMANA,
         dias=dias,
         legenda=LegendaDiaSemana(
             periodo=f"Últimos {MESES_SEMANA} meses",
-            caiu="Caiu mais de 5%",
+            acima=f"Igual ou acima dos {MESES_SEMANA} meses antes",
+            caiu=f"Abaixo dos {MESES_SEMANA} meses antes",
             antes=f"{MESES_SEMANA} meses antes",
             ticket="Ticket médio do dia",
             variacao="Variação",
             ticket_dica="Ticket médio",
             por_dia="por dia",
         ),
-        leitura=leitura,
+        leitura=_leitura_dia_semana(
+            max(semana, key=lambda s: s.recente), quedas, any(s.anterior for s in semana)
+        ),
     )
 
 
