@@ -27127,6 +27127,32 @@
             "title": "Area",
             "default": false
           },
+          "statusPontos": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "saudavel",
+                        "atencao",
+                        "critico"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statuspontos"
+          },
           "rotuloFim": {
             "anyOf": [
               {

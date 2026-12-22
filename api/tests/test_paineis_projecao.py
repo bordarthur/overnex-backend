@@ -22,12 +22,14 @@ from app.telas.paineis.contrato import (
     CartaoTabela,
     GraficoBarras,
     GraficoLinhas,
+    SerieLinha,
 )
 from app.telas.paineis.fluxo_caixa import conteudo, fluxo_das_linhas
 from app.telas.paineis.projecao import (
     Entrada,
     Projecao,
     Titulos,
+    _fundo,
     cartoes,
     distribuir,
     perfil_por_grupo,
@@ -372,6 +374,65 @@ def test_saldo_projetado_com_provisoes_marca_o_menor_saldo() -> None:
 def test_sem_saldo_parte_de_zero() -> None:
     c = _por_id(cartoes(Projecao(_entrada(saldo=None)), "lancados"))["saldo-projetado"]
     assert c.nota == "Sem saldo inicial cadastrado: a linha parte de zero."
+
+
+def _linha(e: Entrada, visao: Any = "lancados") -> SerieLinha:
+    c = _por_id(cartoes(Projecao(e), visao))["saldo-projetado"]
+    assert isinstance(c, CartaoGraficos)
+    grafico = c.graficos[0].grafico
+    assert isinstance(grafico, GraficoLinhas)
+    return grafico.series[0]
+
+
+@pytest.mark.parametrize(
+    ("valor", "minimo", "status"),
+    [
+        (1100, 1100, "saudavel"),
+        (1099, 1100, "atencao"),
+        (1, 1100, "atencao"),
+        (0, 1100, "critico"),
+        (-1, 1100, "critico"),
+        # sem caixa mínimo, só azul e vermelho
+        (1, None, "saudavel"),
+        (0, None, "critico"),
+        (-1, None, "critico"),
+    ],
+)
+def test_cor_do_saldo(valor: int, minimo: int | None, status: str) -> None:
+    assert _fundo(D(valor), None if minimo is None else D(minimo)) == status
+
+
+def test_linha_do_saldo_com_um_status_por_ponto() -> None:
+    # 1.010 até 18/10, abaixo do mínimo; 1.110 em 19/10; 1.105 de 20/10 a 19/11; 1.095 no fim
+    s = _linha(_entrada(minimo=D(1100)))
+    assert s.status_pontos is not None
+    assert len(s.status_pontos) == len(s.valores) == 60
+    assert s.status_pontos == [
+        "atencao" if v is not None and v < 1100 else "saudavel" for v in s.valores
+    ]
+    assert set(s.status_pontos) == {"atencao", "saudavel"}
+    # no JSON do front
+    assert len(s.model_dump(mode="json", by_alias=True)["statusPontos"]) == 60
+
+
+def test_linha_do_saldo_em_zero_ou_menos_e_vermelha_como_na_semana() -> None:
+    # o primeiro dia soma 10: o saldo fica em zero até 18/10
+    e = _entrada(saldo=D(-10))
+    s = _linha(e)
+    assert s.valores[:6] == [0] * 6
+    assert s.status_pontos is not None
+    assert s.status_pontos[:7] == ["critico"] * 6 + ["saudavel"]
+    semana = _por_id(cartoes(Projecao(e), "lancados"))["semana-a-semana"]
+    assert isinstance(semana, CartaoTabela)
+    assert [x.celulas[4].fundo for x in semana.linhas[:2]] == ["critico", "saudavel"]
+
+
+def test_linha_do_saldo_sem_saldo_inicial_vai_sem_cor() -> None:
+    for visao in ("lancados", "provisoes"):
+        s = _linha(_entrada(saldo=None, minimo=D(1100)), visao)
+        assert s.status_pontos is None
+        # campo ausente no JSON, como as rotas mandam
+        assert "statusPontos" not in s.model_dump(by_alias=True, exclude_defaults=True)
 
 
 def test_origem_da_projecao() -> None:

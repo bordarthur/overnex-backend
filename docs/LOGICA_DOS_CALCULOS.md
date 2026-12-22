@@ -477,7 +477,8 @@ Fora: saldo bancário próprio, PDD.
 - **Valor personalizado V:** `J1 = V`; `J2 = máx(0, V + lançado J1 − lançado J2)`.
 - **Distribuição nos dias:** pelo perfil do dia do mês do grupo nos meses da média (29, 30 e 31 caem no último dia do mês que não os tem), levado ao próximo dia útil; com menos de 3 meses de histórico, por igual nos dias úteis da janela.
 - **Saldo do dia:** anterior + entradas − saídas do lançado (e, na visão "provisões", as provisões).
-- **Caixa mínimo:** `financeiro.caixa_minimo`; sem ele, sem linha de referência, e o farol da semana só olha o zero.
+- **Caixa mínimo:** `financeiro.caixa_minimo`; sem ele, sem linha de referência, e as cores só olham o zero.
+- **Cor do saldo** (cada ponto da linha, em `statusPontos`, e o "Menor saldo" da semana): **zero ou menos** crítico; abaixo do caixa mínimo atenção; no mínimo ou acima saudável. Sem saldo inicial, a linha parte de zero e vai sem cor.
 - **Pago contra lançado:** o pago dos títulos a pagar nos até 6 meses fechados contra o lançado de J1 e J2 (`farol.pagar_lancado`).
 - **Escolhas salvas** valem para todos os usuários do cliente, por escopo de unidades (`todas`, o id da unidade, ou `u<resumo dos ids>`).
 
@@ -573,11 +574,12 @@ Em trânsito: sem fonte no DW ("—").
 
   A margem da faixa de baixo é a margem bruta de todos os itens do recorte no mês.
 - **Item da lista:** vendido no primeiro mês e no mês da carga. **Efeito na margem** = (margem de hoje − margem de um ano antes) × venda média por mês dos 3 meses fechados. Até 50 linhas, do que mais perdeu.
-- **Curva A:** itens que fazem 80% da venda de 12 meses.
+- **Seletor:** todas as seções e todo item com preço de venda em algum dos 13 meses, com a seção e a família (`en_grupo`) ao lado. Item sem preço no primeiro mês ou no mês da carga: a série que existe, sem variação nem status, e o texto de que falta base para os 12 meses.
+- **Curva A:** itens que fazem 80% da venda de 12 meses. A chave do seletor conta as opções dele.
 - **Fornecedores:** alta do custo de compra = custo unitário médio dos 2 primeiros meses contra o dos 2 últimos, item a item, ponderada pelo valor recente. **Repasse** = alta do preço de venda dos mesmos itens ÷ alta do custo: < **55%** vermelho; até **90%** âmbar; mais azul.
 - **Margem-alvo:** a margem média dos 12 meses fechados da seção. **Preço para o alvo** = custo ÷ (1 − alvo); custo para o alvo = o caminho inverso com o preço de hoje.
 - **Topo:** margem do mês contra a média de 12 meses (até 2 p.p. abaixo atenção; mais, crítico); altas do custo (neutra) e do preço na mesma cesta (o repasse pinta o preço); itens que perderam margem (crítico com algum).
-- **Devoluções:** 3 meses, por motivo e por produto, contra a venda do produto nos mesmos 3 meses (âmbar a partir de 2%, vermelho a partir de 5%). Todos os motivos e produtos, do maior valor para o menor; o status e o rodapé da tabela de produtos olham só os 10 primeiros, os que o front mostra antes do "Ver mais".
+- **Devoluções:** 3 meses, por produto (com o motivo de maior valor), contra a venda do produto nos mesmos 3 meses (âmbar a partir de 2%, vermelho a partir de 5%). Todos os produtos, do maior valor para o menor; o status e o rodapé da tabela de produtos olham só os 10 primeiros, os que o front mostra antes do "Ver mais".
 
 ---
 

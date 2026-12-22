@@ -43,7 +43,11 @@ def test_fixture_do_front_valida_e_volta_igual(tela: str) -> None:
 
 @pytest.mark.parametrize(
     ("tela", "filtro", "valor"),
-    [("logistica", "devolucao", "motoristas"), ("fluxo-caixa", "projecao", "provisoes")],
+    [
+        ("logistica", "devolucao", "motoristas"),
+        ("fluxo-caixa", "projecao", "provisoes"),
+        ("compra-preco", "recorte", "paleta"),
+    ],
 )
 def test_variante_do_front_valida_e_volta_igual(tela: str, filtro: str, valor: str) -> None:
     # demo/<tela>-<filtro>-<valor>.json: os cartões que mudam com o filtro (cópia da fixture)

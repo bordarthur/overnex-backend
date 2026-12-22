@@ -13,6 +13,19 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 22/12/2026 — Compra × preço sem "Devoluções por motivo", busca pela família e cor na linha do saldo
+
+- **O que mudou:**
+  - **Compra × preço** ([compra_preco.py](../api/app/telas/paineis/compra_preco.py)): sai o cartão `devolucoes-motivo`; `devolucoes-produto` passa a ocupar a fileira inteira (largura 12). O cartão de mesmo id da Logística não muda.
+  - **Seletor do Compra × preço:** traz todo item com preço de venda (valor e quantidade) em algum dos 13 meses, não só os vendidos no primeiro e no último. O `sub` ganha a família do cadastro (`en_grupo`, lida na mesma consulta): "Bovinos · Dianteiro". Os números da chave "80% da receita" contam as opções do seletor. A lista "Onde a margem caiu" e os destaques seguem a regra de antes.
+  - **Item sem preço no primeiro mês ou no mês da carga:** o cartão mostra os meses que existem e diz "falta base para comparar os 12 meses", com o mês que falta, sem variação nem `status`. Com um mês só, o gráfico tem um ponto e o texto traz os números.
+  - **Sugestão de compra** ([compras.py](../api/app/telas/paineis/compras.py)): a busca da linha tem nome, família e código.
+  - **Saldo projetado** ([projecao.py](../api/app/telas/paineis/projecao.py)): campo novo e opcional `statusPontos` em `SerieLinha`, um status por ponto: `critico` em zero ou menos, `atencao` abaixo do caixa mínimo, `saudavel` no mínimo ou acima. Sem caixa mínimo, só `saudavel` e `critico`; sem saldo inicial, o campo não vem. É a regra do "Menor saldo" da tabela semanal, que passa a ser crítico também em zero.
+  - Demos `compra-preco.json`, `compras.json`, `fluxo-caixa.json` e `fluxo-caixa-projecao-provisoes.json` atualizados; novo `compra-preco-recorte-paleta.json`, o item sem o primeiro mês. `openapi.json` regenerado: só entra o `statusPontos`.
+- **Por quê:** tarefa 18698 (Estoque, Compras e Caixa), ajustes da demo de 17/12. A busca por "dianteiro" não achava nada.
+- **Produção:** nada além do deploy da API (sem migration). As respostas em cache mostram a tela antiga até vencerem.
+- **Testado / não testado:** ruff, mypy, os 1.326 testes sem banco e os 150 testes `db` da API, estes num Postgres 16 descartável com as migrations e o seed (não o Supabase local). Não testado: os dados da PJ (inclusive se a família do dianteiro está em `en_grupo`), o tamanho da resposta com o cadastro dela e a tela com o front.
+
 ## 22/12/2026 — Logística com as datas originais: a janela termina na última entrega
 
 - **O que mudou:**

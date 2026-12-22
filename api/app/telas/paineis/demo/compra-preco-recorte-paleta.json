@@ -1,0 +1,126 @@
+[
+  {
+    "id": "preco-custo",
+    "largura": 12,
+    "titulo": "Preço e custo, mês a mês",
+    "subtitulo": "Paleta bovina · Bovinos · em reais por kg",
+    "legenda": [
+      {
+        "nome": "Preço médio",
+        "marca": "linha-azul"
+      },
+      {
+        "nome": "Custo médio",
+        "marca": "linha-laranja"
+      },
+      {
+        "nome": "Margem por kg",
+        "marca": "area-margem"
+      },
+      {
+        "nome": "Margem bruta",
+        "marca": "linha"
+      },
+      {
+        "nome": "Mês aberto, até 12/10",
+        "marca": "linha-tracejada"
+      }
+    ],
+    "explicacao": "Pense na etiqueta de preço do item e na nota do fornecedor, mês a mês: a linha azul é o preço médio de venda por kg e a laranja, o custo médio por kg, em reais, só nos meses com venda. O espaço entre as duas é a margem por kg, e a linha de baixo é a margem bruta do item. Sem preço de venda em out-25 ou no mês da carga, não dá para dizer quanto o custo e o preço subiram em 12 meses, e o cartão fica sem o sinal do repasse.",
+    "cabecalho": "vgx",
+    "tipo": "graficos",
+    "graficos": [
+      {
+        "grafico": {
+          "unidade": "brl",
+          "casas": 2,
+          "sufixo": "por kg",
+          "tipo": "preco-custo",
+          "modo": "reais",
+          "nomes": {
+            "preco": "Preço médio",
+            "custo": "Custo médio",
+            "margem": "Margem bruta"
+          },
+          "escalaMargem": {
+            "unidade": "pct",
+            "casas": 1
+          },
+          "referenciaMargem": {
+            "valor": 17.8,
+            "rotulo": "média de 12 meses: 17,8%"
+          },
+          "parcial": "até 12/10",
+          "pontos": [
+            {
+              "rotulo": "mar-26",
+              "preco": 27.9,
+              "custo": 22.4,
+              "margem": 19.7
+            },
+            {
+              "rotulo": "abr-26",
+              "preco": 28.12,
+              "custo": 22.75,
+              "margem": 19.1
+            },
+            {
+              "rotulo": "mai-26",
+              "preco": 28.34,
+              "custo": 23.1,
+              "margem": 18.5
+            },
+            {
+              "rotulo": "jun-26",
+              "preco": 28.56,
+              "custo": 23.45,
+              "margem": 17.9
+            },
+            {
+              "rotulo": "jul-26",
+              "preco": 28.78,
+              "custo": 23.8,
+              "margem": 17.3
+            },
+            {
+              "rotulo": "ago-26",
+              "preco": 29.0,
+              "custo": 24.15,
+              "margem": 16.7
+            },
+            {
+              "rotulo": "set-26",
+              "preco": 29.22,
+              "custo": 24.5,
+              "margem": 16.2
+            },
+            {
+              "rotulo": "out-26",
+              "titulo": "out-26, até 12/10",
+              "preco": 29.44,
+              "custo": 24.85,
+              "margem": 15.6,
+              "parcial": true
+            }
+          ]
+        },
+        "alto": true
+      }
+    ],
+    "rodape": [
+      {
+        "texto": "Paleta bovina: falta base para comparar os 12 meses.",
+        "destaque": true
+      },
+      {
+        "texto": " Sem preço de venda em outubro de 2025."
+      },
+      {
+        "texto": " O gráfico mostra os meses com venda, de março de 2026 a outubro de 2026; no último, a margem foi de 15,6%."
+      },
+      {
+        "texto": " Principal fornecedor: Frigorífico Boi Bom, R$ 502 mil em 12 meses."
+      }
+    ]
+  }
+]

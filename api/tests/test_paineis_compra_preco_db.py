@@ -3,8 +3,8 @@ quantidade), o cadastro, as compras por fornecedor e as devoluções por produto
 
 Alfa (Ana; as duas unidades são Distribuidora no seed; carga de 12/10/2026), no formato da
 PJ: a picanha vendida em out-25 (R$ 40 por kg, custo R$ 30) e em out-26 (R$ 42,40, custo
-R$ 34), comprada do F1 a R$ 30 e a R$ 34; o frango só em out-26 (fora da lista: não estava no
-primeiro mês); uma devolução de 3 meses e outra antiga, fora da janela.
+R$ 34), comprada do F1 a R$ 30 e a R$ 34; o frango só em out-26 (fora da lista, por não estar
+no primeiro mês, mas no seletor); uma devolução de 3 meses e outra antiga, fora da janela.
 """
 
 from collections.abc import Iterator
@@ -55,8 +55,10 @@ def precos_da_ana(admin_conn: psycopg.Connection[tuple[Any, ...]]) -> Iterator[N
     )
     admin_conn.execute(
         """
-        insert into mart.d_bitem (_linha, _cliente_id, "en_codigoproduto", "en_nome", "en_secao")
-        values (1, %(c)s, 'P001', 'PICANHA', 'BOVINOS'), (2, %(c)s, 'P002', 'FRANGO', 'AVES')
+        insert into mart.d_bitem
+            (_linha, _cliente_id, "en_codigoproduto", "en_nome", "en_grupo", "en_secao")
+        values (1, %(c)s, 'P001', 'PICANHA', 'TRASEIRO', 'BOVINOS'),
+               (2, %(c)s, 'P002', 'FRANGO', null, 'AVES')
         """,
         {"c": CLIENTE_A},
     )
@@ -119,14 +121,16 @@ def test_compra_preco_monta_com_os_dados_do_banco(client: TestClient) -> None:
 
     assert r.status_code == 200
     corpo = r.json()
-    # o seletor: todas, as duas seções e o único item vendido no primeiro mês
+    # o seletor: todas, as duas seções e os itens vendidos na janela, com a família no `sub`
     opcoes = corpo["filtros"][0]["opcoes"]
     assert [(o["id"], o["grupo"]) for o in opcoes] == [
         ("todas", "secao"),
         ("bovinos", "secao"),
         ("aves", "secao"),
         ("P001", "item"),
+        ("P002", "item"),
     ]
+    assert [o["sub"] for o in opcoes[3:]] == ["Bovinos · Traseiro", "Aves"]
     cartoes = {c["id"]: c for c in corpo["cartoes"]}
     (picanha,) = cartoes["itens"]["linhas"]
     # custo 30 → 34 por kg; preço 40 → 42,40 (a venda de 30/09/2025 fica fora da série)
@@ -144,3 +148,10 @@ def test_compra_preco_monta_com_os_dados_do_banco(client: TestClient) -> None:
 
     item = client.get(TELA, params={"recorte": "P001"}, headers=auth(OID_A)).json()
     assert item["cartoes"][0]["graficos"][0]["grafico"]["modo"] == "reais"
+
+    # o frango, vendido só no mês da carga: a série que existe, sem variação
+    frango = client.get(TELA, params={"recorte": "P002"}, headers=auth(OID_A)).json()["cartoes"][0]
+    assert frango["id"] == "preco-custo"
+    assert len(frango["graficos"][0]["grafico"]["pontos"]) == 1
+    assert frango["rodape"][0]["texto"] == "Frango: falta base para comparar os 12 meses."
+    assert "status" not in frango

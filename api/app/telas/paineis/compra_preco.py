@@ -1,11 +1,12 @@
 """Painel Compra × preço (CMP-02, "Módulo Distribuidora"; só com unidade do setor
 Distribuidora, app/seguranca/setores.py): 4 destaques no padrão M3.8, preço e custo mês a
 mês (com o seletor de seção ou item), onde a margem caiu item a item, os fornecedores, o preço
-contra a margem-alvo e as devoluções por motivo e por produto.
+contra a margem-alvo e as devoluções por produto.
 
 É o retrato até a carga, como o Compras: sem `mes`. A montagem é a função pura
 `montar_conteudo`, sobre os dados de `ler_dados`. Filtro: `recorte` (todas, uma seção ou um
-item), o seletor com busca no cartão `preco-custo`; as opções vêm todas na resposta.
+item), o seletor com busca no cartão `preco-custo`; as opções vêm todas na resposta, com a
+seção e a família ao lado do nome (o front busca nos dois).
 
 REGRAS PROVISÓRIAS (do mockup M3.2.0, pacote 04: ficha 6.3 do manual M3.1, comitê de 26/11,
 regras D-09, D-10 e D-18; confirmar com a LANN, ver TODO.md):
@@ -24,6 +25,10 @@ regras D-09, D-10 e D-18; confirmar com a LANN, ver TODO.md):
 - **Item da lista:** vendido no primeiro mês e no mês da carga. **Efeito na margem** = (margem
   de hoje − margem de um ano antes) × venda média por mês dos 3 meses fechados. A lista vem
   do item que mais perdeu em reais, até 50 linhas (cada uma leva o gráfico na abertura).
+- **Item do seletor:** todo item com preço de venda (valor e quantidade) em algum dos 13 meses.
+  Sem preço no primeiro mês ou no mês da carga, o cartão mostra os meses que existem e diz que
+  falta base para comparar os 12 meses, sem variação nem status. A chave dos 80% conta as
+  opções do seletor.
 - **Curva A:** os itens que fazem 80% da venda dos últimos 12 meses (com o que passa dos 80%).
 - **Fornecedores:** compras de 12 meses (f_compras_*, como no Compras). A alta do custo de
   compra compara o custo unitário médio dos dois primeiros meses da série com o dos dois
@@ -40,8 +45,9 @@ regras D-09, D-10 e D-18; confirmar com a LANN, ver TODO.md):
   (`EXPLICACAO_*`, aqui) e a leitura no `rodape` (sem `chamada`). PENDENTE: enquanto
   app/telas/paineis/explicacoes.py tiver textos para "compra-preco", o router troca a
   explicação destes cartões pelos de lá (o "compra-preco" de lá tem de ficar vazio).
-- **Devoluções** (f_devolucao_* com produto, D-18): 3 meses, pelo motivo e por produto, contra
-  a venda do produto nos mesmos 3 meses (âmbar a partir de 2%, vermelho a partir de 5%).
+- **Devoluções** (f_devolucao_* com produto, D-18): 3 meses, por produto (com o motivo que mais
+  pesou), contra a venda dele nos mesmos 3 meses (âmbar a partir de 2%, vermelho a partir de
+  5%).
 """
 
 from collections import Counter
@@ -90,11 +96,9 @@ from app.telas.paineis.compras import (
 )
 from app.telas.paineis.contrato import (
     AberturaLista,
-    BarraHorizontal,
     BlocoAbertura,
     BuscaLista,
     Cartao,
-    CartaoBarrasHorizontais,
     CartaoGraficos,
     CartaoLista,
     CartaoTabela,
@@ -123,7 +127,7 @@ from app.telas.paineis.contrato import (
     Seletor,
 )
 from app.telas.paineis.estoque import CAMPOS_ITEM, COLUNAS_ITEM
-from app.telas.paineis.formato import CEM, brl, cru, pct, pct_texto, q, qtd
+from app.telas.paineis.formato import CEM, brl, cru, mes_ano, pct, pct_texto, q, qtd
 from app.telas.regras_m38 import arredondado
 from app.telas.visao_geral.contra_referencia import rotulo_eixo
 from app.telas.visao_geral.contrato import Trecho, Valor
@@ -199,12 +203,6 @@ EXPLICACAO_MARGEM_ALVO = (
     "laranja abaixo por menos e em azul no alvo ou acima. A tabela começa pela seção mais "
     "longe do alvo, e o sinal no canto é o dela."
 )
-EXPLICACAO_MOTIVOS = (
-    "Pense na troca de um produto na loja: cada nota de devolução dos últimos 3 meses entra "
-    "aqui pelo motivo registrado nela. As barras são cinza e só comparam os motivos entre si; "
-    "a maior ocupa a largura toda. Preocupe-se quando crescem os motivos que são do "
-    "fornecedor, como temperatura ou peso: eles entram na conversa de preço."
-)
 EXPLICACAO_DEVOLUCOES = (
     "Pense num cliente que devolve parte do que comprou: aqui está, produto a produto, quanto "
     "voltou nos últimos 3 meses e quanto isso é do que ele vendeu. O percentual fica em "
@@ -215,8 +213,18 @@ EXPLICACAO_DEVOLUCOES = (
 )
 
 
-def explicacao_preco_custo(base: str, item: bool) -> str:
-    """O "i" do cartão de preço e custo: na mesma cesta (seção ou todas) ou de um item."""
+def explicacao_preco_custo(base: str, item: bool, comparavel: bool = True) -> str:
+    """O "i" do cartão de preço e custo: na mesma cesta (seção ou todas) ou de um item;
+    `comparavel`: o item tem preço no primeiro mês e no mês da carga."""
+    if item and not comparavel:
+        return (
+            "Pense na etiqueta de preço do item e na nota do fornecedor, mês a mês: a linha "
+            "azul é o preço médio de venda por kg e a laranja, o custo médio por kg, em reais, "
+            "só nos meses com venda. O espaço entre as duas é a margem por kg, e a linha de "
+            f"baixo é a margem bruta do item. Sem preço de venda em {base} ou no mês da carga, "
+            "não dá para dizer quanto o custo e o preço subiram em 12 meses, e o cartão fica "
+            "sem o sinal do repasse."
+        )
     if item:
         return (
             "Pense na etiqueta de preço do item e na nota do fornecedor, mês a mês: a linha "
@@ -279,11 +287,12 @@ class DadosPreco:
     ref: date
     # código → (nome, seção do cadastro)
     itens: Mapping[str, tuple[str, str | None]] = field(default_factory=dict)
+    # código → família do cadastro (en_grupo), para a busca do seletor
+    familias: Mapping[str, str] = field(default_factory=dict)
     # produto → mês → vendas
     vendas: Mapping[str, Mapping[date, Mensal]] = field(default_factory=dict)
-    # valor vendido nos 3 meses, por produto, e de todos
+    # valor vendido nos 3 meses, por produto
     venda3: Mapping[str, Decimal] = field(default_factory=dict)
-    total3: Decimal = ZERO
     compras: list[CompraMes] = field(default_factory=list)
     nomes: Mapping[str, str] = field(default_factory=dict)
     # None: sem fonte de devoluções por produto
@@ -579,7 +588,8 @@ def _titulo_mes(d: DadosPreco, mes: date) -> str | None:
     return None
 
 
-def _legenda(d: DadosPreco, modo: str) -> list[ItemLegenda]:
+def _legenda(d: DadosPreco, modo: str, mes_aberto: bool = True) -> list[ItemLegenda]:
+    """`mes_aberto`: o mês da carga está no gráfico."""
     legenda = [
         ItemLegenda(nome="Preço médio", marca="linha-azul"),
         ItemLegenda(nome="Custo médio", marca="linha-laranja"),
@@ -588,7 +598,7 @@ def _legenda(d: DadosPreco, modo: str) -> list[ItemLegenda]:
         else ItemLegenda(nome="Margem por kg", marca="area-margem"),
         ItemLegenda(nome="Margem bruta", marca="linha"),
     ]
-    if d.parcial:
+    if d.parcial and mes_aberto:
         legenda.append(ItemLegenda(nome=f"Mês aberto, até {d.ref:%d/%m}", marca="linha-tracejada"))
     return legenda
 
@@ -632,6 +642,7 @@ def grafico_variacao(d: DadosPreco, produtos: Sequence[str]) -> GraficoPrecoCust
 
 
 def grafico_reais(d: DadosPreco, produto: str) -> GraficoPrecoCusto | None:
+    """Preço e custo por kg nos meses com venda; None sem nenhum. Com um mês só, um ponto."""
     serie = d.vendas.get(produto, {})
     pontos = []
     for mes in d.meses:
@@ -648,7 +659,7 @@ def grafico_reais(d: DadosPreco, produto: str) -> GraficoPrecoCusto | None:
                 parcial=True if mes == d.meses[-1] and d.parcial else None,
             )
         )
-    if len(pontos) < 2:
+    if not pontos:
         return None
     return GraficoPrecoCusto(
         tipo="preco-custo",
@@ -659,7 +670,7 @@ def grafico_reais(d: DadosPreco, produto: str) -> GraficoPrecoCusto | None:
         nomes=NOMES,
         escala_margem=Escala(unidade="pct", casas=1),
         referencia_margem=_referencia(margem_media(d, [produto])),
-        parcial=_parcial(d),
+        parcial=_parcial(d) if pontos[-1].parcial else None,
         pontos=pontos,
     )
 
@@ -675,18 +686,38 @@ def _secoes(d: DadosPreco, lista: Sequence[Item]) -> dict[str, list[str]]:
     return dict(sorted(saida.items(), key=lambda x: (-ordem[x[0]], x[0])))
 
 
+def meses_com_preco(d: DadosPreco, produto: str) -> list[date]:
+    serie = d.vendas.get(produto, {})
+    return [m for m in d.meses if m in serie and serie[m].preco is not None]
+
+
+def _sub_do_item(d: DadosPreco, produto: str) -> str:
+    """ "Bovinos · Dianteiro": a seção e a família. O front busca neste texto e no nome."""
+    secao, familia = rotulo(d.secao(produto)), rotulo(d.familias.get(produto) or "")
+    return secao if slug(familia) in ("", slug(secao)) else f"{secao} · {familia}"
+
+
 def filtro_recorte(d: DadosPreco, lista: Sequence[Item]) -> Opcoes:
-    """Todas as seções, cada seção e cada item da lista (pela venda de hoje)."""
+    """Todas as seções, cada seção e cada item com preço em algum mês da janela: pela venda do
+    mês da carga e, sem ela, pela dos 13 meses."""
     secoes = [s for s in _secoes(d, lista) if s != SEM_SECAO]
-    por_venda = sorted(lista, key=lambda i: (-i.hoje.valor, i.nome))
+    a = curva_a(d)
+    atual = d.meses[-1]
+    produtos = [p for p in d.vendas if meses_com_preco(d, p)]
+
+    def ordem(p: str) -> tuple[Decimal, Decimal, str]:
+        serie = d.vendas[p]
+        hoje = serie[atual].valor if atual in serie else ZERO
+        return -hoje, -sum((serie[m].valor for m in d.meses if m in serie), ZERO), d.nome(p)
+
     opcoes = [
         OpcaoFiltro(id=TODAS, rotulo="Todas as seções", grupo="secao"),
         *(OpcaoFiltro(id=slug(s), rotulo=rotulo(s), grupo="secao") for s in secoes),
         *(
             OpcaoFiltro(
-                id=i.codigo, rotulo=i.nome, grupo="item", sub=rotulo(i.secao), curva_a=i.curva_a
+                id=p, rotulo=d.nome(p), grupo="item", sub=_sub_do_item(d, p), curva_a=p in a
             )
-            for i in por_venda
+            for p in sorted(produtos, key=ordem)
         ),
     ]
     return Opcoes(
@@ -699,8 +730,8 @@ def filtro_recorte(d: DadosPreco, lista: Sequence[Item]) -> Opcoes:
             seletor=Seletor(
                 curva_a=CurvaASeletor(
                     rotulo="Só os itens que fazem 80% da receita",
-                    itens=sum(1 for i in lista if i.curva_a),
-                    total=len(lista),
+                    itens=sum(1 for p in produtos if p in a),
+                    total=len(produtos),
                 )
             ),
         ),
@@ -725,6 +756,29 @@ def _nome_fornecedor(d: DadosPreco, codigo: str) -> str:
     return d.nomes.get(codigo) or f"Fornecedor {codigo}"
 
 
+def _leitura_sem_base(d: DadosPreco, produto: str, meses: Sequence[date]) -> list[Trecho]:
+    """O rodapé do item sem preço no primeiro mês ou no mês da carga: o que falta e o que há,
+    sem variação. `meses`: os com preço (ao menos um)."""
+    faltam = [f"em {mes_ano(m)}" for m in (d.meses[0], d.meses[-1]) if m not in meses]
+    ultimo = d.vendas[produto][meses[-1]]
+    m = _pct(margem(ultimo.valor, ultimo.custo) or ZERO)
+    if len(meses) == 1:
+        existe = (
+            f" Só {mes_ano(meses[0])} tem venda: preço de {_kg(ultimo.preco or ZERO)}, custo "
+            f"de {_kg(ultimo.custo_unitario or ZERO)} e margem de {m}."
+        )
+    else:
+        existe = (
+            f" O gráfico mostra os meses com venda, de {mes_ano(meses[0])} a "
+            f"{mes_ano(meses[-1])}; no último, a margem foi de {m}."
+        )
+    return [
+        Trecho(texto=f"{d.nome(produto)}: falta base para comparar os 12 meses.", destaque=True),
+        Trecho(texto=f" Sem preço de venda {' e '.join(faltam)}."),
+        Trecho(texto=existe),
+    ]
+
+
 def cartao_preco_custo(
     d: DadosPreco,
     lista: Sequence[Item],
@@ -734,26 +788,32 @@ def cartao_preco_custo(
     secoes = _secoes(d, lista)
     por_slug = {slug(s): s for s in secoes}
     base = rotulo_eixo(d.meses[0])
+    # o item escolhido; com preço no primeiro mês e no mês da carga, também está na lista
+    meses = meses_com_preco(d, recorte)
     item = next((i for i in lista if i.codigo == recorte), None)
     status: Status | None = None
     rodape: list[Trecho] | None = None
-    if item is not None:
-        grafico = grafico_reais(d, item.codigo)
+    if meses:
+        grafico = grafico_reais(d, recorte)
         modo = "reais"
-        subtitulo = f"{item.nome} · {rotulo(item.secao)} · em reais por kg"
-        rodape = [
-            Trecho(
-                texto=(
-                    f"{item.nome}: custo {_sinal(item.alta_custo)} e preço "
-                    f"{_sinal(item.alta_preco)} em 12 meses."
+        subtitulo = f"{d.nome(recorte)} · {rotulo(d.secao(recorte))} · em reais por kg"
+        if item is None:
+            rodape = _leitura_sem_base(d, recorte, meses)
+        else:
+            status = _status_altas(item.alta_preco, item.alta_custo)
+            rodape = [
+                Trecho(
+                    texto=(
+                        f"{item.nome}: custo {_sinal(item.alta_custo)} e preço "
+                        f"{_sinal(item.alta_preco)} em 12 meses."
+                    ),
+                    destaque=True,
                 ),
-                destaque=True,
-            ),
-            Trecho(texto=f" Margem de {_pct(item.margem_antes)} para {_pct(item.margem_hoje)}."),
-        ]
-        principais = sorted(
-            (c for c in compras if c.produto == item.codigo), key=lambda c: -c.valor
-        )
+                Trecho(
+                    texto=f" Margem de {_pct(item.margem_antes)} para {_pct(item.margem_hoje)}."
+                ),
+            ]
+        principais = sorted((c for c in compras if c.produto == recorte), key=lambda c: -c.valor)
         if principais:
             p = principais[0]
             rodape.append(
@@ -764,7 +824,6 @@ def cartao_preco_custo(
                     )
                 )
             )
-        status = _status_altas(item.alta_preco, item.alta_custo)
     else:
         nome = por_slug.get(recorte) if recorte != TODAS else None
         produtos = secoes[nome] if nome else [p for ps in secoes.values() for p in ps]
@@ -811,8 +870,8 @@ def cartao_preco_custo(
         titulo="Preço e custo, mês a mês",
         subtitulo=subtitulo,
         status=status,
-        explicacao=explicacao_preco_custo(base, item is not None),
-        legenda=_legenda(d, modo),
+        explicacao=explicacao_preco_custo(base, bool(meses), item is not None),
+        legenda=_legenda(d, modo, not meses or meses[-1] == d.meses[-1]),
         graficos=[GraficoCartao(alto=True, grafico=grafico)],
         rodape=rodape,
     )
@@ -1238,31 +1297,6 @@ def _motivo(m: str | None) -> str:
     return rotulo(m) if m else SEM_MOTIVO
 
 
-def cartao_motivos(d: DadosPreco, devolucoes: Sequence[Devolucao]) -> CartaoBarrasHorizontais:
-    por: dict[str, Decimal] = {}
-    for x in devolucoes:
-        por[_motivo(x.motivo)] = por.get(_motivo(x.motivo), ZERO) + x.valor
-    ordem = sorted(por.items(), key=lambda x: (-x[1], x[0]))
-    # todos, do maior valor para o menor: o front mostra os `LIMITE_LISTA` primeiros
-    itens = [BarraHorizontal(rotulo=k, valor=q(v)) for k, v in ordem]
-    total = sum(por.values(), ZERO)
-    subtitulo = f"Últimos 3 meses · {moeda(total)} devolvidos"
-    if d.total3 > 0:
-        subtitulo += f", {pct_texto(total / d.total3 * CEM)} das vendas"
-    return CartaoBarrasHorizontais(
-        id="devolucoes-motivo",
-        tipo="barras-horizontais",
-        largura=5,
-        cabecalho="vgx",
-        titulo="Devoluções por motivo",
-        subtitulo=subtitulo,
-        explicacao=EXPLICACAO_MOTIVOS,
-        escala=Escala(unidade="brl"),
-        itens=itens,
-        limite=LIMITE_LISTA,
-    )
-
-
 def tabela_devolucoes(
     d: DadosPreco, devolucoes: Sequence[Devolucao], compras: Sequence[CompraFornecedorItem]
 ) -> CartaoTabela | None:
@@ -1325,7 +1359,7 @@ def tabela_devolucoes(
         id="devolucoes-produto",
         tipo="tabela",
         variante="compacta",
-        largura=7,
+        largura=12,
         cabecalho="vgx",
         titulo="Os produtos que mais voltam",
         subtitulo="Últimos 3 meses, do maior valor devolvido ao menor; embaixo, o motivo",
@@ -1516,7 +1550,7 @@ def montar_conteudo(d: DadosPreco, pedidos: Mapping[str, str | None]) -> Conteud
         tabela_margem_alvo(d, lista),
     ]
     if d.devolucoes:
-        cartoes += [cartao_motivos(d, d.devolucoes), tabela_devolucoes(d, d.devolucoes, compras)]
+        cartoes.append(tabela_devolucoes(d, d.devolucoes, compras))
     return Conteudo(
         filtros=[filtro.filtro],
         destaques=destaques(d, lista),
@@ -1534,7 +1568,7 @@ CAMPOS_DEVOLUCAO: Mapping[str, tuple[str, Tipo]] = {
     "quantidade": ("quantidade", "numero"),
 }
 CAMPOS_CADASTRO: Mapping[str, tuple[str, Tipo]] = {
-    k: CAMPOS_ITEM[k] for k in ("codigo", "nome", "secao")
+    k: CAMPOS_ITEM[k] for k in ("codigo", "nome", "familia", "secao")
 }
 
 
@@ -1605,7 +1639,11 @@ def _consultas(ctx: ContextoConsolidado, ref: date) -> dict[str, Consulta] | Non
     }
     if itens_:
         consultas["itens"] = (
-            um_por_codigo(selecao(itens_, CAMPOS_CADASTRO, filtro), "nome, secao"),
+            um_por_codigo(
+                selecao(itens_, CAMPOS_CADASTRO, filtro),
+                "nome, familia, secao",
+                ("nome", "familia"),
+            ),
             p,
         )
     if compras:
@@ -1661,9 +1699,9 @@ def dados_das_linhas(ref: date, linhas: Mapping[str, list[Any]]) -> DadosPreco:
             r["codigo"]: (rotulo(r["nome"]) if r["nome"] else f"Produto {r['codigo']}", r["secao"])
             for r in linhas.get("itens", [])
         },
+        familias={r["codigo"]: r["familia"] for r in linhas.get("itens", []) if r.get("familia")},
         vendas=vendas,
         venda3=venda3,
-        total3=sum((r["valor"] or ZERO for r in linhas["venda3"]), ZERO),
         compras=[
             CompraMes(
                 fornecedor=r["fornecedor"],

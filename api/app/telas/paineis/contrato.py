@@ -201,6 +201,9 @@ class SerieLinha(ModeloCamel):
     valores: list[Numero | None]
     estilo: EstiloLinha
     area: bool = False
+    # um status por ponto, na ordem de `valores` (o saldo projetado): o front pinta cada trecho
+    # na cor do ponto em que ele termina. Sem ele, a cor do `estilo`
+    status_pontos: list[Status | None] | None = None
     # rótulo no fim da linha
     rotulo_fim: str | None = None
 

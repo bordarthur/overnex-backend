@@ -23,7 +23,6 @@ from app.telas.paineis.compra_preco import (
     DadosPreco,
     Devolucao,
     Mensal,
-    cartao_motivos,
     cartao_preco_custo,
     cesta,
     compras_por_item,
@@ -79,13 +78,13 @@ def dados() -> DadosPreco:
             "frango": ("Peito de frango", "AVES"),
             "queijo": ("Queijo coalho", "LATICINIOS"),
         },
+        familias={"carne": "TRASEIRO", "frango": "AVES"},
         vendas={
             "carne": _serie(1000, "40", "42.4", "30", "34"),
             "frango": _serie(2000, "15", "16", "10", "10.5"),
             "queijo": _serie(100, "30", "30", "20", "20", desde=3),
         },
         venda3={"carne": D(120_000), "frango": D(90_000), "queijo": D(9_000)},
-        total3=D(219_000),
         compras=compras,
         nomes={"F1": "Frigorífico Boi Bom", "F2": "Avícola Sertão"},
         devolucoes=[
@@ -134,12 +133,17 @@ def test_seletor_com_as_secoes_e_os_itens() -> None:
         ("laticinios", "secao"),
         ("carne", "item"),
         ("frango", "item"),
+        # novo desde o 3º mês: fora da lista, mas no seletor
+        ("queijo", "item"),
     ]
     carne = filtro.opcoes[4]
-    assert (carne.rotulo, carne.sub, carne.curva_a) == ("Contrafilé", "Bovinos", True)
+    assert (carne.rotulo, carne.sub, carne.curva_a) == ("Contrafilé", "Bovinos · Traseiro", True)
+    # sem família no cadastro, ou com a família igual à seção, só a seção
+    assert [o.sub for o in filtro.opcoes[5:]] == ["Aves", "Laticinios"]
     assert filtro.seletor is not None
     assert filtro.seletor.curva_a is not None
-    assert (filtro.seletor.curva_a.itens, filtro.seletor.curva_a.total) == (2, 2)
+    # os números da chave contam as opções do seletor
+    assert (filtro.seletor.curva_a.itens, filtro.seletor.curva_a.total) == (2, 3)
     with pytest.raises(HTTPException):
         montar_conteudo(d, {"recorte": "nao-existe"})
 
@@ -252,10 +256,10 @@ def test_painel_inteiro() -> None:
         "itens",
         "fornecedores",
         "margem-alvo",
-        "devolucoes-motivo",
         "devolucoes-produto",
     ]
-    assert [c.largura for c in conteudo.cartoes] == [12, 12, 7, 5, 5, 7]
+    # sem o "Devoluções por motivo", a tabela ocupa a fileira inteira
+    assert [c.largura for c in conteudo.cartoes] == [12, 12, 7, 5, 12]
     assert conteudo.kpis == []
     assert [k.rotulo for k in conteudo.destaques] == [
         "Margem bruta",
@@ -296,7 +300,7 @@ def test_destaques_do_topo_no_padrao() -> None:
 def test_textos_cabem_no_padrao() -> None:
     # padrão M3.8.2: rótulo do topo até 24, linha curta até 34, título pela largura, colunas
     # até 16, legenda até 22, sem chamada e com o cabeçalho do padrão e a explicação
-    for recorte in ("todas", "bovinos", "carne"):
+    for recorte in ("todas", "bovinos", "carne", "queijo"):
         conteudo = montar_conteudo(dados(), {"recorte": recorte})
         for x in conteudo.destaques:
             assert len(x.rotulo) <= 24, x.rotulo
@@ -315,22 +319,107 @@ def test_textos_cabem_no_padrao() -> None:
             assert "-" not in _texto(getattr(c, "rodape", None)).replace("margem-alvo", "")
 
 
-def test_devolucoes_por_motivo_manda_todos_do_maior_para_o_menor() -> None:
-    devolucoes = [
-        Devolucao(produto=None, motivo=f"motivo {i}", valor=Decimal(100 * i), quantidade=Decimal(0))
-        for i in range(1, 9)
-    ]
-    cartao = cartao_motivos(dados(), devolucoes)
-    # os 8 motivos, sem o "Outros N motivos" de antes: o front mostra os 10 primeiros
-    assert [i.valor for i in cartao.itens] == [Decimal(100 * i) for i in range(8, 0, -1)]
-    assert cartao.limite == 10
-
-
-def test_sem_devolucoes_sem_os_dois_cartoes() -> None:
+def test_sem_devolucoes_sem_a_tabela() -> None:
     d = dados()
     d.devolucoes = None
     ids = [c.id for c in montar_conteudo(d, {}).cartoes]
-    assert "devolucoes-motivo" not in ids
+    assert ids == ["preco-custo", "itens", "fornecedores", "margem-alvo"]
+
+
+# ---------- o item sem base para os 12 meses ----------
+
+
+def _com(codigo: str, serie: dict[date, Mensal]) -> DadosPreco:
+    """Os dados com mais um item: o acém, da família do dianteiro."""
+    d = dados()
+    d.itens = {**d.itens, codigo: ("Acém", "BOVINOS")}
+    d.familias = {**d.familias, codigo: "DIANTEIRO"}
+    d.vendas = {**d.vendas, codigo: serie}
+    return d
+
+
+def _so_em(*meses: date) -> dict[date, Mensal]:
+    return {m: Mensal(valor=D(2500), custo=D(2000), quantidade=D(100)) for m in meses}
+
+
+def _preco_custo(d: DadosPreco, recorte: str) -> CartaoGraficos:
+    cartao = montar_conteudo(d, {"recorte": recorte}).cartoes[0]
+    assert isinstance(cartao, CartaoGraficos)
+    assert cartao.id == "preco-custo"
+    return cartao
+
+
+@pytest.mark.parametrize(
+    ("meses", "leitura"),
+    [
+        (
+            MESES[5:],
+            " Sem preço de venda em outubro de 2025. O gráfico mostra os meses com venda, "
+            "de março de 2026 a outubro de 2026; no último, a margem foi de 20,0%.",
+        ),
+        (
+            MESES[:9],
+            " Sem preço de venda em outubro de 2026. O gráfico mostra os meses com venda, "
+            "de outubro de 2025 a junho de 2026; no último, a margem foi de 20,0%.",
+        ),
+        (
+            MESES[3:6],
+            " Sem preço de venda em outubro de 2025 e em outubro de 2026. O gráfico mostra "
+            "os meses com venda, de janeiro de 2026 a março de 2026; no último, a margem "
+            "foi de 20,0%.",
+        ),
+        (
+            MESES[4:5],
+            " Sem preço de venda em outubro de 2025 e em outubro de 2026. Só fevereiro de "
+            "2026 tem venda: preço de R$ 25,00 por kg, custo de R$ 20,00 por kg e margem "
+            "de 20,0%.",
+        ),
+    ],
+    ids=["novo", "saiu", "so-no-meio", "um-mes"],
+)
+def test_item_sem_base_mostra_a_serie_sem_variacao(meses: list[date], leitura: str) -> None:
+    d = _com("acem", _so_em(*meses))
+    cartao = _preco_custo(d, "acem")
+    g = cartao.graficos[0].grafico
+    assert len(g.pontos) == len(meses)  # type: ignore[union-attr]
+    assert _texto(cartao.rodape) == "Acém: falta base para comparar os 12 meses." + leitura
+    # sem variação, sem sinal do repasse, e o "i" diz por quê
+    assert cartao.status is None
+    assert cartao.explicacao is not None
+    assert "sem o sinal do repasse" in cartao.explicacao
+    # "mês aberto" na legenda só com ele no gráfico
+    aberto = meses[-1] == ATUAL
+    assert any(x.nome.startswith("Mês aberto") for x in cartao.legenda or []) is aberto
+    assert (g.parcial is not None) is aberto  # type: ignore[union-attr]
+
+
+def test_item_sem_base_fica_fora_da_lista_e_dos_destaques() -> None:
+    antes = montar_conteudo(dados(), {})
+    depois = montar_conteudo(_com("acem", _so_em(*MESES[3:6])), {})
+    ids = [[x.id for x in c.cartoes[1].linhas] for c in (antes, depois)]  # type: ignore[union-attr]
+    assert ids == [["carne", "frango"], ["carne", "frango"]]
+    # a margem do mês, as altas na mesma cesta e os itens perdendo margem não mudam
+    assert [x.valor for x in depois.destaques] == [x.valor for x in antes.destaques]
+
+
+def test_seletor_ordena_e_so_oferece_quem_tem_preco() -> None:
+    d = _com("acem", _so_em(*MESES[3:6]))
+    # devolvido mais do que vendeu, e venda sem quantidade: sem preço em mês nenhum
+    d.vendas = {
+        **d.vendas,
+        "estorno": {ATUAL: Mensal(D(-100), D(-80), D(-4))},
+        "sem-peso": {ATUAL: Mensal(D(100), D(80), D(0))},
+    }
+    filtro = filtro_recorte(d, itens(d)).filtro
+    opcoes = [o for o in filtro.opcoes if o.grupo == "item"]
+    # pela venda do mês da carga; quem não vendeu nele, no fim
+    assert [o.id for o in opcoes] == ["carne", "frango", "queijo", "acem"]
+    # o front procura no nome e no `sub`: "dianteiro" acha o acém pela família
+    assert [o.id for o in opcoes if "dianteiro" in f"{o.rotulo} {o.sub}".lower()] == ["acem"]
+    assert filtro.seletor is not None
+    curva = filtro.seletor.curva_a
+    assert curva is not None
+    assert (curva.itens, curva.total) == (sum(1 for o in opcoes if o.curva_a), len(opcoes))
 
 
 # ---------- a rota ----------
@@ -419,7 +508,7 @@ def test_rota_com_o_recorte_e_o_escopo(client: TestClient, estado: dict[str, Any
     assert corpo.tela == "compra-preco"
     assert estado["lido"] == ((EMPRESA,), REF)
     assert r.json()["cartoes"][0]["graficos"][0]["grafico"]["modo"] == "reais"
-    assert r.json()["filtros"][0]["seletor"]["curvaA"]["total"] == 2
+    assert r.json()["filtros"][0]["seletor"]["curvaA"]["total"] == 3
     # o curvaA false também sai
     assert r.json()["filtros"][0]["opcoes"][-1]["curvaA"] is not None
     assert r.json()["escopo"]["setores"] == ["distribuidora"]
