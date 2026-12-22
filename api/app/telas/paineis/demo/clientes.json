@@ -22,7 +22,7 @@
       "delta": "+2,1%",
       "deltaRuim": false,
       "curto": "orçado R$ 2.934",
-      "explicacao": "Quanto vale, em média, cada atendimento (pedido, cupom ou ordem de serviço): o faturado dividido pelo número de atendimentos. Em outubro, de 1º a 12/10. Está 2,1% acima do orçado e subiu R$ 145 em 12 meses. O gráfico mostra os últimos 6 meses contra o orçado (tracejado).",
+      "explicacao": "Quanto vale, em média, cada pedido (ou cupom, ou ordem de serviço): o faturado dividido pelo número de pedidos. Em outubro, de 1º a 12/10. Está 2,1% acima do orçado e subiu R$ 145 em 12 meses. O gráfico mostra os últimos 6 meses contra o orçado (tracejado).",
       "regra": "Contra o orçado: saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem orçado, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
       "tendencia": {
         "rotulos": [
@@ -59,7 +59,7 @@
     },
     {
       "padrao": "vgx",
-      "rotulo": "Projeção de atendimentos",
+      "rotulo": "Projeção de pedidos",
       "valor": {
         "valor": 2184,
         "unidade": "qtd",
@@ -69,7 +69,7 @@
       "delta": "−7,1%",
       "deltaRuim": true,
       "curto": "orçado 2.352",
-      "explicacao": "Quantos atendimentos outubro deve fechar se o ritmo dos 7 primeiros dias úteis continuar (728 até 12/10). O orçado é a meta de vendas dividida pelo ticket orçado: 2.352 no mês. É a mesma diferença dos pedidos em Vendas: compram menos clientes. O gráfico mostra os últimos 6 meses; outubro é a projeção.",
+      "explicacao": "Quantos pedidos outubro deve fechar se o ritmo dos 7 primeiros dias úteis continuar (728 até 12/10). O orçado é a meta de vendas dividida pelo ticket orçado: 2.352 no mês. É a mesma diferença dos pedidos em Vendas: compram menos clientes. O gráfico mostra os últimos 6 meses; outubro é a projeção.",
       "regra": "Contra o orçado: saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem orçado, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
       "telaDestino": "vendas",
       "tendencia": {
@@ -100,14 +100,14 @@
         "unidade": "qtd",
         "casas": 0,
         "nomes": {
-          "real": "Atendimentos (out: projeção)",
+          "real": "Pedidos (out: projeção)",
           "referencia": "Orçado"
         }
       }
     },
     {
       "padrao": "vgx",
-      "rotulo": "Itens por atendimento",
+      "rotulo": "Itens por pedido",
       "valor": {
         "valor": 4.8,
         "unidade": "qtd",
@@ -117,7 +117,7 @@
       "delta": "−5,9%",
       "deltaRuim": true,
       "curto": "média de 12 meses 5,1",
-      "explicacao": "Quantos itens diferentes entram, em média, em cada atendimento. Sem orçado, compara com a média dos últimos 12 meses (5,1). A cesta vem encolhendo desde maio: o ticket só se segura porque cada item ficou mais caro (veja Itens por atendimento e valor por item, no fim da tela).",
+      "explicacao": "Quantos itens diferentes entram, em média, em cada pedido. Sem orçado, compara com a média dos últimos 12 meses (5,1). A cesta vem encolhendo desde maio: o ticket só se segura porque cada item ficou mais caro (veja Itens por pedido e valor por item, no fim da tela).",
       "regra": "Contra o orçado: saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem orçado, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
       "tendencia": {
         "rotulos": [
@@ -147,14 +147,14 @@
         "unidade": "qtd",
         "casas": 1,
         "nomes": {
-          "real": "Itens por atendimento",
+          "real": "Itens por pedido",
           "referencia": "Média de 12 meses"
         }
       }
     },
     {
       "padrao": "vgx",
-      "rotulo": "Atendimentos por dia útil",
+      "rotulo": "Pedidos por dia útil",
       "valor": {
         "valor": 104,
         "unidade": "qtd",
@@ -164,7 +164,7 @@
       "delta": "−7,1%",
       "deltaRuim": true,
       "curto": "orçado 112",
-      "explicacao": "Atendimentos de 1º a 12/10 divididos pelos 7 dias úteis do período: 104 por dia, contra 112 do orçado (2.352 no mês em 21 dias úteis). Segunda e sexta costumam ser os dias mais fortes (veja Movimento por dia da semana).",
+      "explicacao": "Pedidos de 1º a 12/10 divididos pelos 7 dias úteis do período: 104 por dia, contra 112 do orçado (2.352 no mês em 21 dias úteis). Segunda e sexta costumam ser os dias mais fortes (veja Movimento por dia da semana).",
       "regra": "Contra o orçado: saudável se estiver melhor ou até 2% pior; atenção de 2% a 10% pior; crítico mais de 10% pior. Sem orçado, compara com a média dos últimos 12 meses. Regra provisória do mockup: os limites vão ser ajustáveis por empresa.",
       "tendencia": {
         "rotulos": [
@@ -194,7 +194,7 @@
         "unidade": "qtd",
         "casas": 0,
         "nomes": {
-          "real": "Atendimentos por dia útil",
+          "real": "Pedidos por dia útil",
           "referencia": "Orçado"
         }
       }
@@ -207,13 +207,13 @@
       "id": "atend-ticket",
       "tipo": "cl-atend-ticket",
       "largura": 12,
-      "titulo": "Atendimentos e ticket médio",
-      "explicacaoSimples": "Pense no faturamento como atendimentos vezes ticket. À esquerda, quantos atendimentos houve em cada mês; outubro tem o azul cheio do que já aconteceu e o listrado de onde o mês deve chegar. O tracejado é a média de 12 meses. À direita, quanto vale cada atendimento, contra o orçado (a linha laranja).",
-      "explicacao": "Atendimentos (pedidos, cupons ou ordens de serviço) de cada mês e o ticket médio (faturado ÷ atendimentos). Outubro: 728 atendimentos até 12/10 e a projeção de 2.184 no ritmo dos 7 primeiros dias úteis. Os meses fechados ficam em cinza: o gráfico conta a história, e o julgamento está nos cartões de cima.",
-      "regra": "Sem status no gráfico: o status está nos cartões Ticket médio e Projeção de atendimentos.",
+      "titulo": "Pedidos e ticket médio",
+      "explicacaoSimples": "Pense no faturamento como pedidos vezes ticket. À esquerda, quantos pedidos houve em cada mês; outubro tem o azul cheio do que já aconteceu e o listrado de onde o mês deve chegar. O tracejado é a média de 12 meses. À direita, quanto vale cada pedido, contra o orçado (a linha laranja).",
+      "explicacao": "Pedidos (ou cupons, ou ordens de serviço) de cada mês e o ticket médio (faturado ÷ pedidos). Outubro: 728 pedidos até 12/10 e a projeção de 2.184 no ritmo dos 7 primeiros dias úteis. Os meses fechados ficam em cinza: o gráfico conta a história, e o julgamento está nos cartões de cima.",
+      "regra": "Sem status no gráfico: o status está nos cartões Ticket médio e Projeção de pedidos.",
       "atendimentos": {
-        "titulo": "Atendimentos por mês",
-        "apoio": "atendimentos",
+        "titulo": "Pedidos por mês",
+        "apoio": "pedidos",
         "meses": [
           {
             "rotulo": "out-25",
@@ -278,7 +278,7 @@
         },
         "leitura": [
           {
-            "texto": "Outubro deve fechar com 2.184 atendimentos",
+            "texto": "Outubro deve fechar com 2.184 pedidos",
             "destaque": true
           },
           {
@@ -287,8 +287,8 @@
         ]
       },
       "ticket": {
-        "titulo": "Ticket médio por atendimento",
-        "apoio": "R$ por atendimento",
+        "titulo": "Ticket médio por pedido",
+        "apoio": "R$ por pedido",
         "nome": "Ticket médio",
         "rotulos": [
           "out-25",
@@ -372,7 +372,7 @@
         "projecao": "Projeção",
         "media": "Média de 12 meses",
         "orcado": "Orçado",
-        "atendimentos": "Atendimentos",
+        "atendimentos": "Pedidos",
         "ateHoje": "Até 12/10"
       }
     },
@@ -11864,8 +11864,8 @@
       "tipo": "cl-dia-semana",
       "largura": 6,
       "titulo": "Movimento por dia da semana",
-      "explicacaoSimples": "Cada barra é a média de atendimentos de um dia da semana nos últimos 3 meses. O traço em cima é a média dos 3 meses anteriores: barra abaixo do traço é dia que perdeu movimento. A barra laranja caiu mais de 5%. A linha de cima é o ticket médio de cada dia.",
-      "explicacao": "Média de atendimentos por dia útil de cada dia da semana em jul, ago e set (barra) contra abr, mai e jun (traço), e o ticket médio de cada dia (linha). Sábado, domingo e feriados não aparecem: nesta empresa não há venda nesses dias.",
+      "explicacaoSimples": "Cada barra é a média de pedidos de um dia da semana nos últimos 3 meses. O traço em cima é a média dos 3 meses anteriores: barra abaixo do traço é dia que perdeu movimento. A barra laranja caiu mais de 5%. A linha de cima é o ticket médio de cada dia.",
+      "explicacao": "Média de pedidos por dia útil de cada dia da semana em jul, ago e set (barra) contra abr, mai e jun (traço), e o ticket médio de cada dia (linha). Sábado, domingo e feriados não aparecem: nesta empresa não há venda nesses dias.",
       "regra": "Exceção: laranja o dia que caiu mais de 5% contra os 3 meses anteriores; os outros em cinza.",
       "dias": [
         {
@@ -11929,7 +11929,7 @@
           "destaque": true
         },
         {
-          "texto": ": 12 e 9 atendimentos a menos por dia do que nos 3 meses anteriores. A segunda segue o dia mais forte, com o maior ticket."
+          "texto": ": 12 e 9 pedidos a menos por dia do que nos 3 meses anteriores. A segunda segue o dia mais forte, com o maior ticket."
         }
       ]
     },
@@ -11938,8 +11938,8 @@
       "tipo": "cl-faixas",
       "largura": 6,
       "titulo": "Faturamento por faixa de ticket",
-      "explicacaoSimples": "Pense em 100 atendimentos. A barra de cima divide esses 100 pelo valor de cada venda; a de baixo divide o faturamento do mesmo jeito. A faixa que liga as duas mostra quanto cada grupo pesa no dinheiro: quando ela se abre para baixo, poucos atendimentos fazem muito faturamento.",
-      "explicacao": "Atendimentos e faturamento de jul, ago e set divididos pelo valor de cada atendimento. As faixas saem do ticket médio da própria empresa (R$ 2.975): metade dele, ele mesmo e o dobro, arredondados (R$ 1.500, R$ 3 mil e R$ 6 mil). Assim o mesmo painel serve para um restaurante (ticket de R$ 80) e para uma distribuidora (R$ 3 mil). É a regra de Pareto: poucos atendimentos grandes fazem boa parte do dinheiro.",
+      "explicacaoSimples": "Pense em 100 pedidos. A barra de cima divide esses 100 pelo valor de cada venda; a de baixo divide o faturamento do mesmo jeito. A faixa que liga as duas mostra quanto cada grupo pesa no dinheiro: quando ela se abre para baixo, poucos pedidos fazem muito faturamento.",
+      "explicacao": "Pedidos e faturamento de jul, ago e set divididos pelo valor de cada pedido. As faixas saem do ticket médio da própria empresa (R$ 2.975): metade dele, ele mesmo e o dobro, arredondados (R$ 1.500, R$ 3 mil e R$ 6 mil). Assim o mesmo painel serve para um restaurante (ticket de R$ 80) e para uma distribuidora (R$ 3 mil). É a regra de Pareto: poucos pedidos grandes fazem boa parte do dinheiro.",
       "regra": "Sem status: é a composição do faturamento.",
       "periodo": "Últimos 3 meses · faixas pelo ticket médio (R$ 2.975)",
       "faixas": [
@@ -11978,8 +11978,8 @@
       ],
       "barras": {
         "atendimentos": {
-          "rotulo": "Atendimentos",
-          "total": "6.975 atendimentos"
+          "rotulo": "Pedidos",
+          "total": "6.975 pedidos"
         },
         "faturamento": {
           "rotulo": "Faturamento",
@@ -11988,12 +11988,12 @@
       },
       "rotulos": {
         "doFaturamento": "do faturamento",
-        "dosAtendimentos": "dos atendimentos",
+        "dosAtendimentos": "dos pedidos",
         "ticket": "Ticket médio da faixa"
       },
       "leitura": [
         {
-          "texto": "11% dos atendimentos, os acima de R$ 6 mil, fazem 37% do faturamento.",
+          "texto": "11% dos pedidos, os acima de R$ 6 mil, fazem 37% do faturamento.",
           "destaque": true
         },
         {
@@ -12005,14 +12005,14 @@
       "id": "cesta",
       "tipo": "cl-cesta",
       "largura": 12,
-      "titulo": "Itens por atendimento e valor por item",
-      "explicacaoSimples": "O ticket é a quantidade de itens vezes o valor de cada item. À esquerda, quantos itens entram em cada atendimento; à direita, quanto vale cada item, em média. Se a cesta encolhe e o ticket não cai, é porque cada item ficou mais caro.",
-      "explicacao": "Itens diferentes por atendimento (linhas do pedido ou do cupom) e o valor médio de cada item (ticket ÷ itens), mês a mês. Outubro vai até 12/10 (trecho tracejado). O tracejado cinza é a média de 12 meses.",
-      "regra": "Sem status no gráfico: o status de itens por atendimento está no cartão de cima.",
+      "titulo": "Itens por pedido e valor por item",
+      "explicacaoSimples": "O ticket é a quantidade de itens vezes o valor de cada item. À esquerda, quantos itens entram em cada pedido; à direita, quanto vale cada item, em média. Se a cesta encolhe e o ticket não cai, é porque cada item ficou mais caro.",
+      "explicacao": "Itens diferentes por pedido (linhas do pedido ou do cupom) e o valor médio de cada item (ticket ÷ itens), mês a mês. Outubro vai até 12/10 (trecho tracejado). O tracejado cinza é a média de 12 meses.",
+      "regra": "Sem status no gráfico: o status de itens por pedido está no cartão de cima.",
       "itens": {
-        "titulo": "Itens por atendimento",
+        "titulo": "Itens por pedido",
         "apoio": "itens diferentes",
-        "nome": "Itens por atendimento",
+        "nome": "Itens por pedido",
         "rotulos": [
           "out-25",
           "nov-25",
@@ -12086,7 +12086,7 @@
             "destaque": true
           },
           {
-            "texto": ": 4,8 itens por atendimento em outubro, o menor dos últimos 13 meses, contra 5,1 na média."
+            "texto": ": 4,8 itens por pedido em outubro, o menor dos últimos 13 meses, contra 5,1 na média."
           }
         ]
       },

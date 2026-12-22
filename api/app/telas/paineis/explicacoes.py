@@ -5,7 +5,7 @@ front (campo `explicacao`) e precisam bater com a regra de verdade do cartão: t
 descreve outra conta fica de fora até ser corrigido (o cartão sai sem o botão).
 
 Os textos que dependem do mês, do período ou da comparação vêm do próprio cartão (ex.: a
-rampa, o mapa e os indicadores da Equipe comercial, que descrevem a regra de verdade, e o
+rampa e os indicadores da Equipe comercial, que descrevem a regra de verdade, e o
 mês a mês e os maiores desvios do Resultado).
 
 Os painéis no padrão M3.8 (Vendas, Clientes, Receber e pagar, Carteira, Estoque, Compras,

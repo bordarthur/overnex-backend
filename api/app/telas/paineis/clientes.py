@@ -1,17 +1,18 @@
-"""COM-03 — Clientes e atendimentos, no padrão visual M3.8 (mockup M3.7.0, cartões `cl-*`).
+"""COM-03 — Clientes e pedidos, no padrão visual M3.8 (mockup M3.7.0, cartões `cl-*`).
 REGRAS PROVISÓRIAS: confirmar com o negócio (ver TODO.md); os limites estão em
 app.telas.regras_m38.
 
 Painel que não depende de saber quem é o cliente. Fontes e mês: ver base.py. Sem filtros
 próprios.
 
-- atendimento: pedido distinto; ticket: vendido ÷ atendimentos; itens por atendimento:
-  pares pedido × produto distintos ÷ atendimentos; valor por item: vendido ÷ itens;
-- topo contra a média dos 12 meses fechados anteriores (não há orçado de atendimentos nem de
-  ticket), pela regra de 2% e 10% (regras_m38.status_contra). Atendimentos do mês em aberto:
-  a projeção no ritmo dos dias úteis; por dia útil: atendimentos ÷ dias úteis passados (nos
+- pedido: pedido distinto (no contrato e nas classes, o nome continua `atendimentos`);
+  ticket: vendido ÷ pedidos; itens por pedido: pares pedido × produto distintos ÷ pedidos;
+  valor por item: vendido ÷ itens;
+- topo contra a média dos 12 meses fechados anteriores (não há orçado de pedidos nem de
+  ticket), pela regra de 2% e 10% (regras_m38.status_contra). Pedidos do mês em aberto:
+  a projeção no ritmo dos dias úteis; por dia útil: pedidos ÷ dias úteis passados (nos
   meses fechados, os dias úteis do mês, com os dias com venda que não são domingo);
-- dia da semana: atendimentos por dia de operação (as datas daquele dia da semana fora dos
+- dia da semana: pedidos por dia de operação (as datas daquele dia da semana fora dos
   feriados) nos 3 meses fechados anteriores, contra os 3 antes deles; laranja o que caiu mais
   de 5%. Só os dias com venda;
 - faixas de ticket nos 3 meses fechados anteriores: o ticket médio desses meses × ½, × 1 e
@@ -24,7 +25,7 @@ próprios.
   (até o fim do último mês fechado). "vs 3 meses": vendido nos 3 meses fechados anteriores
   contra os 3 antes deles.
 
-Sem fonte: o orçado de atendimentos e de ticket (o topo e as séries comparam com a média) e a
+Sem fonte: o orçado de pedidos e de ticket (o topo e as séries comparam com a média) e a
 curva de cada item 3 meses atrás (o mart guarda 13 meses de vendas): sem "mudou" nos itens e
 nas curvas A e B, e sem o alerta da curva B ("caiu da A").
 """
@@ -470,7 +471,7 @@ class Calculo:
 
     @cached_property
     def historico(self) -> list[date]:
-        """Os 12 meses antes do da tela com atendimento."""
+        """Os 12 meses antes do da tela com pedido."""
         return [
             m
             for m in meses_antes(self.mes, MESES_HISTORICO)
@@ -568,8 +569,8 @@ def destaques(c: Calculo) -> list[ItemVgx]:
         media = c.media_ticket
         primeiro = c.mes_(c.historico[0]).ticket if c.historico else None
         explicacao = (
-            "Quanto vale, em média, cada atendimento (pedido, cupom ou ordem de serviço): o "
-            "faturado dividido pelo número de atendimentos. Em "
+            "Quanto vale, em média, cada pedido (ou cupom, ou ordem de serviço): o "
+            "faturado dividido pelo número de pedidos. Em "
             f"{nome_mes(mes)}, {c.periodo_atual}."
         )
         if media:
@@ -589,9 +590,7 @@ def destaques(c: Calculo) -> list[ItemVgx]:
                 brl(ticket, compacto=False),
                 ticket,
                 media,
-                f"média de {c.de_meses} {moeda_cheia(media)}"
-                if media
-                else "vendido ÷ atendimentos",
+                f"média de {c.de_meses} {moeda_cheia(media)}" if media else "vendido ÷ pedidos",
                 REGRA_ORCADO,
                 explicacao,
                 tendencia(
@@ -609,20 +608,20 @@ def destaques(c: Calculo) -> list[ItemVgx]:
     media = c.media_atend
     curto_mes = rotulo_eixo(mes).split("-")[0]
     if c.mp.aberto:
-        rotulo_ = "Projeção de atendimentos"
+        rotulo_ = "Projeção de pedidos"
         explicacao = (
-            f"Quantos atendimentos {nome_mes(mes)} deve fechar se o ritmo dos "
+            f"Quantos pedidos {nome_mes(mes)} deve fechar se o ritmo dos "
             f"{c.mp.du_passados} primeiros dias úteis continuar ({numero(Decimal(atual.pedidos))} "
             f"até {c.hoje})."
         )
-        nome_real = f"Atendimentos ({curto_mes}: projeção)"
+        nome_real = f"Pedidos ({curto_mes}: projeção)"
     else:
-        rotulo_ = "Atendimentos do mês"
-        explicacao = f"Quantos atendimentos houve em {nome_mes(mes)}."
-        nome_real = "Atendimentos"
+        rotulo_ = "Pedidos do mês"
+        explicacao = f"Quantos pedidos houve em {nome_mes(mes)}."
+        nome_real = "Pedidos"
     if media:
         explicacao += (
-            f" Sem orçado de atendimentos, compara com a média dos últimos {c.de_meses} "
+            f" Sem orçado de pedidos, compara com a média dos últimos {c.de_meses} "
             f"({numero(media)}). É a mesma conta dos pedidos em Vendas."
         )
     explicacao += " O gráfico mostra os últimos 6 meses" + (
@@ -634,7 +633,7 @@ def destaques(c: Calculo) -> list[ItemVgx]:
             qtd(c.projecao),
             arredondado(c.projecao, 0),
             media,
-            f"média de {c.de_meses} {numero(media)}" if media else "atendimentos no mês",
+            f"média de {c.de_meses} {numero(media)}" if media else "pedidos no mês",
             REGRA_ORCADO,
             explicacao,
             tendencia(
@@ -653,19 +652,19 @@ def destaques(c: Calculo) -> list[ItemVgx]:
     cesta = atual.itens_por_pedido
     if cesta is not None and atual.itens:
         media = c.media_itens
-        explicacao = "Quantos itens diferentes entram, em média, em cada atendimento."
+        explicacao = "Quantos itens diferentes entram, em média, em cada pedido."
         if media:
             explicacao += (
                 f" Sem orçado, compara com a média dos últimos {c.de_meses} ({numero(media, 1)})."
             )
         explicacao += (
-            " Veja Itens por atendimento e valor por item, no fim da tela: se a cesta encolhe "
+            " Veja Itens por pedido e valor por item, no fim da tela: se a cesta encolhe "
             "e o ticket não cai, cada item ficou mais caro."
         )
         com_itens = [m for m in meses_t if c.mes_(m).itens]
         itens.append(
             item_contra(
-                "Itens por atendimento",
+                "Itens por pedido",
                 qtd(cesta, 1),
                 arredondado(cesta, 1),
                 None if media is None else arredondado(media, 1),
@@ -678,7 +677,7 @@ def destaques(c: Calculo) -> list[ItemVgx]:
                     None if media is None else [media] * len(com_itens),
                     "qtd",
                     1,
-                    "Itens por atendimento",
+                    "Itens por pedido",
                     nome_media,
                 ),
             )
@@ -688,7 +687,7 @@ def destaques(c: Calculo) -> list[ItemVgx]:
     if por_du is not None:
         media = c.media_por_du
         explicacao = (
-            f"Atendimentos {c.periodo_atual} divididos pelos {c.mp.du_passados} dias úteis do "
+            f"Pedidos {c.periodo_atual} divididos pelos {c.mp.du_passados} dias úteis do "
             f"período: {numero(por_du)} por dia"
         )
         explicacao += (
@@ -706,11 +705,11 @@ def destaques(c: Calculo) -> list[ItemVgx]:
         com_du = [m for m in meses_t if c.por_du(m) is not None]
         itens.append(
             item_contra(
-                "Atendimentos por dia útil",
+                "Pedidos por dia útil",
                 qtd(por_du),
                 arredondado(por_du, 0),
                 None if media is None else arredondado(media, 0),
-                f"média de {c.de_meses} {numero(media)}" if media else "atendimentos ÷ dias úteis",
+                f"média de {c.de_meses} {numero(media)}" if media else "pedidos ÷ dias úteis",
                 REGRA_ORCADO,
                 explicacao,
                 tendencia(
@@ -719,7 +718,7 @@ def destaques(c: Calculo) -> list[ItemVgx]:
                     None if media is None else [media] * len(com_du),
                     "qtd",
                     0,
-                    "Atendimentos por dia útil",
+                    "Pedidos por dia útil",
                     nome_media,
                 ),
             )
@@ -727,7 +726,7 @@ def destaques(c: Calculo) -> list[ItemVgx]:
     return itens
 
 
-# ---------- Atendimentos e ticket médio ----------
+# ---------- Pedidos e ticket médio ----------
 
 
 def _serie_media(
@@ -769,9 +768,9 @@ def cartao_atend_ticket(c: Calculo) -> CartaoClAtendTicket | None:
     leitura = [
         Trecho(
             texto=(
-                f"{c.nome} deve fechar com {numero(proj)} atendimentos"
+                f"{c.nome} deve fechar com {numero(proj)} pedidos"
                 if c.mp.aberto
-                else f"{c.nome} fechou com {numero(proj)} atendimentos"
+                else f"{c.nome} fechou com {numero(proj)} pedidos"
             ),
             destaque=True,
         )
@@ -815,37 +814,36 @@ def cartao_atend_ticket(c: Calculo) -> CartaoClAtendTicket | None:
                 )
             )
     explicacao = (
-        "Atendimentos (pedidos, cupons ou ordens de serviço) de cada mês e o ticket médio "
-        f"(faturado ÷ atendimentos). {c.nome}: "
+        "Pedidos (ou cupons, ou ordens de serviço) de cada mês e o ticket médio "
+        f"(faturado ÷ pedidos). {c.nome}: "
         + (
-            f"{numero(Decimal(atual.pedidos))} atendimentos até {c.hoje} e a projeção de "
+            f"{numero(Decimal(atual.pedidos))} pedidos até {c.hoje} e a projeção de "
             f"{numero(proj)} no ritmo dos {c.mp.du_passados} primeiros dias úteis."
             if c.mp.aberto
-            else f"{numero(proj)} atendimentos no mês."
+            else f"{numero(proj)} pedidos no mês."
         )
         + " Os meses fechados ficam em cinza: o gráfico conta a história, e o julgamento está "
-        "nos cartões de cima. Sem orçado de atendimentos e de ticket, as referências são as "
+        "nos cartões de cima. Sem orçado de pedidos e de ticket, as referências são as "
         f"médias dos últimos {c.de_meses}."
     )
     return CartaoClAtendTicket(
         id="atend-ticket",
         tipo="cl-atend-ticket",
         largura=12,
-        titulo="Atendimentos e ticket médio",
+        titulo="Pedidos e ticket médio",
         explicacao_simples=(
-            "Pense no faturamento como atendimentos vezes ticket. À esquerda, quantos "
-            "atendimentos houve em cada mês; o mês corrente tem o azul cheio do que já "
+            "Pense no faturamento como pedidos vezes ticket. À esquerda, quantos "
+            "pedidos houve em cada mês; o mês corrente tem o azul cheio do que já "
             "aconteceu e o listrado de onde ele deve chegar. O tracejado é a média. À direita, "
-            "quanto vale cada atendimento, contra a média (o tracejado)."
+            "quanto vale cada pedido, contra a média (o tracejado)."
         ),
         explicacao=explicacao,
         regra=(
-            "Sem status no gráfico: o status está nos cartões Ticket médio e Projeção de "
-            "atendimentos."
+            "Sem status no gráfico: o status está nos cartões Ticket médio e Projeção de pedidos."
         ),
         atendimentos=BlocoAtendimentos(
-            titulo="Atendimentos por mês",
-            apoio="atendimentos",
+            titulo="Pedidos por mês",
+            apoio="pedidos",
             meses=meses,
             media=(
                 None
@@ -855,8 +853,8 @@ def cartao_atend_ticket(c: Calculo) -> CartaoClAtendTicket | None:
             leitura=leitura,
         ),
         ticket=SerieLinhaCl(
-            titulo="Ticket médio por atendimento",
-            apoio="R$ por atendimento",
+            titulo="Ticket médio por pedido",
+            apoio="R$ por pedido",
             nome="Ticket médio",
             rotulos=rotulos,
             titulos=_titulos(c, meses_t),
@@ -871,7 +869,7 @@ def cartao_atend_ticket(c: Calculo) -> CartaoClAtendTicket | None:
             projecao="Projeção",
             media=f"Média de {c.de_meses}",
             orcado=None,
-            atendimentos="Atendimentos",
+            atendimentos="Pedidos",
             ate_hoje=f"Até {c.hoje}",
         ),
     )
@@ -1332,7 +1330,7 @@ def cartao_dia_semana(c: Calculo) -> CartaoClDiaSemana | None:
                 destaque=True,
             ),
             Trecho(
-                texto=f": {lista([numero(v) for _, v in quedas])} atendimentos a menos por dia "
+                texto=f": {lista([numero(v) for _, v in quedas])} pedidos a menos por dia "
                 f"do que nos {MESES_SEMANA} meses anteriores. "
                 f"{SEMANA_NOME[forte.dia]} segue o dia mais forte."
             ),
@@ -1341,7 +1339,7 @@ def cartao_dia_semana(c: Calculo) -> CartaoClDiaSemana | None:
         leitura = [
             Trecho(texto=f"{SEMANA_NOME[forte.dia]} é o dia mais forte", destaque=True),
             Trecho(
-                texto=f", com {numero(forte.recente)} atendimentos por dia em média. Nenhum dia "
+                texto=f", com {numero(forte.recente)} pedidos por dia em média. Nenhum dia "
                 f"caiu mais de 5% contra os {MESES_SEMANA} meses anteriores."
             ),
         ]
@@ -1349,7 +1347,7 @@ def cartao_dia_semana(c: Calculo) -> CartaoClDiaSemana | None:
     seis = meses_antes(tres[0], MESES_SEMANA)
     fora = [SEMANA_NOME[d] for d in range(7) if d not in {s.dia for s in semana}]
     explicacao = (
-        f"Média de atendimentos por dia de cada dia da semana em {_meses_texto(tres)} (barra) "
+        f"Média de pedidos por dia de cada dia da semana em {_meses_texto(tres)} (barra) "
         f"contra {_meses_texto(seis)} (traço), e o ticket médio de cada dia (linha). Os feriados "
         "não entram na conta."
     )
@@ -1361,7 +1359,7 @@ def cartao_dia_semana(c: Calculo) -> CartaoClDiaSemana | None:
         largura=6,
         titulo="Movimento por dia da semana",
         explicacao_simples=(
-            "Cada barra é a média de atendimentos de um dia da semana nos últimos 3 meses. O "
+            "Cada barra é a média de pedidos de um dia da semana nos últimos 3 meses. O "
             "traço em cima é a média dos 3 meses anteriores: barra abaixo do traço é dia que "
             "perdeu movimento. A barra laranja caiu mais de 5%. A linha de cima é o ticket "
             "médio de cada dia."
@@ -1450,33 +1448,31 @@ def cartao_faixas(c: Calculo, do_cadastro: bool) -> CartaoClFaixas | None:
         largura=6,
         titulo="Faturamento por faixa de ticket",
         explicacao_simples=(
-            "Pense em 100 atendimentos. A barra de cima divide esses 100 pelo valor de cada "
+            "Pense em 100 pedidos. A barra de cima divide esses 100 pelo valor de cada "
             "venda; a de baixo divide o faturamento do mesmo jeito. A faixa que liga as duas "
             "mostra quanto cada grupo pesa no dinheiro: quando ela se abre para baixo, poucos "
-            "atendimentos fazem muito faturamento."
+            "pedidos fazem muito faturamento."
         ),
         explicacao=(
-            f"Atendimentos e faturamento de {_meses_texto(tres)} divididos pelo valor de cada "
-            f"atendimento. {como} É a regra de Pareto: poucos atendimentos grandes fazem boa "
+            f"Pedidos e faturamento de {_meses_texto(tres)} divididos pelo valor de cada "
+            f"pedido. {como} É a regra de Pareto: poucos pedidos grandes fazem boa "
             "parte do dinheiro."
         ),
         regra="Sem status: é a composição do faturamento.",
         periodo=periodo,
         faixas=faixas,
         barras=BarrasFaixas(
-            atendimentos=BarraFaixas(
-                rotulo="Atendimentos", total=plural(pedidos, "atendimento", "atendimentos")
-            ),
+            atendimentos=BarraFaixas(rotulo="Pedidos", total=plural(pedidos, "pedido", "pedidos")),
             faturamento=BarraFaixas(rotulo="Faturamento", total=moeda(valor)),
         ),
         rotulos=RotulosFaixas(
             do_faturamento="do faturamento",
-            dos_atendimentos="dos atendimentos",
+            dos_atendimentos="dos pedidos",
             ticket="Ticket médio da faixa",
         ),
         leitura=[
             Trecho(
-                texto=f"{ultima.atendimentos}% dos atendimentos, os {_minuscula(ultima.rotulo)}, "
+                texto=f"{ultima.atendimentos}% dos pedidos, os {_minuscula(ultima.rotulo)}, "
                 f"fazem {ultima.faturamento}% do faturamento.",
                 destaque=True,
             ),
@@ -1488,7 +1484,7 @@ def cartao_faixas(c: Calculo, do_cadastro: bool) -> CartaoClFaixas | None:
     )
 
 
-# ---------- Itens por atendimento e valor por item ----------
+# ---------- Itens por pedido e valor por item ----------
 
 
 def cartao_cesta(c: Calculo) -> CartaoClCesta | None:
@@ -1512,16 +1508,14 @@ def cartao_cesta(c: Calculo) -> CartaoClCesta | None:
             else "A cesta está estável"
         )
         resto = (
-            f": {numero(ultima, 1)} itens por atendimento em {nome_ultimo}"
+            f": {numero(ultima, 1)} itens por pedido em {nome_ultimo}"
             + (f", o menor dos últimos {len(cestas)} meses" if ultima <= min(cestas[:-1]) else "")
             + f", contra {numero(media, 1)} na média."
         )
         leitura_itens = [Trecho(texto=estado, destaque=True), Trecho(texto=resto)]
     else:
         leitura_itens = [
-            Trecho(
-                texto=f"{numero(ultima, 1)} itens por atendimento em {nome_ultimo}", destaque=True
-            ),
+            Trecho(texto=f"{numero(ultima, 1)} itens por pedido em {nome_ultimo}", destaque=True),
             Trecho(texto=f", contra {numero(primeiro, 1)} em {rotulos[0]}."),
         ]
     v0, v1 = valores[0], valores[-1]
@@ -1546,14 +1540,14 @@ def cartao_cesta(c: Calculo) -> CartaoClCesta | None:
         id="cesta",
         tipo="cl-cesta",
         largura=12,
-        titulo="Itens por atendimento e valor por item",
+        titulo="Itens por pedido e valor por item",
         explicacao_simples=(
             "O ticket é a quantidade de itens vezes o valor de cada item. À esquerda, quantos "
-            "itens entram em cada atendimento; à direita, quanto vale cada item, em média. Se a "
+            "itens entram em cada pedido; à direita, quanto vale cada item, em média. Se a "
             "cesta encolhe e o ticket não cai, é porque cada item ficou mais caro."
         ),
         explicacao=(
-            "Itens diferentes por atendimento (linhas do pedido ou do cupom) e o valor médio de "
+            "Itens diferentes por pedido (linhas do pedido ou do cupom) e o valor médio de "
             "cada item (ticket ÷ itens), mês a mês."
             + (
                 f" {c.nome} vai até {c.hoje} (trecho tracejado)."
@@ -1562,11 +1556,11 @@ def cartao_cesta(c: Calculo) -> CartaoClCesta | None:
             )
             + (f" O tracejado cinza é a média de {c.de_meses}." if media else "")
         ),
-        regra=("Sem status no gráfico: o status de itens por atendimento está no cartão de cima."),
+        regra=("Sem status no gráfico: o status de itens por pedido está no cartão de cima."),
         itens=SerieLinhaCl(
-            titulo="Itens por atendimento",
+            titulo="Itens por pedido",
             apoio="itens diferentes",
-            nome="Itens por atendimento",
+            nome="Itens por pedido",
             rotulos=rotulos,
             titulos=titulos,
             valores=[q(x, 2) for x in cestas],

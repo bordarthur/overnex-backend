@@ -27,7 +27,7 @@ nominal. Filtros: canal e supervisor (cadastro do vendedor).
   recebimento: dias da emissão ao pagamento, ponderados pelo valor, dos títulos pagos no
   mês e nos 2 anteriores. Sem farol nos dois, até o negócio definir as faixas.
 
-Fora, por enquanto: Mix (meta e real), a chamada do mapa e "clientes em risco".
+Fora, por enquanto: Mix (meta e real) e "clientes em risco".
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -56,7 +56,6 @@ from app.telas.paineis.base import (
     escolher,
     fontes,
     ler_inicio,
-    mediana,
     mes_painel,
     meses_antes,
     opcoes,
@@ -76,19 +75,14 @@ from app.telas.paineis.contrato import (
     CartaoTabela,
     Celula,
     ColunaTabela,
-    EixoDispersao,
     FiltroTabela,
     GraficoCartao,
-    GraficoDispersao,
     GraficoLinhas,
     GrupoColunas,
     ItemContraMeta,
     ItemDestaqueMes,
     ItemLegenda,
-    ItemValor,
     LinhaTabela,
-    PontoDispersao,
-    Quadrante,
     SerieLinha,
 )
 from app.telas.paineis.formato import (
@@ -568,7 +562,6 @@ def montar(
     cartoes: list[Cartao | None] = [
         cartao_destaques_mes(linhas, series, carteiras, mp),
         *lado_a_lado(ranking, rampa),
-        cartao_mapa(linhas, mp),
         cartao_calor(linhas, series, curva, primeiros, mes, mp),
         cartao_report(
             linhas,
@@ -1126,79 +1119,6 @@ def cartao_rampa(
                     rotulos=["1º mês", *(f"{k}º" for k in range(2, MESES_RAMPA + 1))],
                     titulos=[f"{k}º mês de casa" for k in range(1, MESES_RAMPA + 1)],
                     series=series,
-                )
-            )
-        ],
-    )
-
-
-def cartao_mapa(linhas: list[Linha], mp: MesPainel) -> CartaoGraficos | None:
-    pontos = [x for x in linhas if x.clientes > 0 and x.vendido > 0]
-    if len(pontos) < 2:
-        return None
-    proj = "Projeção" if mp.aberto else "Atingimento"
-    return CartaoGraficos(
-        id="mapa-produtividade",
-        tipo="graficos",
-        largura=12,
-        explicacao=(
-            "Cada bolha é um vendedor. Para a direita, mais clientes atendidos; para cima, mais "
-            "venda por cliente. O tamanho é o vendido e a cor, o atingimento da meta. As linhas "
-            "são as medianas da equipe."
-        ),
-        titulo="Mapa de produtividade",
-        subtitulo=(
-            "Como cada vendedor vende: quantos clientes atende e quanto vende para cada um. "
-            "O tamanho é o vendido; a cor, o atingimento da meta."
-        ),
-        graficos=[
-            GraficoCartao(
-                grafico=GraficoDispersao(
-                    tipo="dispersao",
-                    eixo_x=EixoDispersao(rotulo="Clientes atendidos no mês", unidade="qtd"),
-                    eixo_y=EixoDispersao(rotulo="Venda por cliente", unidade="brl"),
-                    corte_x=mediana([Decimal(x.clientes) for x in pontos]),
-                    corte_y=q(mediana([x.vendido / x.clientes for x in pontos])),
-                    quadrantes=[
-                        Quadrante(
-                            posicao="superior-esquerdo", rotulo="Poucos clientes, compra alta"
-                        ),
-                        Quadrante(
-                            posicao="superior-direito", rotulo="Muitos clientes, compra alta"
-                        ),
-                        Quadrante(
-                            posicao="inferior-esquerdo", rotulo="Poucos clientes, compra baixa"
-                        ),
-                        Quadrante(
-                            posicao="inferior-direito", rotulo="Muitos clientes, compra baixa"
-                        ),
-                    ],
-                    pontos=[
-                        PontoDispersao(
-                            nome=x.nome,
-                            x=Decimal(x.clientes),
-                            y=q(x.vendido / x.clientes),
-                            tamanho=q(x.vendido),
-                            status=x.status,
-                            rotular=True,
-                            dica=[
-                                ItemValor(rotulo="Vendedor", valor=x.v.exibicao),
-                                ItemValor(
-                                    rotulo="Clientes atendidos", valor=qtd(Decimal(x.clientes))
-                                ),
-                                ItemValor(
-                                    rotulo="Venda por cliente",
-                                    valor=brl(x.vendido / x.clientes, compacto=False),
-                                ),
-                                ItemValor(rotulo="Vendido", valor=brl(x.vendido)),
-                                ItemValor(
-                                    rotulo=proj,
-                                    valor=f"{pct_texto(x.atingimento, 0)} da meta",
-                                ),
-                            ],
-                        )
-                        for x in pontos
-                    ],
                 )
             )
         ],

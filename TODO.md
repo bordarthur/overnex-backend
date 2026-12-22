@@ -1,8 +1,15 @@
 # TODO — Overnex backend
 
-Última atualização: 16/12/2026.
+Última atualização: 22/12/2026.
 
 ## A fazer
+
+### Equipe comercial e pedidos (tarefa 18696, 22/12/2026)
+
+Back pronto (ver "Concluído"). Falta:
+
+- [ ] **Front:** trocar o nome da tela para "Clientes e pedidos" onde ele for escrito no próprio front (menu, título) e copiar os demos `equipe-comercial.json` e `clientes.json` para as fixtures. O cartão `mapa-produtividade` não vem mais; o tipo `dispersao` continua no contrato (Compras e Compra × preço usam).
+- [ ] **Cores dos "Indicadores por vendedor":** ver "A decidir".
 
 ### Auditoria de segurança e integridade de 16/12/2026
 
@@ -252,7 +259,7 @@ Decidido em 26/10/2026. Roteiro em [supabase/MIGRACAO_SAO_PAULO.md](supabase/MIG
 - [ ] **Girar a chave secret e a senha do `api_site` do projeto atual.** Em 26/10/2026 os valores do `api/.env` e do `jobs/carga/.env` apareceram na saída de uma ferramenta durante uma sessão do Claude. Com a migração, eles deixam de valer quando o projeto antigo for pausado; se a migração demorar, girar antes.
 - [ ] **Hospedar a API no Azure Brazil South**, junto do banco novo: é aí que o tempo das telas cai de verdade (cada ida ao banco de ~100 ms para poucos ms). Decidido em 19/11/2026: App Service (passos em "Onde hospedar").
 
-### Painéis comerciais (Vendas, Equipe comercial, Clientes e atendimentos)
+### Painéis comerciais (Vendas, Equipe comercial, Clientes e pedidos)
 
 Feito em 26/10/2026 (código; nada aplicado em produção): `GET /api/telas/vendas` (COM-01), `/equipe-comercial` (COM-02) e `/clientes` (COM-03) no contrato `PainelPayload` do front ([api/app/telas/paineis/](api/app/telas/paineis/), regras no topo de cada módulo). Testado só sem banco; o SQL novo foi conferido só com o `pglast`. Falta:
 
@@ -260,9 +267,9 @@ Feito em 26/10/2026 (código; nada aplicado em produção): `GET /api/telas/vend
 - [ ] **Canal do vendedor vem em código** (`I` e `R` em `d_vendedor_pj.Canal`): o filtro e o cartão de canais mostram "I" e "R", e só os vendedores "I" têm meta. Saber o que é cada código e, se for o caso, cadastrar um de-para (ex.: `cfg.parametro_cliente` `comercial.canais`).
 - [ ] **Conferir com o Power BI** os números das três telas (vendido, projeção, meta por canal e por vendedor, margem, vencido nas carteiras).
 - [ ] **Conferir com os dados reais:** se `en_codigovendedor` das vendas, `en_vendedor` das metas, `d_vendedor_pj` e `f_receitas_pj` usam o mesmo código (sem espaços ou zeros à esquerda diferentes); se a Agile usa os mesmos códigos de vendedor (o usuário avisa se não); se a soma das metas dos vendedores bate com a meta da empresa.
-- [ ] **Front:** trocar as fixtures pela API nas três telas e regenerar os tipos do `api/openapi.json`. Diferenças para as fixtures: as opções dos filtros vêm dos dados; sem supermeta, sem Mix, sem o aviso de Clientes; fatores com 2 fatores (clientes × venda por cliente); vários textos que interpretam ficam fora (conclusão dos fatores, notas de linhas, canais, dia da semana e itens, chamada do mapa e das faixas).
+- [ ] **Front:** trocar as fixtures pela API nas três telas e regenerar os tipos do `api/openapi.json`. Diferenças para as fixtures: as opções dos filtros vêm dos dados; sem supermeta, sem Mix, sem o aviso de Clientes; fatores com 2 fatores (clientes × venda por cliente); vários textos que interpretam ficam fora (conclusão dos fatores, notas de linhas, canais, dia da semana e itens, chamada das faixas).
 - [ ] **Telas comerciais nos perfis de produção** (`cfg.perfil_tela`): COM-02 só com `ve_dado_nominal = true`.
-- [ ] **Explicações ("i") que não batem com a regra do back**, fora da resposta até o texto ou a regra mudar ([explicacoes.py](api/app/telas/paineis/explicacoes.py)): `fatores-meta` (o back usa clientes × venda por cliente, não três fatores), `destaques-mes` ("Precisa de apoio" é o menor atingimento, não quem está em queda há 3 meses; podem sair menos de quatro), `rampa` (a curva usa os 5 com melhor atingimento nos últimos 6 meses, não "quem começou bem"), `mapa-produtividade` (bolha = valor vendido, não volume), `report-equipe` (não é o mesmo report do BI: sem Mix) e `atendimentos-ticket` (cita outubro; a última barra só é projeção com o mês em aberto). Entraram com pequena diferença, a confirmar: `andamento-mes` (as faixas cinzas são os dias não úteis, e o gráfico vai dia a dia) e `atingimento-6-meses` (as cores usam 10 p.p. abaixo da referência, iguais ao farol padrão, mas não leem `farol.vendas_meta`).
+- [ ] **Explicações ("i") que não batem com a regra do back**, fora da resposta até o texto ou a regra mudar ([explicacoes.py](api/app/telas/paineis/explicacoes.py)): `fatores-meta` (o back usa clientes × venda por cliente, não três fatores), `destaques-mes` ("Precisa de apoio" é o menor atingimento, não quem está em queda há 3 meses; podem sair menos de quatro), `rampa` (a curva usa os 5 com melhor atingimento nos últimos 6 meses, não "quem começou bem"), `report-equipe` (não é o mesmo report do BI: sem Mix) e `atendimentos-ticket` (cita outubro; a última barra só é projeção com o mês em aberto). Entraram com pequena diferença, a confirmar: `andamento-mes` (as faixas cinzas são os dias não úteis, e o gráfico vai dia a dia) e `atingimento-6-meses` (as cores usam 10 p.p. abaixo da referência, iguais ao farol padrão, mas não leem `farol.vendas_meta`).
 - [ ] **Explicações a escrever** para `linhas-produto`, `vendas-12-meses`, `participacao-linhas`, `dia-semana`, `itens-mais-vendem` e `itens-atendimento`.
 
 ### Painéis financeiros (Resultado e Receber e pagar)
@@ -321,13 +328,13 @@ Pedido do front em `C:\Users\arthur bord\.claude\plans\prompt-back-padrao-m3_8.m
 - [ ] **Visão Volume do andamento de Vendas:** sem meta de volume, não sai (só a visão Valor).
 - [ ] **Metas sem fonte:** supermeta (provisório: meta × 1,10), meta de pedidos e de ticket (Pedidos, Ticket e Pedidos por cliente comparam com a média de 12 meses; nos fatores, a meta de pedidos por cliente é a média e a do ticket fecha a conta), orçado de margem (média de 12 meses).
 
-### Padrão visual M3.8: Clientes e atendimentos e Fluxo de caixa
+### Padrão visual M3.8: Clientes e pedidos e Fluxo de caixa
 
 Pedidos do front em `C:\Users\arthur bord\.claude\plans\prompt-back-clientes-m3_7.md` e `prompt-back-fluxo-caixa-m3_9.md`. Back pronto em 09/12/2026 (ver "Concluído"). Falta:
 
 - [ ] **Publicar o back e o front juntos:** o front de hoje não desenha os cartões `cl-*`, `fc-destinos` e `fc-ponte`. Sem migration.
 - [ ] **Front:** tratar `margem: null` no item da curva e `pctMargem: null` na classe (fonte sem custo; hoje o tipo do front é `number`), e o `verTodos` "Ver os 300 primeiros" (teto de 300 linhas por curva).
-- [ ] **Clientes, sem fonte:** orçado de atendimentos e de ticket (topo e séries contra a média de 12 meses; dá para tirar da meta de vendas como nos fatores de Vendas, a decidir); a curva de cada item 3 meses atrás (o mart guarda 13 meses de vendas), por isso sem "mudou" nas curvas A e B e nos itens, e sem o alerta da curva B ("caiu da A").
+- [ ] **Clientes, sem fonte:** orçado de pedidos e de ticket (topo e séries contra a média de 12 meses; dá para tirar da meta de vendas como nos fatores de Vendas, a decidir); a curva de cada item 3 meses atrás (o mart guarda 13 meses de vendas), por isso sem "mudou" nas curvas A e B e nos itens, e sem o alerta da curva B ("caiu da A").
 - [ ] **Fluxo de caixa:** a "atenção" da FCO do mockup (geração bem abaixo do lucro do mês) precisa do lucro da DRE ao lado do caixa; hoje FCO e variação são só crítico (negativo) ou saudável.
 
 ### Padrão visual M3.8: painéis da Distribuidora (Carteira, Estoque, Compras, Compra × preço, Logística)
@@ -492,6 +499,8 @@ O front (`overnex-frontend`) já desenha a Visão geral a partir de um JSON fixo
 - [ ] **Mover o agendamento para um Container Apps Job no Azure.** Só o agendamento muda; o CLI (`uv run python -m carga`) fica igual.
 
 ## A decidir
+
+- [ ] **Equipe comercial, cores dos "Indicadores por vendedor" (tarefa 18696, 22/12/2026):** o pedido "sem meta em vermelho" ainda espera resposta de quem pediu. Falta saber o que é: pintar de vermelho a célula sem meta, ou não usar o vermelho onde não há meta. Hoje, a célula sem meta sai "–", apagada e sem cor; o vermelho é só do que ficou abaixo do limite da meta (`cartao_report` em [equipe.py](api/app/telas/paineis/equipe.py)); e o vendedor sem meta no mês fica fora da tabela, citado na nota. Nada mudou nas cores até a resposta.
 
 - [ ] **Auditoria de 16/12/2026, P0 que dependem de decisão do negócio:**
   - **OV-01, sinal do estorno no EBITDA (Controladoria):** a Visão geral soma cada grupo da DRE em valor absoluto ([visao_geral/resultado.py](api/app/telas/visao_geral/resultado.py), `medidas_da_dre`), e o painel Resultado mantém o sinal. Um crédito líquido num grupo de despesa (estorno maior que a despesa) dá EBITDAs diferentes nas duas telas (ex.: 500 × 700). Decidir a convenção (o estorno reduz a despesa, então o crédito líquido aumenta o resultado?) e calcular as duas telas pelo mesmo subtotal.
@@ -676,6 +685,7 @@ O front (`overnex-frontend`) já desenha a Visão geral a partir de um JSON fixo
 
 ## Concluído
 
+- **22/12/2026 — Equipe comercial sem o "Mapa de produtividade" e tela "Clientes e pedidos" (tarefa 18696, back).** Sai o cartão `mapa-produtividade` da Equipe (os outros ficam na mesma ordem); na tela Clientes, todo texto que a pessoa lê diz "pedido" no lugar de "atendimento", e o nome do painel vira "Clientes e pedidos" também no catálogo da Gestão. Contrato, ids e `openapi.json` sem mudança; demos de Equipe e Clientes atualizados. As cores dos "Indicadores por vendedor" ficaram como estavam (ver "A decidir"). **Testado:** ruff, mypy e os testes sem banco da API. **Não testado:** os testes `db` (sem Supabase local) e a tela com o front. Detalhes em [docs/MUDANCAS.md](docs/MUDANCAS.md).
 - **16/12/2026 — pgTAP com 47 tabelas de dados.** A primeira rodada do job `banco` falhou em `05_tabelas_de_dados` (esperava 46, o banco tem 47): a contagem estava desatualizada desde as migrations 42 e 44. **Não testado:** sem Docker aqui; a confirmação é a próxima rodada do job. Detalhes em [docs/MUDANCAS.md](docs/MUDANCAS.md).
 - **16/12/2026 — Auditoria de 16/12/2026: OV-03, OV-13 e OV-19.** OV-03: a última carga traz as fontes atrasadas, e cada tela que lê uma delas manda `avisoDados` pronto; `dadosAte` continua o corte mais recente (`fontes_da_tela.py` com as tabelas de cada tela, usado também pelo catálogo da Gestão). OV-13: job `banco` no `ci.yml` (Supabase local, pgTAP, `pytest -m db` e `-m integracao`). OV-19: a trava do `diario.yml` olha o dia de Fortaleza, não 20 h; a retomada no mesmo dia recarrega a fonte já em dia sem erro. **Testado:** ruff, mypy e os testes sem banco da API e da carga; SQL pelo pglast. **Não testado:** o job `banco` (vai rodar pela primeira vez no GitHub), a consulta nova contra um banco e o front. Detalhes em [docs/MUDANCAS.md](docs/MUDANCAS.md).
 - **16/12/2026 — Auditoria de 16/12/2026: OV-02, OV-05 e OV-12.** OV-02: o prazo de recebimento ou de pagamento de zero dia (à vista) no mês aberto não vira mais o do mês anterior (`prazo_atual` em [receber_pagar.py](api/app/telas/paineis/receber_pagar.py), no cartão de prazos e no ciclo de caixa). OV-12: a Visão geral e o painel Resultado escolhem a fonte da DRE pela mesma regra (`sem_agrupados`: sem linha ou só linhas zeradas de lançamentos agrupados → a regra sem eles). OV-05: migration 45 (`mart.carga_fonte.pendencia`); a carga grava nela unidade sem cadastro, linhas sem unidade e resumo mensal não calculado, em contagens; a Gestão mostra a fonte e a carga em "atenção" ("ok, com pendência"). **Testado:** ruff, mypy e os testes sem banco da API e da carga (novos em `test_paineis_receber_pagar.py`, `test_paineis_resultado.py`, `test_admin_rotas.py` e `test_unidades.py`); a migration conferida com o parser do Postgres (pglast). **Não testado:** a migration e as consultas da Gestão contra um banco (sem Docker), a carga de verdade e o front.

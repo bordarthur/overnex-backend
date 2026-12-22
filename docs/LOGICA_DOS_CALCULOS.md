@@ -14,7 +14,7 @@ Este documento junta as regras de cálculo de cada tela da API: de onde vem o n�
 4. [VG-01 Visão geral](#4-vg-01-visão-geral)
 5. [COM-01 Vendas](#5-com-01-vendas)
 6. [COM-02 Equipe comercial](#6-com-02-equipe-comercial)
-7. [COM-03 Clientes e atendimentos](#7-com-03-clientes-e-atendimentos)
+7. [COM-03 Clientes e pedidos](#7-com-03-clientes-e-pedidos)
 8. [COM-04 Carteira de clientes](#8-com-04-carteira-de-clientes)
 9. [FIN-02 Resultado (DRE)](#9-fin-02-resultado-dre)
 10. [FIN-03 Receber e pagar](#10-fin-03-receber-e-pagar)
@@ -308,7 +308,6 @@ Status do topo: `status_contra` (2% / 10%) contra a meta ou, sem ela, a média d
 - **Em queda:** atingimento menor que o do mês anterior por **3 meses seguidos** ou mais.
 - **Clientes atendidos:** distintos; clientes no fim do mês como na Vendas.
 - **Vencido na carteira:** títulos a receber do vendedor em aberto e vencidos na posição (D+2). **Prazo de recebimento:** emissão → pagamento, ponderado pelo valor, nos títulos pagos no mês e nos 2 anteriores. Sem farol nos dois.
-- **Mapa de produtividade:** x = clientes atendidos, y = venda por cliente, tamanho = vendido, cor = atingimento; os cortes são as **medianas da equipe**.
 - **Indicadores por vendedor:** média diária da meta (meta ÷ dias úteis do mês) contra a real (vendido ÷ dias úteis passados), com `contra_referencia` (≥ 100% saudável; 90% a 100% atenção; < 90% crítico).
 - Mapa de calor: 6 meses. Tendência do topo: 6 meses.
 
@@ -316,18 +315,18 @@ Fora, por enquanto: Mix (meta e real) e "clientes em risco".
 
 ---
 
-## 7. COM-03 Clientes e atendimentos
+## 7. COM-03 Clientes e pedidos
 
 ([paineis/clientes.py](../api/app/telas/paineis/clientes.py)) Não depende de saber quem é o cliente; sem filtros.
 
-- **Atendimento** = pedido distinto. **Ticket** = vendido ÷ atendimentos. **Itens por atendimento** = pares pedido × produto distintos ÷ atendimentos. **Valor por item** = vendido ÷ itens.
-- **Topo:** contra a **média dos 12 meses fechados anteriores** (não há orçado de atendimentos nem de ticket), com `status_contra` (2% / 10%). Atendimentos do mês aberto: projeção no ritmo dos dias úteis. Por dia útil: atendimentos ÷ dias úteis passados.
-- **Dia da semana:** atendimentos por dia de operação (datas daquele dia da semana fora dos feriados) nos **3 meses fechados anteriores** contra os 3 antes deles; laranja o que caiu **mais de 5%**.
+- **Pedido** = pedido distinto (cupom ou ordem de serviço, conforme a fonte; no contrato da API o campo continua `atendimentos`). **Ticket** = vendido ÷ pedidos. **Itens por pedido** = pares pedido × produto distintos ÷ pedidos. **Valor por item** = vendido ÷ itens.
+- **Topo:** contra a **média dos 12 meses fechados anteriores** (não há orçado de pedidos nem de ticket), com `status_contra` (2% / 10%). Pedidos do mês aberto: projeção no ritmo dos dias úteis. Por dia útil: pedidos ÷ dias úteis passados.
+- **Dia da semana:** pedidos por dia de operação (datas daquele dia da semana fora dos feriados) nos **3 meses fechados anteriores** contra os 3 antes deles; laranja o que caiu **mais de 5%**.
 - **Faixas de ticket** (3 meses fechados): ticket médio × ½, × 1 e × 2, arredondados a 2 algarismos (R$ 2.975 → 1.500, 3.000 e 6.000). O parâmetro `clientes.faixas_valor` (`{"limites": [500, 2000, 5000, 10000]}`) troca essas faixas.
 - **Curva ABC de produtos** (12 meses fechados): **A até 80%** da receita acumulada, **B até 95%**, C o resto. Margem = vendido − custo (só itens com custo).
 - **Alertas nos itens:** na A, margem abaixo de **27%**; na C, sem venda há mais de **90 dias**. "vs 3 meses": 3 meses fechados contra os 3 antes.
 
-Sem fonte: orçado de atendimentos e ticket; a curva de cada item 3 meses atrás (sem "mudou" e sem o alerta "caiu da A").
+Sem fonte: orçado de pedidos e ticket; a curva de cada item 3 meses atrás (sem "mudou" e sem o alerta "caiu da A").
 
 ---
 

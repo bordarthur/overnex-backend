@@ -1,4 +1,4 @@
-"""Cartões `cl-*` de Clientes e atendimentos no padrão visual M3.8 (mockup M3.7.0), espelho de
+"""Cartões `cl-*` de Clientes e pedidos no padrão visual M3.8 (mockup M3.7.0), espelho de
 src/contracts/clientes.ts do overnex-frontend. A base comum (`CartaoPadraoBase`, `ItemVgx`) está
 em app.telas.padrao.
 

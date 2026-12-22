@@ -1,4 +1,4 @@
-"""Contrato dos painéis por cartões (Vendas, Equipe comercial, Clientes e atendimentos,
+"""Contrato dos painéis por cartões (Vendas, Equipe comercial, Clientes e pedidos,
 Carteira de clientes, Resultado, Receber e pagar, Fluxo de caixa, Pessoas, Estoque, Compras,
 Compra × preço e Logística), espelho de src/contracts/painel.ts do overnex-frontend.
 

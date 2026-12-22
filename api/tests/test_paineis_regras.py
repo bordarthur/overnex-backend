@@ -691,7 +691,8 @@ def test_equipe_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.Mon
     assert destaques_mes["tipo"] == "eq-destaques"
     assert all(i["rotulo"].startswith(("Destaque · ", "Atenção! ")) for i in destaques_mes["itens"])
     assert "subtitulo" not in destaques_mes
-    assert {"ranking", "mapa-produtividade", "atingimento-6-meses", "report-equipe"} <= set(ids)
+    # sem o "Mapa de produtividade" (saiu em 22/12/2026); só um vendedor novo, sem curva: sem rampa
+    assert ids == ["destaques-mes", "ranking", "atingimento-6-meses", "report-equipe"]
     ranking = next(c for c in corpo["cartoes"] if c["id"] == "ranking")
     assert next(i["nome"] for i in ranking["itens"]) == "Elisa Rocha"
     elisa = ranking["itens"][0]
@@ -843,12 +844,12 @@ def test_clientes_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.M
     topo = corpo["destaques"]
     assert [k["rotulo"] for k in topo] == [
         "Ticket médio",
-        "Projeção de atendimentos",
-        "Itens por atendimento",
-        "Atendimentos por dia útil",
+        "Projeção de pedidos",
+        "Itens por pedido",
+        "Pedidos por dia útil",
     ]
     assert all(k["padrao"] == "vgx" for k in topo)
-    # sem orçado: contra a média dos 12 meses (40 atendimentos); 10 em 7 dias úteis → 30
+    # sem orçado: contra a média dos 12 meses (40 pedidos); 10 em 7 dias úteis → 30
     projecao = topo[1]
     assert projecao["valor"]["valor"] == 30
     assert projecao["curto"] == "média de 12 meses 40"
@@ -912,6 +913,29 @@ def test_clientes_monta_o_painel(leituras: dict[str, Any], monkeypatch: pytest.M
     dias = corpo["cartoes"][3]["dias"]
     # sem venda no domingo
     assert [d["rotulo"] for d in dias] == ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+
+
+@pytest.mark.parametrize("carga", [CARGA, UltimaCarga(data_snapshot=date(2026, 11, 1), fim=None)])
+def test_clientes_fala_em_pedidos(
+    carga: UltimaCarga, leituras: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Com o mês aberto e com ele fechado, "atendimentos" fica só nas chaves do contrato."""
+    monkeypatch.setattr(clientes, "ler_dados", lambda *a: _dados_clientes())
+    corpo = _payload("clientes", clientes.montar(_ctx(), None, carga, {}))
+
+    def textos(valor: Any) -> list[str]:
+        if isinstance(valor, dict):
+            return [t for v in valor.values() for t in textos(v)]
+        if isinstance(valor, list):
+            return [t for v in valor for t in textos(v)]
+        return [valor] if isinstance(valor, str) else []
+
+    aberto = carga is CARGA
+    assert corpo["destaques"][1]["rotulo"] == (
+        "Projeção de pedidos" if aberto else "Pedidos do mês"
+    )
+    assert len(corpo["cartoes"]) == 6
+    assert [t for t in textos(corpo) if "atendimento" in t.lower()] == []
 
 
 def test_clientes_nao_tem_filtro(leituras: dict[str, Any]) -> None:

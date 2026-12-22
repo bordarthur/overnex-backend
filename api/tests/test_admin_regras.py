@@ -369,7 +369,7 @@ def test_camadas_ativa_em_implantacao_e_desligada() -> None:
         ("VG-01", "Visão geral", "basico"),
         ("COM-01", "Vendas", "basico"),
         ("COM-02", "Equipe comercial", "basico"),
-        ("COM-03", "Clientes e atendimentos", "basico"),
+        ("COM-03", "Clientes e pedidos", "basico"),
     ]
     assert [(p.codigo, p.nivel) for p in lista["financeiro"].paineis] == [
         ("FIN-02", "completo"),

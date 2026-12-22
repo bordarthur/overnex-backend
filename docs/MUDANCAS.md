@@ -13,6 +13,18 @@ Formato de cada entrada:
 - **Testado / não testado:** o que rodou e o que ficou de fora.
 ```
 
+## 22/12/2026 — Equipe comercial sem o "Mapa de produtividade" e tela "Clientes e pedidos"
+
+- **O que mudou:**
+  - **Equipe comercial** ([equipe.py](../api/app/telas/paineis/equipe.py)): sai o cartão `mapa-produtividade` ("Mapa de produtividade"), com a função `cartao_mapa` e os imports que só ela usava. Os outros cartões ficam na mesma ordem: `destaques-mes`, `ranking`, `rampa`, `atingimento-6-meses` e `report-equipe`. O gráfico `dispersao` continua no contrato (Compras e Compra × preço usam).
+  - **Clientes** ([clientes.py](../api/app/telas/paineis/clientes.py)): todo texto que a pessoa lê (rótulos do topo, títulos, apoios, legendas, explicações, regras e leituras) diz "pedido" no lugar de "atendimento". Onde o texto explicava "atendimento (pedido, cupom ou ordem de serviço)", agora é "pedido (ou cupom, ou ordem de serviço)". Nenhuma conta mudou.
+  - **Nome do painel:** "Clientes e pedidos", também na Gestão ([catalogo.py](../api/app/admin/catalogo.py)).
+  - **Sem mudança:** campos do contrato (`atendimentos`, `dosAtendimentos`), ids, rotas e `openapi.json` (regenerado, saiu igual); "Atendimento prioritário" na Carteira (é serviço ao cliente); "Clientes atendidos" na Equipe; e as cores dos "Indicadores por vendedor" ("sem meta em vermelho" espera resposta, ver "A decidir" no [TODO](../TODO.md)).
+  - Demos `equipe-comercial.json` e `clientes.json`, testes, [api/README.md](../api/README.md), [DOCUMENTACAO.md](DOCUMENTACAO.md) e [LOGICA_DOS_CALCULOS.md](LOGICA_DOS_CALCULOS.md) atualizados.
+- **Por quê:** tarefa 18696 (Equipe comercial e pedidos), ajustes da demo de 17/12.
+- **Produção:** nada além do deploy da API (sem migration). As respostas em cache mostram o texto antigo até vencerem. O front troca o nome da tela onde ele estiver escrito no próprio front.
+- **Testado / não testado:** ruff, mypy e os 1.294 testes sem banco da API; novos: nenhum texto com "atendimento" no payload de Clientes (mês aberto e fechado) nem no demo, e a lista exata de cartões da Equipe. Não rodaram: os testes `db` (sem Supabase local; dois textos de `test_paineis.py` foram trocados neles) e a tela com o front.
+
 ## 16/12/2026 — pgTAP: contagem das tabelas de dados atualizada (47)
 
 - **O que mudou:** [05_tabelas_de_dados.test.sql](../supabase/tests/database/05_tabelas_de_dados.test.sql) espera 47 tabelas de dados com RLS ligado e forçado, não 46, e o comentário mostra a conta: 21 da Nilo Maia, 22 da PJ (25 da migration 12, −2 na 24, +1 na 18, +1 na 23, −3 na 42) e 4 da logística (migration 44).

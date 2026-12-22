@@ -193,7 +193,7 @@ def status_real_ideal(desvio: Decimal) -> Status:
     return "saudavel"
 
 
-# ---------- Clientes e atendimentos (mockup M3.7.0) ----------
+# ---------- Clientes e pedidos (mockup M3.7.0) ----------
 
 # itens da curva A com margem bruta abaixo deste %: "margem baixa"
 CL_MARGEM_BAIXA = Decimal(27)
